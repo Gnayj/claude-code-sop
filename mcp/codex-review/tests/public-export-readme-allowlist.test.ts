@@ -5,6 +5,12 @@ import { describe, expect, it } from "vitest";
 const root = resolve(import.meta.dirname, "../../..");
 const syncPublicScript = resolve(root, "scripts/sync-public.sh");
 const syncPublicAvailable = existsSync(syncPublicScript);
+const maintainerSourceTree = syncPublicAvailable;
+const readinessScript = resolve(root, "scripts/check-codex-skill-readiness.mjs");
+const hostSurfaceContract = resolve(
+  root,
+  "mcp/codex-review/contracts/host-surface-contract.json",
+);
 
 function maintainedReadmes(): string[] {
   return readdirSync(resolve(root, "templates/i18n"), {
@@ -26,6 +32,16 @@ function maintainedReadmes(): string[] {
     .map((entry) => `README.${entry.name}.md`)
     .sort();
 }
+
+describe("public export host-surface boundary", () => {
+  it("ships the machine contract but keeps the readiness probe maintainer-only", () => {
+    expect(existsSync(hostSurfaceContract)).toBe(true);
+    expect(
+      existsSync(readinessScript),
+      "readiness probe presence must match the private sync-public boundary",
+    ).toBe(maintainerSourceTree);
+  });
+});
 
 describe.skipIf(!syncPublicAvailable)("public export README allowlist", () => {
   it("keeps every manifest-derived maintained README in the shipped top-level layout", () => {

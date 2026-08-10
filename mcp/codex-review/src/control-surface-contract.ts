@@ -246,6 +246,321 @@ export const CONTROL_SURFACE_CONTRACT_V2 = {
   },
 } as const;
 
+export const HOST_SURFACE_SCHEMA_V1 = 1 as const;
+export const HOST_SURFACE_CONTRACT_VERSION_V1 = 1 as const;
+const HOST_SURFACE_SIMPLIFY_DIVERGENCE =
+  "Claude /simplify is host-implemented; consumer edits to SOP §5.A can change only the Claude-side guidance, while the Codex skill always reads its machine JSON." as const;
+
+export type HostSurfacePolicy =
+  | "managed-dual"
+  | "host-native-equivalent"
+  | "host-only";
+export type HostSurfaceHost = "claude" | "codex";
+export type HostSurfaceEntryKind = "skill" | "command" | "builtin";
+export type HostSurfaceActivation = "automatic" | "explicit";
+export type HostSurfaceArtifactOwnership = "ccsop" | "host";
+
+export interface HostSurfaceSpec {
+  host: HostSurfaceHost;
+  entry_kind: HostSurfaceEntryKind;
+  artifact_ownership: HostSurfaceArtifactOwnership;
+  activation: HostSurfaceActivation;
+  artifact?: string;
+  literal_token?: string;
+}
+
+export interface HostSurfaceSharedContract {
+  kind: "artifacts" | "repository-path" | "machine-contract" | "control-surface";
+  artifacts: readonly string[];
+  machine_constant?: string;
+  tool?: string;
+  required_control_surface_contract_version?: number;
+}
+
+export interface HostSurfaceCapability {
+  id: string;
+  policy: HostSurfacePolicy;
+  surfaces: Partial<Record<HostSurfaceHost, HostSurfaceSpec>>;
+  shared_contract: HostSurfaceSharedContract | null;
+  rationale?: string;
+  follow_up?: string;
+  divergence_residual?: string;
+}
+
+/**
+ * Independent machine authority for the user-facing Claude/Codex entry map.
+ * This version domain intentionally does not change the config mutation handshake above.
+ */
+export const HOST_SURFACE_CONTRACT_V1 = {
+  schema_version: HOST_SURFACE_SCHEMA_V1,
+  contract_version: HOST_SURFACE_CONTRACT_VERSION_V1,
+  required_control_surface_contract_version:
+    CONTROL_SURFACE_CONTRACT_VERSION_V2,
+  codex_skills: {
+    canonical_root: CANONICAL_CODEX_SKILL_ROOT,
+    legacy_root: LEGACY_CODEX_SKILL_ROOT,
+    minimum_codex_cli: MIN_CODEX_SKILL_HOST_VERSION,
+    required_entries: [...CONTROL_SURFACE_CONTRACT_V1.skills.names],
+  },
+  claude_plugin_namespace: {
+    logical_prefix: "/",
+    installed_prefix: "/ccsop:",
+    relationship: "host-display-equivalent",
+  },
+  capabilities: [
+    {
+      id: "project-sop",
+      policy: "managed-dual",
+      surfaces: {
+        claude: {
+          host: "claude",
+          entry_kind: "skill",
+          artifact_ownership: "ccsop",
+          activation: "automatic",
+          artifact: "skills/project-sop/SKILL.md",
+        },
+        codex: {
+          host: "codex",
+          entry_kind: "skill",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "templates/codex-scaffold/skills/project-sop/SKILL.md",
+        },
+      },
+      shared_contract: {
+        kind: "artifacts",
+        artifacts: [
+          "templates/docs-scaffold/methodology/project-delivery-sop.md",
+          "templates/docs-scaffold/methodology/claude-code-sop-collaboration.md",
+          "templates/docs-scaffold/methodology/workflow-overview.md",
+        ],
+      },
+    },
+    {
+      id: "handoff",
+      policy: "managed-dual",
+      surfaces: {
+        claude: {
+          host: "claude",
+          entry_kind: "skill",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "skills/handoff/SKILL.md",
+        },
+        codex: {
+          host: "codex",
+          entry_kind: "skill",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "templates/codex-scaffold/skills/handoff/SKILL.md",
+        },
+      },
+      shared_contract: {
+        kind: "repository-path",
+        artifacts: ["docs/records/current.md"],
+      },
+    },
+    {
+      id: "simplify",
+      policy: "host-native-equivalent",
+      surfaces: {
+        claude: {
+          host: "claude",
+          entry_kind: "builtin",
+          artifact_ownership: "host",
+          activation: "explicit",
+          literal_token: "/simplify",
+        },
+        codex: {
+          host: "codex",
+          entry_kind: "skill",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "templates/codex-scaffold/skills/simplify/SKILL.md",
+        },
+      },
+      shared_contract: {
+        kind: "machine-contract",
+        artifacts: [
+          "templates/codex-scaffold/skills/simplify/references/contract.json",
+          "templates/docs-scaffold/methodology/project-delivery-sop.md",
+        ],
+        machine_constant: "SIMPLIFY_CONTRACT_V1",
+      },
+      divergence_residual: HOST_SURFACE_SIMPLIFY_DIVERGENCE,
+    },
+    {
+      id: "sop-flow",
+      policy: "managed-dual",
+      surfaces: {
+        claude: {
+          host: "claude",
+          entry_kind: "command",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "commands/sop-flow.md",
+        },
+        codex: {
+          host: "codex",
+          entry_kind: "skill",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "templates/codex-scaffold/skills/sop-flow/SKILL.md",
+        },
+      },
+      shared_contract: {
+        kind: "control-surface",
+        artifacts: ["templates/control-surface/flow-contract.md"],
+        tool: "ccsop_configure",
+        required_control_surface_contract_version:
+          CONTROL_SURFACE_CONTRACT_VERSION_V2,
+      },
+    },
+    {
+      id: "sop-tier",
+      policy: "managed-dual",
+      surfaces: {
+        claude: {
+          host: "claude",
+          entry_kind: "command",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "commands/sop-tier.md",
+        },
+        codex: {
+          host: "codex",
+          entry_kind: "skill",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "templates/codex-scaffold/skills/sop-tier/SKILL.md",
+        },
+      },
+      shared_contract: {
+        kind: "control-surface",
+        artifacts: ["templates/control-surface/tier-contract.md"],
+        tool: "ccsop_configure",
+        required_control_surface_contract_version:
+          CONTROL_SURFACE_CONTRACT_VERSION_V2,
+      },
+    },
+    {
+      id: "sop-init",
+      policy: "host-only",
+      surfaces: {
+        claude: {
+          host: "claude",
+          entry_kind: "command",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "commands/sop-init.md",
+        },
+      },
+      shared_contract: null,
+      rationale:
+        "Repo-local Codex skills do not exist before bootstrap; the canonical source is the Claude plugin root.",
+      follow_up: "universal-codex-plugin-design",
+    },
+    {
+      id: "sop-update",
+      policy: "host-only",
+      surfaces: {
+        claude: {
+          host: "claude",
+          entry_kind: "command",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "commands/sop-update.md",
+        },
+      },
+      shared_contract: null,
+      rationale:
+        "Update requires plugin provenance, manifest ownership, and interactive conflict adjudication.",
+      follow_up: "universal-codex-plugin-design",
+    },
+    {
+      id: "sop-lang",
+      policy: "host-only",
+      surfaces: {
+        claude: {
+          host: "claude",
+          entry_kind: "command",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "commands/sop-lang.md",
+        },
+      },
+      shared_contract: null,
+      rationale:
+        "Language changes require the plugin's canonical English source and maintained translation pipeline.",
+      follow_up: "universal-codex-plugin-design",
+    },
+  ] satisfies readonly HostSurfaceCapability[],
+} as const;
+
+export interface DerivedHostInvocation {
+  entry_id: string;
+  logical_token: string;
+  activation: HostSurfaceActivation;
+}
+
+function skillEntryId(artifact: string): string {
+  const match = artifact.match(/(?:^|\/)([^/]+)\/SKILL\.md$/);
+  if (!match?.[1]) throw new Error(`invalid skill artifact path: ${artifact}`);
+  return match[1];
+}
+
+function commandEntryId(artifact: string): string {
+  const match = artifact.match(/(?:^|\/)([^/]+)\.md$/);
+  if (!match?.[1]) throw new Error(`invalid command artifact path: ${artifact}`);
+  return match[1];
+}
+
+function invocationPrefix(host: HostSurfaceHost): "/" | "$" {
+  return host === "claude" ? "/" : "$";
+}
+
+/** Derive host-native UX from the artifact identity; only host-owned built-ins may use literals. */
+export function deriveHostSurfaceInvocation(
+  surface: HostSurfaceSpec,
+): DerivedHostInvocation {
+  const prefix = invocationPrefix(surface.host);
+  if (surface.entry_kind === "builtin") {
+    if (surface.artifact_ownership !== "host") {
+      throw new Error("host built-ins require host ownership");
+    }
+    if (surface.artifact !== undefined) {
+      throw new Error("host built-ins cannot declare a ccsop artifact");
+    }
+    if (!surface.literal_token) {
+      throw new Error("host built-ins require a literal token");
+    }
+    if (!surface.literal_token.startsWith(prefix)) {
+      throw new Error("host built-ins require a host-prefixed literal token");
+    }
+    return {
+      entry_id: surface.literal_token.replace(/^[/\$]/, ""),
+      logical_token: surface.literal_token,
+      activation: surface.activation,
+    };
+  }
+  if (surface.artifact_ownership !== "ccsop" || !surface.artifact) {
+    throw new Error("managed surfaces require a ccsop artifact");
+  }
+  if (surface.host === "codex" && surface.entry_kind === "command") {
+    throw new Error("Codex managed surfaces must use skill artifacts");
+  }
+  const entryId =
+    surface.entry_kind === "skill"
+      ? skillEntryId(surface.artifact)
+      : commandEntryId(surface.artifact);
+  return {
+    entry_id: entryId,
+    logical_token:
+      surface.activation === "automatic" ? entryId : `${prefix}${entryId}`,
+    activation: surface.activation,
+  };
+}
+
 export const SIMPLIFY_CONTRACT_V1 = {
   schema_version: 1,
   base_ref: "main",
@@ -492,44 +807,232 @@ export function renderTierContract(locale: RenderLocale): string {
   }
 }
 
-export function renderCodexSkillHostContract(
-  locale: RenderLocale,
-): string {
-  const names = CONTROL_SURFACE_CONTRACT_V1.skills.names
-    .map((name) => `\`${name}\``)
-    .join(", ");
+interface HostSurfaceLocaleText {
+  title: string;
+  minimum: string;
+  roots: string;
+  required: string;
+  unsupported: string;
+  migration: string;
+  mapHeading: string;
+  readmeHeading: string;
+  capability: string;
+  policy: string;
+  automatic: string;
+  absent: string;
+  separator: string;
+  sentenceEnd: string;
+  minimumSuffix: string;
+  namespace: (installedPrefix: string, logicalPrefix: string) => string;
+  divergence: string;
+  hostOnly: string;
+  readiness: string;
+}
+
+const HOST_SURFACE_LOCALE_TEXT: Record<RenderLocale, HostSurfaceLocaleText> = {
+  en: {
+    title: "# ccsop Codex skill / cross-host contract v1",
+    minimum: "Minimum Codex CLI",
+    roots: "Canonical / legacy roots",
+    required: "Required five discoverable entries",
+    unsupported:
+      "A below-minimum, missing, or unparseable host preserves existing bytes/pointer and creates no canonical duplicate.",
+    migration: "Legacy migration is pristine-provenance only; rollback entry",
+    mapHeading: "## Claude / Codex capability map",
+    readmeHeading: "### Claude / Codex entry map",
+    capability: "Capability",
+    policy: "Policy",
+    automatic: "automatic",
+    absent: "not available",
+    separator: ": ",
+    sentenceEnd: ".",
+    minimumSuffix: " using standard semver prerelease ordering",
+    namespace: (installedPrefix, logicalPrefix) =>
+      `For explicit ccsop-owned Claude entries, the host may display the plugin-namespaced form \`${installedPrefix}<name>\`; it is equivalent to the table's logical \`${logicalPrefix}...\` form (including \`${logicalPrefix}handoff\` and \`${logicalPrefix}sop-*\`). The host-owned built-in \`${logicalPrefix}simplify\` is never plugin-namespaced.`,
+    divergence: "Residual simplify divergence",
+    hostOnly: "Host-only rationale",
+    readiness:
+      "Filesystem readiness does not prove that the current Codex session discovered a skill; verify from a new or reloaded session.",
+  },
+  "zh-CN": {
+    title: "# ccsop Codex skill / 跨宿主契约 v1",
+    minimum: "最低 Codex CLI",
+    roots: "canonical / legacy roots",
+    required: "必须存在的五个 discoverable entries",
+    unsupported:
+      "低于最低版本、缺失或无法解析的 host：保留现有 bytes/pointer，禁止创建 canonical duplicate。",
+    migration: "legacy migration 仅限 pristine provenance；回滚入口",
+    mapHeading: "## Claude / Codex 能力映射",
+    readmeHeading: "### Claude / Codex 入口映射",
+    capability: "能力",
+    policy: "策略",
+    automatic: "自动触发",
+    absent: "不可用",
+    separator: "：",
+    sentenceEnd: "。",
+    minimumSuffix: "（按标准 semver prerelease 排序）",
+    namespace: (installedPrefix, logicalPrefix) =>
+      `对 ccsop-owned Claude 显式入口，宿主做 namespace 或消歧时可能显示 plugin 形式 \`${installedPrefix}<name>\`；它与表中的逻辑 \`${logicalPrefix}...\` 形式等价（包括 \`${logicalPrefix}handoff\` 与 \`${logicalPrefix}sop-*\`）。host-owned built-in \`${logicalPrefix}simplify\` 永不加 plugin namespace。`,
+    divergence: "simplify 残余差异",
+    hostOnly: "host-only 原因",
+    readiness:
+      "filesystem ready 不证明当前 Codex session 已发现 skill；必须在新开或 reload 后的 session 验证。",
+  },
+  "de-DE": {
+    title: "# ccsop Codex-Skill- / Host-übergreifender Vertrag v1",
+    minimum: "Minimale Codex CLI",
+    roots: "Kanonisches / Legacy-Root",
+    required: "Erforderliche fünf auffindbare Einträge",
+    unsupported:
+      "Ein zu alter, fehlender oder nicht auswertbarer Host bewahrt vorhandene Bytes/Pointer und erzeugt kein kanonisches Duplikat.",
+    migration: "Die Legacy-Migration ist auf pristine Provenance beschränkt; Rollback-Einstieg",
+    mapHeading: "## Claude-/Codex-Funktionszuordnung",
+    readmeHeading: "### Claude-/Codex-Einstiegszuordnung",
+    capability: "Funktion",
+    policy: "Richtlinie",
+    automatic: "automatisch",
+    absent: "nicht verfügbar",
+    separator: ": ",
+    sentenceEnd: ".",
+    minimumSuffix: " nach standardmäßiger semver-Prerelease-Sortierung",
+    namespace: (installedPrefix, logicalPrefix) =>
+      `Bei expliziten ccsop-eigenen Claude-Einstiegen kann der Host die Plugin-Namespace-Form \`${installedPrefix}<name>\` anzeigen; sie entspricht der logischen Form \`${logicalPrefix}...\` in der Tabelle (einschließlich \`${logicalPrefix}handoff\` und \`${logicalPrefix}sop-*\`). Das hosteigene Built-in \`${logicalPrefix}simplify\` erhält niemals einen Plugin-Namespace.`,
+    divergence: "Verbleibende simplify-Abweichung",
+    hostOnly: "Begründung für host-only",
+    readiness:
+      "Dateisystem-Bereitschaft beweist nicht, dass die aktuelle Codex-Sitzung einen Skill erkannt hat; prüfen Sie dies in einer neuen oder neu geladenen Sitzung.",
+  },
+};
+
+function hostSurfaceLocaleText(locale: RenderLocale): HostSurfaceLocaleText {
   switch (locale) {
-    case "zh-CN":
-      return renderLines([
-        "# ccsop Codex skill host contract v1",
-        "",
-        `- 最低 Codex CLI：\`${MIN_CODEX_SKILL_HOST_VERSION}\`（按标准 semver prerelease 排序）。`,
-        `- canonical root：\`${CANONICAL_CODEX_SKILL_ROOT}\`；legacy root：\`${LEGACY_CODEX_SKILL_ROOT}\`。`,
-        `- 必须存在的五个 discoverable entries：${names}。`,
-        "- 低于最低版本、缺失或无法解析的 host：保留现有 bytes/pointer，禁止创建 canonical duplicate。",
-        `- legacy migration 仅限 pristine provenance；回滚入口：\`${CONTROL_SURFACE_CONTRACT_V1.skills.rollback_flag}\`。`,
-      ]);
-    case "de-DE":
-      return renderLines([
-        "# ccsop Codex skill host contract v1",
-        "",
-        `- Minimale Codex CLI: \`${MIN_CODEX_SKILL_HOST_VERSION}\` nach standardmäßiger semver-Prerelease-Sortierung.`,
-        `- Kanonisches Root: \`${CANONICAL_CODEX_SKILL_ROOT}\`; Legacy-Root: \`${LEGACY_CODEX_SKILL_ROOT}\`.`,
-        `- Erforderliche fünf auffindbare Einträge: ${names}.`,
-        "- Ein zu alter, fehlender oder nicht auswertbarer Host bewahrt vorhandene Bytes/Pointer und erzeugt kein kanonisches Duplikat.",
-        `- Die Legacy-Migration ist auf pristine Provenance beschränkt; Rollback-Einstieg: \`${CONTROL_SURFACE_CONTRACT_V1.skills.rollback_flag}\`.`,
-      ]);
     case "en":
-      return renderLines([
-        "# ccsop Codex skill host contract v1",
-        "",
-        `- Minimum Codex CLI: \`${MIN_CODEX_SKILL_HOST_VERSION}\` using standard semver prerelease ordering.`,
-        `- Canonical root: \`${CANONICAL_CODEX_SKILL_ROOT}\`; legacy root: \`${LEGACY_CODEX_SKILL_ROOT}\`.`,
-        `- Required five discoverable entries: ${names}.`,
-        "- A below-minimum, missing, or unparseable host preserves existing bytes/pointer and creates no canonical duplicate.",
-        `- Legacy migration is pristine-provenance only; rollback entry: \`${CONTROL_SURFACE_CONTRACT_V1.skills.rollback_flag}\`.`,
-      ]);
+    case "zh-CN":
+    case "de-DE":
+      return HOST_SURFACE_LOCALE_TEXT[locale];
     default:
       return assertNeverLocale(locale);
   }
+}
+
+function renderInvocation(
+  surface: HostSurfaceSpec | undefined,
+  text: HostSurfaceLocaleText,
+): string {
+  if (!surface) return text.absent;
+  const invocation = deriveHostSurfaceInvocation(surface);
+  return invocation.activation === "automatic"
+    ? `${text.automatic} (\`${invocation.entry_id}\`)`
+    : `\`${invocation.logical_token}\``;
+}
+
+function localizedDivergence(locale: RenderLocale): string {
+  switch (locale) {
+    case "en":
+      return HOST_SURFACE_SIMPLIFY_DIVERGENCE;
+    case "zh-CN":
+      return "Claude `/simplify` 由宿主实现；consumer 修改 SOP §5.A 可能只改变 Claude 侧指导，而 Codex skill 始终读取 machine JSON。";
+    case "de-DE":
+      return "Claude `/simplify` wird vom Host implementiert; Consumer-Änderungen an SOP §5.A können nur die Claude-Anleitung ändern, während der Codex-Skill stets das Maschinen-JSON liest.";
+    default:
+      return assertNeverLocale(locale);
+  }
+}
+
+function localizedHostOnlyRationale(
+  locale: RenderLocale,
+  capability: HostSurfaceCapability,
+): string {
+  if (locale === "en") return capability.rationale ?? "";
+  const translated: Record<MaintainedLocale, Record<string, string>> = {
+    "zh-CN": {
+      "sop-init": "bootstrap 前 repo-local Codex skills 尚不存在；canonical source 位于 Claude plugin root。",
+      "sop-update": "update 依赖 plugin provenance、manifest ownership 与交互式 conflict adjudication。",
+      "sop-lang": "语言切换依赖 plugin canonical EN source 与 maintained translation pipeline。",
+    },
+    "de-DE": {
+      "sop-init": "Vor dem Bootstrap existieren keine Repository-lokalen Codex-Skills; die kanonische Quelle liegt im Claude-Plugin-Root.",
+      "sop-update": "Updates benötigen Plugin-Provenance, Manifest-Eigentum und interaktive Konfliktentscheidung.",
+      "sop-lang": "Sprachwechsel benötigen die kanonische englische Plugin-Quelle und die gepflegte Übersetzungspipeline.",
+    },
+  };
+  const localized = translated[locale][capability.id];
+  if (!localized) {
+    throw new Error(
+      `missing ${locale} host-only rationale for ${capability.id}`,
+    );
+  }
+  return localized;
+}
+
+function renderHostSurfaceRows(locale: RenderLocale): string[] {
+  const text = hostSurfaceLocaleText(locale);
+  return (HOST_SURFACE_CONTRACT_V1.capabilities as readonly HostSurfaceCapability[]).map(
+    (capability) =>
+      `| \`${capability.id}\` | ${renderInvocation(capability.surfaces.claude, text)} | ${renderInvocation(capability.surfaces.codex, text)} | \`${capability.policy}\` |`,
+  );
+}
+
+function renderHostSurfaceNamespace(text: HostSurfaceLocaleText): string {
+  const namespace = HOST_SURFACE_CONTRACT_V1.claude_plugin_namespace;
+  return text.namespace(namespace.installed_prefix, namespace.logical_prefix);
+}
+
+export function renderHostSurfaceContractJson(): string {
+  return `${JSON.stringify(HOST_SURFACE_CONTRACT_V1, null, 2)}\n`;
+}
+
+export function renderHostSurfaceReadmeBlock(locale: RenderLocale): string {
+  const text = hostSurfaceLocaleText(locale);
+  return renderLines([
+    "<!-- ccsop:host-surface:start -->",
+    text.readmeHeading,
+    "",
+    renderHostSurfaceNamespace(text),
+    "",
+    `| ${text.capability} | Claude | Codex | ${text.policy} |`,
+    "|---|---|---|---|",
+    ...renderHostSurfaceRows(locale),
+    "",
+    `- ${text.divergence}: ${localizedDivergence(locale)}`,
+    `- ${text.readiness}`,
+    "<!-- ccsop:host-surface:end -->",
+  ]);
+}
+
+export function renderCodexSkillHostContract(
+  locale: RenderLocale,
+): string {
+  const text = hostSurfaceLocaleText(locale);
+  const names = HOST_SURFACE_CONTRACT_V1.codex_skills.required_entries
+    .map((name) => `\`${name}\``)
+    .join(", ");
+  const lines = [
+    text.title,
+    "",
+    `- ${text.minimum}${text.separator}\`${MIN_CODEX_SKILL_HOST_VERSION}\`${text.minimumSuffix}${text.sentenceEnd}`,
+    `- ${text.roots}${text.separator}\`${CANONICAL_CODEX_SKILL_ROOT}\` / \`${LEGACY_CODEX_SKILL_ROOT}\`${text.sentenceEnd}`,
+    `- ${text.required}${text.separator}${names}${text.sentenceEnd}`,
+    `- ${text.unsupported}`,
+    `- ${text.migration}${text.separator}\`${CONTROL_SURFACE_CONTRACT_V1.skills.rollback_flag}\`${text.sentenceEnd}`,
+    "",
+    text.mapHeading,
+    "",
+    renderHostSurfaceNamespace(text),
+    "",
+    `| ${text.capability} | Claude | Codex | ${text.policy} |`,
+    "|---|---|---|---|",
+    ...renderHostSurfaceRows(locale),
+    "",
+    `- ${text.divergence}: ${localizedDivergence(locale)}`,
+  ];
+  for (const capability of HOST_SURFACE_CONTRACT_V1.capabilities as readonly HostSurfaceCapability[]) {
+    if (capability.policy !== "host-only") continue;
+    lines.push(
+      `- ${text.hostOnly} \`${capability.id}\`: ${localizedHostOnlyRationale(locale, capability)} ` +
+        `(follow-up: \`${capability.follow_up}\`)`,
+    );
+  }
+  lines.push("", `- ${text.readiness}`);
+  return renderLines(lines);
 }

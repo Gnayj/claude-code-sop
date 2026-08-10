@@ -11,7 +11,7 @@ ccsop 把在真实项目上打磨出的七大构件捆进单个插件：
 2. **协作协议**（driver + 可插拔 reviewer；design/code/fix 评审框架 9.A–9.E）；
 3. **可插拔 review MCP 桥** —— `codex` | `claude` | `manual`；
 4. **分级 subagent**（`verify-runner` / `doc-sync` / `deploy-runner`，机械活 = 更省的模型）；
-5. **skills**（`/handoff` 启动摘要、`project-sop` 执行地图）；
+5. **skills**（Claude `/handoff` / Codex `$handoff` 启动摘要、`project-sop` 执行地图）；
 6. **文档脚手架**（`docs/{records,methodology,plans,design,runbooks,references}` + 任务卡模板）；
 7. 显式的**模型分级策略**。
 
@@ -28,13 +28,13 @@ ccsop 把在真实项目上打磨出的七大构件捆进单个插件：
                                manual: 无
 4. 写你的第一份 design        → docs/design/<module>/<id>-design.md（从 _template-design.txt）
 5. design review（若 §4.5）  → codex_design_review → Go / Go-after-fixes
-6. 在分支上 implement         → 一个子项；/simplify 预筛；自测
+6. 在分支上 implement         → 一个子项；Claude /simplify 或 Codex $simplify 预筛；自测
 7. code review               → codex_code_review → Pass / Pass-after-fixes
 8. 用户验收                   → 跑 verify 命令，回 "test passed"
 9. closeout                  → 单主题 commit + handoff + code-home: ；按 4 确认点 ff-only 合并
 ```
 
-session 启动时，调 `/handoff` 拿 ~150 行状态摘要，而非全读。
+session 启动时，调 Claude `/handoff` 或 Codex `$handoff` 拿 ~150 行状态摘要，而非全读。
 
 ## 安装、升级与首次运行
 
@@ -213,7 +213,7 @@ flowchart TD
     B -->|"§4.5 触发"| DR{{design review}}
     B -->|无触发| I[在分支上 implement]
     DR -->|"Go / Go-after-fixes"| I
-    I --> S["/simplify 预筛"]
+    I --> S["宿主原生 simplify 预筛"]
     S --> T[自测]
     T --> CR{{code review}}
     CR -->|"Pass / Pass-after-fixes"| V[用户验收]
@@ -253,7 +253,7 @@ flowchart TD
 - 对**品味/风格重**或**大批量**工作，先取一份**抽样 checkpoint** 再批量产出 —— full-auto 内建这条，使它不会
   在规模上"高效地跑偏"。
 - 让 **reviewer** 裁技术分叉；把你的注意力留给 偏好/业务/验收 类判断。
-- 让 `current.md` 当当前状态的单一真源；session 启动调 `/handoff`。
+- 让 `current.md` 当当前状态的单一真源；session 启动调 Claude `/handoff` 或 Codex `$handoff`。
 
 **注意点。**
 
@@ -267,11 +267,31 @@ flowchart TD
 
 ## 命令与 skills
 
-- `/sop-init` —— 首次脚手架向导。
-- `/sop-flow` —— 通过 `ccsop_configure` 查看或切换 Claude 主推 standing flow。
-- `/sop-tier` —— 通过 `ccsop_configure` 查看或设置已被消费的 reviewer/Codex-dispatch 档位。
-- `/sop-update` —— 拉 ccsop-owned 文档更新（冲突安全；绝不碰你的 `records/current.md`）。
-- `/sop-lang <lang>` —— 用另一种语言重新物化文档（翻译一次，机器稳定面保留）。
+<!-- ccsop:host-surface:start -->
+### Claude / Codex 入口映射
+
+对 ccsop-owned Claude 显式入口，宿主做 namespace 或消歧时可能显示 plugin 形式 `/ccsop:<name>`；它与表中的逻辑 `/...` 形式等价（包括 `/handoff` 与 `/sop-*`）。host-owned built-in `/simplify` 永不加 plugin namespace。
+
+| 能力 | Claude | Codex | 策略 |
+|---|---|---|---|
+| `project-sop` | 自动触发 (`project-sop`) | `$project-sop` | `managed-dual` |
+| `handoff` | `/handoff` | `$handoff` | `managed-dual` |
+| `simplify` | `/simplify` | `$simplify` | `host-native-equivalent` |
+| `sop-flow` | `/sop-flow` | `$sop-flow` | `managed-dual` |
+| `sop-tier` | `/sop-tier` | `$sop-tier` | `managed-dual` |
+| `sop-init` | `/sop-init` | 不可用 | `host-only` |
+| `sop-update` | `/sop-update` | 不可用 | `host-only` |
+| `sop-lang` | `/sop-lang` | 不可用 | `host-only` |
+
+- simplify 残余差异: Claude `/simplify` 由宿主实现；consumer 修改 SOP §5.A 可能只改变 Claude 侧指导，而 Codex skill 始终读取 machine JSON。
+- filesystem ready 不证明当前 Codex session 已发现 skill；必须在新开或 reload 后的 session 验证。
+<!-- ccsop:host-surface:end -->
+
+- 仅 Claude `/sop-init` —— 首次脚手架向导。
+- Claude `/sop-flow` / Codex `$sop-flow` —— 通过 `ccsop_configure` 查看或切换 standing flow。
+- Claude `/sop-tier` / Codex `$sop-tier` —— 通过 `ccsop_configure` 查看或设置已消费的 reviewer/Codex-dispatch 档位。
+- 仅 Claude `/sop-update` —— 拉 ccsop-owned 文档更新（冲突安全；绝不碰你的 `records/current.md`）。
+- 仅 Claude `/sop-lang <lang>` —— 用另一种语言重新物化文档（翻译一次，机器稳定面保留）。
 - Claude `/handoff` —— session 启动 / 切任务的结构化项目状态。
 - Codex `$project-sop`、`$handoff`、`$simplify`、`$sop-flow`、`$sop-tier` —— canonical
   `.agents/skills/` 执行与控制 UX。

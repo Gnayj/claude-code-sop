@@ -33,6 +33,9 @@ reviewer does code review + design pre-review). Review is delivered manually
    - then the topic doc for this module;
    - read `docs/records/archive/<period>.md` only to trace history;
    - **before implement / fix, read the full task card** (handoff is not ground truth).
+   - when comparing Claude commands with Codex skills or diagnosing Codex discovery, read
+     `${CLAUDE_PLUGIN_ROOT}/templates/control-surface/codex-skill-host-contract.md`; do not infer
+     host-only/parity policy, invocation aliases, roots, or required entries from memory.
 2. **Task-card decision (design vs implement)**:
    - single-round (N=1): no implement card; fold the closeout summary into the design's implementation-record.
    - multi-round / relay (N≥2): one implement card per phase (from `docs/plans/_template-implement.txt`).

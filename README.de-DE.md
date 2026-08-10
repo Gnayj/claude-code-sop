@@ -11,7 +11,7 @@ ccsop bündelt sieben an einem realen Projekt verfeinerte Bausteine in einem ein
 2. ein **Zusammenarbeitsprotokoll** (Treiber + austauschbarer Reviewer; Review-Rahmen 9.A–9.E für design/code/fix);
 3. eine **austauschbare Review-MCP-Bridge** – `codex` | `claude` | `manual`;
 4. **abgestufte Subagenten** (`verify-runner` / `doc-sync` / `deploy-runner`; mechanische Aufgaben nutzen ein günstigeres Modell);
-5. **Skills** (`/handoff` als Startzusammenfassung, `project-sop` als Ausführungskarte);
+5. **Skills** (Claude `/handoff` / Codex `$handoff` als Startzusammenfassung, `project-sop` als Ausführungskarte);
 6. **Dokumentgerüste** (`docs/{records,methodology,plans,design,runbooks,references}` + Aufgabenvorlagen);
 7. eine explizite **Modell-Tier-Strategie**.
 
@@ -28,14 +28,14 @@ Installiere das Plugin, führe `/ccsop:sop-init` aus, wähle einen Review-Provid
                                 manual: keine weitere Konfiguration
 4. ersten Entwurf schreiben  → docs/design/<module>/<id>-design.md (aus _template-design.txt)
 5. Designreview (bei §4.5)   → codex_design_review → Go / Go-after-fixes
-6. auf einem Branch umsetzen → ein Teilpunkt; /simplify-Vorprüfung; Selbsttest
+6. auf einem Branch umsetzen → ein Teilpunkt; Claude /simplify oder Codex $simplify als Vorprüfung; Selbsttest
 7. Codereview                → codex_code_review → Pass / Pass-after-fixes
 8. durch Benutzer prüfen     → Prüfbefehl ausführen und „test passed“ antworten
 9. abschließen               → thematisch einzelner Commit + Handoff + code-home: ;
                                 Fast-Forward-Merge nach den vier Bestätigungspunkten
 ```
 
-Rufen Sie zu Beginn einer Sitzung `/handoff` auf. Sie erhalten eine kompakte Statuszusammenfassung,
+Rufen Sie zu Beginn einer Sitzung Claude `/handoff` oder Codex `$handoff` auf. Sie erhalten eine kompakte Statuszusammenfassung,
 ohne dafür die gesamte Projektdokumentation neu lesen zu müssen.
 
 ## Installation, Upgrade und Erstausführung
@@ -242,7 +242,7 @@ flowchart TD
     B -->|"§4.5 trigger"| DR{{design review}}
     B -->|no trigger| I[implement on a branch]
     DR -->|"Go / Go-after-fixes"| I
-    I --> S["/simplify pre-screen"]
+    I --> S["host-native simplify-Vorprüfung"]
     S --> T[self-test]
     T --> CR{{code review}}
     CR -->|"Pass / Pass-after-fixes"| V[user verify]
@@ -298,7 +298,7 @@ Arbeit auch nach längerer Pause fortgesetzt werden kann, ohne Entscheidungen ne
 - Lassen Sie den **Reviewer** technische Abzweigungen entscheiden und reservieren Sie Ihre
   Aufmerksamkeit für Präferenz-, Geschäfts- und Abnahmeentscheidungen.
 - Halten Sie `current.md` als einzige Quelle des aktuellen Zustands und rufen Sie zu
-  Sitzungsbeginn `/handoff` auf.
+  Sitzungsbeginn Claude `/handoff` oder Codex `$handoff` auf.
 
 **Vorsichtsmaßnahmen.**
 
@@ -316,12 +316,32 @@ Ablauf.
 
 ## Befehle und Fähigkeiten
 
-- `/sop-init` – Assistent zum erstmaligen Anlegen des Gerüsts.
-- `/sop-flow` – den aktuellen Claude-gesteuerten Ablauf über `ccsop_configure` anzeigen oder umschalten.
-- `/sop-tier` – Reviewer- und Codex-Dispatch-Stufen über `ccsop_configure` anzeigen oder setzen.
-- `/sop-update` – ccsop-eigene Dokumentaktualisierungen konfliktfest übernehmen; Ihre
+<!-- ccsop:host-surface:start -->
+### Claude-/Codex-Einstiegszuordnung
+
+Bei expliziten ccsop-eigenen Claude-Einstiegen kann der Host die Plugin-Namespace-Form `/ccsop:<name>` anzeigen; sie entspricht der logischen Form `/...` in der Tabelle (einschließlich `/handoff` und `/sop-*`). Das hosteigene Built-in `/simplify` erhält niemals einen Plugin-Namespace.
+
+| Funktion | Claude | Codex | Richtlinie |
+|---|---|---|---|
+| `project-sop` | automatisch (`project-sop`) | `$project-sop` | `managed-dual` |
+| `handoff` | `/handoff` | `$handoff` | `managed-dual` |
+| `simplify` | `/simplify` | `$simplify` | `host-native-equivalent` |
+| `sop-flow` | `/sop-flow` | `$sop-flow` | `managed-dual` |
+| `sop-tier` | `/sop-tier` | `$sop-tier` | `managed-dual` |
+| `sop-init` | `/sop-init` | nicht verfügbar | `host-only` |
+| `sop-update` | `/sop-update` | nicht verfügbar | `host-only` |
+| `sop-lang` | `/sop-lang` | nicht verfügbar | `host-only` |
+
+- Verbleibende simplify-Abweichung: Claude `/simplify` wird vom Host implementiert; Consumer-Änderungen an SOP §5.A können nur die Claude-Anleitung ändern, während der Codex-Skill stets das Maschinen-JSON liest.
+- Dateisystem-Bereitschaft beweist nicht, dass die aktuelle Codex-Sitzung einen Skill erkannt hat; prüfen Sie dies in einer neuen oder neu geladenen Sitzung.
+<!-- ccsop:host-surface:end -->
+
+- Nur Claude `/sop-init` – Assistent zum erstmaligen Anlegen des Gerüsts.
+- Claude `/sop-flow` / Codex `$sop-flow` – den aktuellen Ablauf über `ccsop_configure` anzeigen oder umschalten.
+- Claude `/sop-tier` / Codex `$sop-tier` – Reviewer- und Codex-Dispatch-Stufen über `ccsop_configure` anzeigen oder setzen.
+- Nur Claude `/sop-update` – ccsop-eigene Dokumentaktualisierungen konfliktfest übernehmen; Ihre
   `records/current.md` wird nie verändert.
-- `/sop-lang <lang>` – Dokumente in einer anderen Sprache neu materialisieren; die Übersetzung
+- Nur Claude `/sop-lang <lang>` – Dokumente in einer anderen Sprache neu materialisieren; die Übersetzung
   erfolgt einmal, maschinenstabile Oberflächen bleiben unverändert.
 - Claude `/handoff` – strukturierter Projektstatus zum Sitzungsstart oder Aufgabenwechsel.
 - Codex `$project-sop`, `$handoff`, `$simplify`, `$sop-flow`, `$sop-tier` – kanonische Ausführungs-

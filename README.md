@@ -11,7 +11,7 @@ ccsop bundles seven building blocks refined on a real project into a single plug
 2. a **collaboration protocol** (driver + pluggable reviewer; design/code/fix review framework 9.A–9.E);
 3. a **pluggable review MCP bridge** — `codex` | `claude` | `manual`;
 4. **tiered subagents** (`verify-runner` / `doc-sync` / `deploy-runner`, mechanical = cheaper model);
-5. **skills** (`/handoff` startup summary, `project-sop` execution map);
+5. **skills** (Claude `/handoff` / Codex `$handoff` startup summary, `project-sop` execution map);
 6. **doc scaffolding** (`docs/{records,methodology,plans,design,runbooks,references}` + task templates);
 7. an explicit **model-tier strategy**.
 
@@ -28,13 +28,13 @@ Install the plugin, run `/ccsop:sop-init`, pick a review provider, and start shi
                                manual: nothing
 4. write your first design   → docs/design/<module>/<id>-design.md (from _template-design.txt)
 5. design review (if §4.5)   → codex_design_review → Go / Go-after-fixes
-6. implement on a branch     → one sub-item; /simplify pre-screen; self-test
+6. implement on a branch     → one sub-item; Claude /simplify or Codex $simplify pre-screen; self-test
 7. code review               → codex_code_review → Pass / Pass-after-fixes
 8. user verify               → run the verify command, reply "test passed"
 9. closeout                  → single-subject commit + handoff + code-home: ; ff-only merge per the 4 confirmation points
 ```
 
-At session start, invoke `/handoff` for a ~150-line state summary instead of reading everything.
+At session start, invoke Claude `/handoff` or Codex `$handoff` for a ~150-line state summary instead of reading everything.
 
 ## Installing, upgrading & first run
 
@@ -225,7 +225,7 @@ flowchart TD
     B -->|"§4.5 trigger"| DR{{design review}}
     B -->|no trigger| I[implement on a branch]
     DR -->|"Go / Go-after-fixes"| I
-    I --> S["/simplify pre-screen"]
+    I --> S["host-native simplify pre-screen"]
     S --> T[self-test]
     T --> CR{{code review}}
     CR -->|"Pass / Pass-after-fixes"| V[user verify]
@@ -270,7 +270,7 @@ merge* — where every step lands in docs, so work resumes cold and nothing is r
 - For **taste/style-heavy** or **large-batch** work, take an early **sample checkpoint** before mass output —
   full-auto bakes this in, so it can't be "efficiently wrong" at scale.
 - Let the **reviewer** arbitrate technical forks; reserve your attention for preference / business / acceptance calls.
-- Keep `current.md` the single source of current state; invoke `/handoff` at session start.
+- Keep `current.md` the single source of current state; invoke Claude `/handoff` or Codex `$handoff` at session start.
 
 **Cautions.**
 
@@ -285,11 +285,31 @@ self-verify boundary) and `workflow-overview.md` for the full flow.
 
 ## Commands & skills
 
-- `/sop-init` — first-time scaffold wizard.
-- `/sop-flow` — show or switch Claude-driven standing flow through `ccsop_configure`.
-- `/sop-tier` — show or set consumed reviewer/Codex-dispatch tiers through `ccsop_configure`.
-- `/sop-update` — pull ccsop-owned doc updates (conflict-safe; never touches your `records/current.md`).
-- `/sop-lang <lang>` — re-materialize docs in another language (translate-once, machine-stable surfaces preserved).
+<!-- ccsop:host-surface:start -->
+### Claude / Codex entry map
+
+For explicit ccsop-owned Claude entries, the host may display the plugin-namespaced form `/ccsop:<name>`; it is equivalent to the table's logical `/...` form (including `/handoff` and `/sop-*`). The host-owned built-in `/simplify` is never plugin-namespaced.
+
+| Capability | Claude | Codex | Policy |
+|---|---|---|---|
+| `project-sop` | automatic (`project-sop`) | `$project-sop` | `managed-dual` |
+| `handoff` | `/handoff` | `$handoff` | `managed-dual` |
+| `simplify` | `/simplify` | `$simplify` | `host-native-equivalent` |
+| `sop-flow` | `/sop-flow` | `$sop-flow` | `managed-dual` |
+| `sop-tier` | `/sop-tier` | `$sop-tier` | `managed-dual` |
+| `sop-init` | `/sop-init` | not available | `host-only` |
+| `sop-update` | `/sop-update` | not available | `host-only` |
+| `sop-lang` | `/sop-lang` | not available | `host-only` |
+
+- Residual simplify divergence: Claude /simplify is host-implemented; consumer edits to SOP §5.A can change only the Claude-side guidance, while the Codex skill always reads its machine JSON.
+- Filesystem readiness does not prove that the current Codex session discovered a skill; verify from a new or reloaded session.
+<!-- ccsop:host-surface:end -->
+
+- Claude-only `/sop-init` — first-time scaffold wizard.
+- Claude `/sop-flow` / Codex `$sop-flow` — show or switch the standing flow through `ccsop_configure`.
+- Claude `/sop-tier` / Codex `$sop-tier` — show or set consumed reviewer/Codex-dispatch tiers through `ccsop_configure`.
+- Claude-only `/sop-update` — pull ccsop-owned doc updates (conflict-safe; never touches your `records/current.md`).
+- Claude-only `/sop-lang <lang>` — re-materialize docs in another language (translate-once, machine-stable surfaces preserved).
 - Claude `/handoff` — structured project state for session start / task switch.
 - Codex `$project-sop`, `$handoff`, `$simplify`, `$sop-flow`, `$sop-tier` — canonical
   `.agents/skills/` execution and control UX.

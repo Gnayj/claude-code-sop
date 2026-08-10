@@ -5,7 +5,7 @@
     {
       "target_rel": "README.zh-CN.md",
       "source_path": "README.md",
-      "source_sha": "fe15d4b447b884f1c2c5e095cb99c61b9825c836684f57c4c4750e0d47053292"
+      "source_sha": "47596c89872c436294f505ece78cb8a1536951db3b45cdb3f9a330079330a640"
     },
     {
       "target_rel": "templates/i18n/zh-CN/codex-scaffold/skills/project-sop/SKILL.md",
@@ -15,7 +15,7 @@
     {
       "target_rel": "templates/i18n/zh-CN/codex-scaffold/skills/project-sop/references/host-contract.md",
       "source_path": "templates/codex-scaffold/skills/project-sop/references/host-contract.md",
-      "source_sha": "5385f3a09e4b83b6cde4cc2da7c8d41db75bd03d085a3f1d40dae1e398735293"
+      "source_sha": "9cc1f23d5e99dff68e4eb19ac31427988fac612a3a969e20d73575c00308fecb"
     },
     {
       "target_rel": "templates/i18n/zh-CN/codex-scaffold/skills/handoff/SKILL.md",
@@ -65,7 +65,7 @@
     {
       "target_rel": "templates/i18n/zh-CN/control-surface/codex-skill-host-contract.md",
       "source_path": "templates/control-surface/codex-skill-host-contract.md",
-      "source_sha": "5385f3a09e4b83b6cde4cc2da7c8d41db75bd03d085a3f1d40dae1e398735293"
+      "source_sha": "9cc1f23d5e99dff68e4eb19ac31427988fac612a3a969e20d73575c00308fecb"
     },
     {
       "target_rel": "templates/i18n/zh-CN/docs-scaffold/design/index.md",

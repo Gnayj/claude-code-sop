@@ -33143,6 +33143,208 @@ var CONTROL_SURFACE_CONTRACT_V2 = {
     defaults: CLAUDE_IMPLEMENT_DEFAULTS_V2
   }
 };
+var HOST_SURFACE_SCHEMA_V1 = 1;
+var HOST_SURFACE_CONTRACT_VERSION_V1 = 1;
+var HOST_SURFACE_SIMPLIFY_DIVERGENCE = "Claude /simplify is host-implemented; consumer edits to SOP \xA75.A can change only the Claude-side guidance, while the Codex skill always reads its machine JSON.";
+var HOST_SURFACE_CONTRACT_V1 = {
+  schema_version: HOST_SURFACE_SCHEMA_V1,
+  contract_version: HOST_SURFACE_CONTRACT_VERSION_V1,
+  required_control_surface_contract_version: CONTROL_SURFACE_CONTRACT_VERSION_V2,
+  codex_skills: {
+    canonical_root: CANONICAL_CODEX_SKILL_ROOT,
+    legacy_root: LEGACY_CODEX_SKILL_ROOT,
+    minimum_codex_cli: MIN_CODEX_SKILL_HOST_VERSION,
+    required_entries: [...CONTROL_SURFACE_CONTRACT_V1.skills.names]
+  },
+  claude_plugin_namespace: {
+    logical_prefix: "/",
+    installed_prefix: "/ccsop:",
+    relationship: "host-display-equivalent"
+  },
+  capabilities: [
+    {
+      id: "project-sop",
+      policy: "managed-dual",
+      surfaces: {
+        claude: {
+          host: "claude",
+          entry_kind: "skill",
+          artifact_ownership: "ccsop",
+          activation: "automatic",
+          artifact: "skills/project-sop/SKILL.md"
+        },
+        codex: {
+          host: "codex",
+          entry_kind: "skill",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "templates/codex-scaffold/skills/project-sop/SKILL.md"
+        }
+      },
+      shared_contract: {
+        kind: "artifacts",
+        artifacts: [
+          "templates/docs-scaffold/methodology/project-delivery-sop.md",
+          "templates/docs-scaffold/methodology/claude-code-sop-collaboration.md",
+          "templates/docs-scaffold/methodology/workflow-overview.md"
+        ]
+      }
+    },
+    {
+      id: "handoff",
+      policy: "managed-dual",
+      surfaces: {
+        claude: {
+          host: "claude",
+          entry_kind: "skill",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "skills/handoff/SKILL.md"
+        },
+        codex: {
+          host: "codex",
+          entry_kind: "skill",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "templates/codex-scaffold/skills/handoff/SKILL.md"
+        }
+      },
+      shared_contract: {
+        kind: "repository-path",
+        artifacts: ["docs/records/current.md"]
+      }
+    },
+    {
+      id: "simplify",
+      policy: "host-native-equivalent",
+      surfaces: {
+        claude: {
+          host: "claude",
+          entry_kind: "builtin",
+          artifact_ownership: "host",
+          activation: "explicit",
+          literal_token: "/simplify"
+        },
+        codex: {
+          host: "codex",
+          entry_kind: "skill",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "templates/codex-scaffold/skills/simplify/SKILL.md"
+        }
+      },
+      shared_contract: {
+        kind: "machine-contract",
+        artifacts: [
+          "templates/codex-scaffold/skills/simplify/references/contract.json",
+          "templates/docs-scaffold/methodology/project-delivery-sop.md"
+        ],
+        machine_constant: "SIMPLIFY_CONTRACT_V1"
+      },
+      divergence_residual: HOST_SURFACE_SIMPLIFY_DIVERGENCE
+    },
+    {
+      id: "sop-flow",
+      policy: "managed-dual",
+      surfaces: {
+        claude: {
+          host: "claude",
+          entry_kind: "command",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "commands/sop-flow.md"
+        },
+        codex: {
+          host: "codex",
+          entry_kind: "skill",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "templates/codex-scaffold/skills/sop-flow/SKILL.md"
+        }
+      },
+      shared_contract: {
+        kind: "control-surface",
+        artifacts: ["templates/control-surface/flow-contract.md"],
+        tool: "ccsop_configure",
+        required_control_surface_contract_version: CONTROL_SURFACE_CONTRACT_VERSION_V2
+      }
+    },
+    {
+      id: "sop-tier",
+      policy: "managed-dual",
+      surfaces: {
+        claude: {
+          host: "claude",
+          entry_kind: "command",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "commands/sop-tier.md"
+        },
+        codex: {
+          host: "codex",
+          entry_kind: "skill",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "templates/codex-scaffold/skills/sop-tier/SKILL.md"
+        }
+      },
+      shared_contract: {
+        kind: "control-surface",
+        artifacts: ["templates/control-surface/tier-contract.md"],
+        tool: "ccsop_configure",
+        required_control_surface_contract_version: CONTROL_SURFACE_CONTRACT_VERSION_V2
+      }
+    },
+    {
+      id: "sop-init",
+      policy: "host-only",
+      surfaces: {
+        claude: {
+          host: "claude",
+          entry_kind: "command",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "commands/sop-init.md"
+        }
+      },
+      shared_contract: null,
+      rationale: "Repo-local Codex skills do not exist before bootstrap; the canonical source is the Claude plugin root.",
+      follow_up: "universal-codex-plugin-design"
+    },
+    {
+      id: "sop-update",
+      policy: "host-only",
+      surfaces: {
+        claude: {
+          host: "claude",
+          entry_kind: "command",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "commands/sop-update.md"
+        }
+      },
+      shared_contract: null,
+      rationale: "Update requires plugin provenance, manifest ownership, and interactive conflict adjudication.",
+      follow_up: "universal-codex-plugin-design"
+    },
+    {
+      id: "sop-lang",
+      policy: "host-only",
+      surfaces: {
+        claude: {
+          host: "claude",
+          entry_kind: "command",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "commands/sop-lang.md"
+        }
+      },
+      shared_contract: null,
+      rationale: "Language changes require the plugin's canonical English source and maintained translation pipeline.",
+      follow_up: "universal-codex-plugin-design"
+    }
+  ]
+};
 
 // src/types.ts
 var ReviewStage = external_exports.enum(["design", "code", "fix"]);
