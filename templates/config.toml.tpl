@@ -71,7 +71,7 @@ verdict_enum = ["All-fixed", "Partial", "New-issues", "Rereview-after-fixes", "N
 # The implement writer no longer inherits review.codex.model.
 [codex]
 default_model = ""
-default_effort = ""
+default_effort = ""              # "" | minimal | low | medium | high | xhigh | max (model-dependent)
 
 # codex CLI binary resolution (bridge is a single self-contained bundle; the codex CLI is the one
 # runtime input it still needs). Resolution order — first hit wins:
@@ -89,7 +89,7 @@ path = ""
 # Per-provider tuning.
 [review.codex]
 model = ""                       # "" = SDK default
-effort = ""                      # "" | minimal | low | medium | high | xhigh
+effort = ""                      # "" | minimal | low | medium | high | xhigh | max (model-dependent)
 
 # "cli" runs `claude -p` against the logged-in subscription; "api" uses ANTHROPIC_API_KEY credits.
 # Claude effort differs from codex effort: "" | low | medium | high | xhigh | max (no minimal).
@@ -113,7 +113,7 @@ sessions_dir = ""                # "" = reuse paths.sessions_dir
 [implement]
 enabled = false
 model = ""                       # see codex fallback chains above
-effort = ""                      # "" | minimal | low | medium | high | xhigh; see chains above
+effort = ""                      # "" | minimal | low | medium | high | xhigh | max (model-dependent); see chains above
 max_implement_rounds = 3         # dispatch budget per design_id (shrink-only, server max 3)
 max_file_bytes = 2097152         # v1 text-only patch contract: per-file cap, BOTH delta sides (shrink-only)
 

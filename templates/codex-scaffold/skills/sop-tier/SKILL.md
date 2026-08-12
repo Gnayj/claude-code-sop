@@ -17,7 +17,8 @@ Read `references/contract.md`.
   may repair the selected target keys only when the resulting whole config validates; unrelated
   errors fail with zero writes. Point to `/sop-update` or a verified
   `.ccsop/backups/config/<sha256>.toml` preimage, never a manual-edit fallback.
-- Codex effort: `""|minimal|low|medium|high|xhigh`. Claude review effort:
+- Codex effort: `""|minimal|low|medium|high|xhigh|max`; `max` is model-dependent and the Codex
+  host validates the effective model/effort pair at invocation. Claude review effort:
   `""|low|medium|high|xhigh|max`; Claude review backend is `api|cli`.
 - `claude-implement` requires schema 2 plus a live `claude_implement` tool. It accepts
   model/effort and shrink-only timeout/output/per-design/daily budget caps. Never send

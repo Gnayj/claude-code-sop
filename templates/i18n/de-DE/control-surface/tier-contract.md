@@ -4,6 +4,7 @@
 - `codex-review` → `[review.codex] model/effort`.
 - `codex-dispatch` → `[implement] model/effort` (steuert nur `codex_implement`).
 - `codex-default` → `[codex] default_model/default_effort`.
+- Codex-Aufwandswerte sind `""|minimal|low|medium|high|xhigh|max`; `max` ist modellabhängig und der Codex-Host validiert die tatsächliche model/effort-Kombination beim Aufruf.
 - Schema 2 ergänzt `claude-implement` → model/effort in `[implement.claude]` sowie nur verkleinerbare timeout/output/budget/ledger-Grenzen.
 - backend/cli_path/Versions-Overrides/Validierung/additive Globs/advisory apply/enabled sind operator-only und werden vom Tool abgelehnt.
 - Für Modell/effort der aktuellen Codex-Host-Session ist das integrierte `/model` zu verwenden.

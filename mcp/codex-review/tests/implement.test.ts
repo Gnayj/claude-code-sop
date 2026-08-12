@@ -259,16 +259,17 @@ describe("codex_implement flow (proposal mode)", () => {
   it("uses implement/default model and effort, never review.codex.model", async () => {
     const repo = makeCallerRepo();
     try {
-      const config = implConfig(repo.root, { effort: "high" });
+      const config = implConfig(repo.root);
       config.review.codex.model = "review-model-x";
       config.codex.default_model = "writer-default";
+      config.codex.default_effort = "max";
       const card = makeCard(repo.root, ["src.txt"]);
       const { deps, calls, writerConfigs } = makeDeps(repo.root, config, () => {});
       await runImplementFlow(deps, baseInput(card, ["src.txt"]));
-      expect(calls[0]).toMatchObject({ model: "writer-default", effort: "high" });
+      expect(calls[0]).toMatchObject({ model: "writer-default", effort: "max" });
       expect(calls[0]!.model).not.toBe("review-model-x");
       expect(writerConfigs[0]).toMatch(/^model = "writer-default"$/m);
-      expect(writerConfigs[0]).toMatch(/^model_reasoning_effort = "high"$/m);
+      expect(writerConfigs[0]).toMatch(/^model_reasoning_effort = "max"$/m);
       config.implement.model = "writer-own";
       config.implement.effort = "low";
       await runImplementFlow(deps, baseInput(card, ["src.txt"], "k2"));

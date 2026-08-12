@@ -58,6 +58,7 @@ export const CODEX_EFFORT_VALUES = [
   "medium",
   "high",
   "xhigh",
+  "max",
 ] as const;
 export const CLAUDE_EFFORT_VALUES = [
   "",
@@ -765,6 +766,7 @@ export function renderTierContract(locale: RenderLocale): string {
         "- `codex-review` → `[review.codex] model/effort`。",
         "- `codex-dispatch` → `[implement] model/effort`（只控制 `codex_implement`）。",
         "- `codex-default` → `[codex] default_model/default_effort`。",
+        "- Codex effort 值为 `\"\"|minimal|low|medium|high|xhigh|max`；`max` 依赖具体模型，由 Codex host 在调用时校验实际 model/effort 组合。",
         "- schema=2 新增 `claude-implement` → `[implement.claude]` model/effort 与 shrink-only timeout/output/budget/ledger cap。",
         "- backend/cli_path/version override/validation/additive globs/advisory apply/enabled 全部 operator-only，tool 拒绝。",
         "- 当前 Codex host session 的模型/effort 用内置 `/model`。",
@@ -780,6 +782,7 @@ export function renderTierContract(locale: RenderLocale): string {
         "- `codex-review` → `[review.codex] model/effort`.",
         "- `codex-dispatch` → `[implement] model/effort` (steuert nur `codex_implement`).",
         "- `codex-default` → `[codex] default_model/default_effort`.",
+        "- Codex-Aufwandswerte sind `\"\"|minimal|low|medium|high|xhigh|max`; `max` ist modellabhängig und der Codex-Host validiert die tatsächliche model/effort-Kombination beim Aufruf.",
         "- Schema 2 ergänzt `claude-implement` → model/effort in `[implement.claude]` sowie nur verkleinerbare timeout/output/budget/ledger-Grenzen.",
         "- backend/cli_path/Versions-Overrides/Validierung/additive Globs/advisory apply/enabled sind operator-only und werden vom Tool abgelehnt.",
         "- Für Modell/effort der aktuellen Codex-Host-Session ist das integrierte `/model` zu verwenden.",
@@ -795,6 +798,7 @@ export function renderTierContract(locale: RenderLocale): string {
         "- `codex-review` → `[review.codex] model/effort`.",
         "- `codex-dispatch` → `[implement] model/effort` (`codex_implement` only).",
         "- `codex-default` → `[codex] default_model/default_effort`.",
+        "- Codex effort values are `\"\"|minimal|low|medium|high|xhigh|max`; `max` is model-dependent and the Codex host validates the effective model/effort pair at invocation.",
         "- Schema 2 adds `claude-implement` → `[implement.claude]` model/effort and shrink-only timeout/output/budget/ledger caps.",
         "- backend/cli_path/version overrides/validation/additive globs/advisory apply/enabled are operator-only and rejected by the tool.",
         "- Use the built-in `/model` for the current Codex host session model/effort.",

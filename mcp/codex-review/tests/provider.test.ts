@@ -85,7 +85,7 @@ describe("createReviewProvider (factory, §4.7) — config-only provider selecti
 
   it.each([
     ["review tier", "review-m", "high", "default-m", "low", "review-m", "high"],
-    ["default tier", "", "", "default-m", "low", "default-m", "low"],
+    ["default tier", "", "", "gpt-5.6-sol", "max", "gpt-5.6-sol", "max"],
     ["SDK defaults", "", "", "", "", undefined, undefined],
   ])("resolves model/effort from the %s for injected start + resume", async (
     _name, reviewModel, reviewEffort, defaultModel, defaultEffort, model, effort,
@@ -361,19 +361,21 @@ describe("OpenAICodexClient effort ThreadOptions", () => {
       startThread: (opts: unknown) => (seen.push(opts), thread),
       resumeThread: (_id: string, opts: unknown) => (seen.push(opts), thread),
     };
-    const client = new OpenAICodexClient({ defaultEffort: "medium" });
+    const client = new OpenAICodexClient({ defaultEffort: "max" });
     (client as any).agent = agent;
     await client.startThread({ workingDirectory: "/tmp/wd" });
-    await client.resumeThread("t", { workingDirectory: "/tmp/wd", effort: "high" });
+    await client.resumeThread("t", { workingDirectory: "/tmp/wd", effort: "max" });
+    await client.resumeThread("t", { workingDirectory: "/tmp/wd", effort: "xhigh" });
     expect(seen).toMatchObject([
-      { modelReasoningEffort: "medium" },
-      { modelReasoningEffort: "high" },
+      { modelReasoningEffort: "max" },
+      { modelReasoningEffort: "max" },
+      { modelReasoningEffort: "xhigh" },
     ]);
 
     const empty = new OpenAICodexClient();
     (empty as any).agent = agent;
     await empty.startThread({ workingDirectory: "/tmp/wd" });
-    expect(seen[2]).not.toHaveProperty("modelReasoningEffort");
+    expect(seen[3]).not.toHaveProperty("modelReasoningEffort");
   });
 
   it("forwards cancellation signal and outputSchema into the SDK turn options", async () => {

@@ -32966,7 +32966,8 @@ var CODEX_EFFORT_VALUES = [
   "low",
   "medium",
   "high",
-  "xhigh"
+  "xhigh",
+  "max"
 ];
 var CLAUDE_EFFORT_VALUES = [
   "",
@@ -34609,6 +34610,9 @@ function formatProvenance(r) {
 }
 
 // src/codex-client.ts
+function toSdkModelReasoningEffort(effort) {
+  return effort;
+}
 var CodexCapabilityMissingError = class extends Error {
   constructor(missing) {
     super(
@@ -34692,7 +34696,7 @@ var OpenAICodexClient = class {
     const thread = agent.startThread({
       workingDirectory: opts.workingDirectory,
       ...model ? { model } : {},
-      ...effort ? { modelReasoningEffort: effort } : {},
+      ...effort ? { modelReasoningEffort: toSdkModelReasoningEffort(effort) } : {},
       ...forcedThreadOptions(opts.tier ?? "review")
     });
     return wrapThread(thread, null);
@@ -34704,7 +34708,7 @@ var OpenAICodexClient = class {
     const thread = agent.resumeThread(threadId, {
       ...opts?.workingDirectory ? { workingDirectory: opts.workingDirectory } : {},
       ...model ? { model } : {},
-      ...effort ? { modelReasoningEffort: effort } : {},
+      ...effort ? { modelReasoningEffort: toSdkModelReasoningEffort(effort) } : {},
       ...forcedThreadOptions(opts?.tier ?? "review")
     });
     return wrapThread(thread, threadId);

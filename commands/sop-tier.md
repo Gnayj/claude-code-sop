@@ -53,7 +53,8 @@ default; `claude-review` uses its own backend/model/effort.
 - Typed form:
   `/sop-tier <review|implement|default|claude|claude-implement> [key=value ...]`
 - Require at least one assignment. Reject duplicate/unknown assignments before calling the tool.
-- Codex effort domain: `""|minimal|low|medium|high|xhigh`; `backend` is forbidden.
+- Codex effort domain: `""|minimal|low|medium|high|xhigh|max`; `max` is model-dependent and the
+  Codex host validates the effective model/effort pair at invocation; `backend` is forbidden.
 - Claude effort domain: `""|low|medium|high|xhigh|max`; `backend` is optional.
 - `claude-implement` accepts `model`, `effort`, `timeout_seconds`, `max_output_bytes`,
   `max_budget_usd`, `max_dispatches_per_design`, `max_cumulative_wall_seconds`,

@@ -17,7 +17,8 @@ Lesen `references/contract.md`.
   kann die ausgewählten Zielschlüssel nur reparieren, wenn die resultierende gesamte Konfiguration validiert ist; unabhängig
   Fehler schlagen mit null Schreibvorgängen fehl. Zeigen Sie auf `/sop-update` oder eine verifizierte
   `.ccsop/backups/config/<sha256>.toml` Vorbild, niemals ein Fallback für die manuelle Bearbeitung.
-- Codex-Aufwand: `""|minimal|low|medium|high|xhigh`. Claude-Rezensionsaufwand:
+- Codex-Aufwand: `""|minimal|low|medium|high|xhigh|max`; `max` ist modellabhängig und der
+  Codex-Host validiert die tatsächliche model/effort-Kombination beim Aufruf. Claude-Rezensionsaufwand:
   `""|low|medium|high|xhigh|max`; Claude Review Backend ist `api|cli`.
 - `claude-implement` erfordert Schema 2 plus ein Live `claude_implement` Werkzeug. Es akzeptiert
   model/effort und nur zum Schrumpfen geeignet timeout/output/per-design/daily Budgetobergrenzen. Niemals versenden

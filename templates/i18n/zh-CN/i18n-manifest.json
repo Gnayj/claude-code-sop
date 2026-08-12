@@ -1,6 +1,6 @@
 {
   "lang": "zh-CN",
-  "generated": "2026-07-30",
+  "generated": "2026-08-11",
   "files": [
     {
       "target_rel": "README.zh-CN.md",
@@ -10,7 +10,7 @@
     {
       "target_rel": "templates/i18n/zh-CN/codex-scaffold/skills/project-sop/SKILL.md",
       "source_path": "templates/codex-scaffold/skills/project-sop/SKILL.md",
-      "source_sha": "90614d9d46548a8b26e37f132431551bae14500fab104852bc4468c5e86afceb"
+      "source_sha": "937b80a683e58242a721dd5fa8adb0bdeeb8de9ea70912405544ec9afc0ef6e8"
     },
     {
       "target_rel": "templates/i18n/zh-CN/codex-scaffold/skills/project-sop/references/host-contract.md",
@@ -30,7 +30,7 @@
     {
       "target_rel": "templates/i18n/zh-CN/codex-scaffold/skills/sop-flow/SKILL.md",
       "source_path": "templates/codex-scaffold/skills/sop-flow/SKILL.md",
-      "source_sha": "c2c0f364d10c2ad6cadd3479d9f144a2400b0d7c710362a5f4d7606d8e9c801c"
+      "source_sha": "48682d13aa7b40619c12a7fd30757ca1e967ddcad0961b21b89d89305411b767"
     },
     {
       "target_rel": "templates/i18n/zh-CN/codex-scaffold/skills/sop-flow/references/contract.md",
@@ -40,12 +40,12 @@
     {
       "target_rel": "templates/i18n/zh-CN/codex-scaffold/skills/sop-tier/SKILL.md",
       "source_path": "templates/codex-scaffold/skills/sop-tier/SKILL.md",
-      "source_sha": "e737e2d4a89fd6c7f0f1aca9e3b4c112000f05f7424a2facd7237574ca81f76c"
+      "source_sha": "7736282536b2312c0d551cc0ffd48eb032b9fbecb3cebd979764d5a84397d33f"
     },
     {
       "target_rel": "templates/i18n/zh-CN/codex-scaffold/skills/sop-tier/references/contract.md",
       "source_path": "templates/codex-scaffold/skills/sop-tier/references/contract.md",
-      "source_sha": "532905070e3b6a016f73116a926886ec49030c5e87632fde581b55e8ded08b9f"
+      "source_sha": "4e3304cfc10edf45408460dfd72cbc7a383a9a4f6190c3e4b088566a95c22d43"
     },
     {
       "target_rel": "templates/i18n/zh-CN/codex-scaffold/AGENTS-snippet.md",
@@ -60,7 +60,7 @@
     {
       "target_rel": "templates/i18n/zh-CN/control-surface/tier-contract.md",
       "source_path": "templates/control-surface/tier-contract.md",
-      "source_sha": "532905070e3b6a016f73116a926886ec49030c5e87632fde581b55e8ded08b9f"
+      "source_sha": "4e3304cfc10edf45408460dfd72cbc7a383a9a4f6190c3e4b088566a95c22d43"
     },
     {
       "target_rel": "templates/i18n/zh-CN/control-surface/codex-skill-host-contract.md",

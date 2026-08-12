@@ -1,11 +1,15 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ConfigSchema } from "../src/config.js";
+import { CODEX_EFFORT_VALUES } from "../src/control-surface-contract.js";
 import { defaultConfig } from "./test-helpers.js";
 
 describe("codex model/effort config", () => {
-  it("accepts the SDK effort enum, defaults empty, and rejects typos", () => {
-    for (const effort of ["", "minimal", "low", "medium", "high", "xhigh"]) {
+  it("accepts the Codex host effort union, defaults empty, and rejects unsupported values", () => {
+    expect(CODEX_EFFORT_VALUES).toEqual([
+      "", "minimal", "low", "medium", "high", "xhigh", "max",
+    ]);
+    for (const effort of CODEX_EFFORT_VALUES) {
       const raw = defaultConfig() as any;
       raw.review.codex.effort = effort;
       raw.implement.effort = effort;
@@ -22,6 +26,8 @@ describe("codex model/effort config", () => {
       parsed.codex.default_effort]).toEqual(["", "", "", ""]);
     defaults.review.codex.effort = "hgih";
     expect(ConfigSchema.safeParse(defaults).success).toBe(false);
+    defaults.review.codex.effort = "ultra";
+    expect(ConfigSchema.safeParse(defaults).success).toBe(false);
   });
 
   it("ships matching codex and implement template keys", () => {
@@ -29,6 +35,7 @@ describe("codex model/effort config", () => {
     expect(tpl).toMatch(/\[codex\]\ndefault_model = ""\ndefault_effort = ""/);
     expect(tpl).toMatch(/\[implement\][\s\S]*\nmodel = ""[\s\S]*\neffort = ""/);
     expect(tpl).toContain("no longer inherits review.codex.model");
+    expect(tpl.match(/max \(model-dependent\)/g)).toHaveLength(3);
   });
 
   it("ships the Claude backend, effort, and CLI path defaults", () => {

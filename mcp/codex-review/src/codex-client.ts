@@ -18,7 +18,12 @@
 // Per task card §5 hard-constraint 5: SDK names already verified against package typings;
 // any future SDK API change is fix-in-place here.
 
-import { Codex, type Thread, type ThreadOptions } from "@openai/codex-sdk";
+import {
+  Codex,
+  type ModelReasoningEffort,
+  type Thread,
+  type ThreadOptions,
+} from "@openai/codex-sdk";
 import { IMPLEMENT_MIN_POLICY, MIN_SAFETY_POLICY } from "./safety.js";
 import type { CodexEffort } from "./config.js";
 import {
@@ -27,6 +32,30 @@ import {
   NoCodexBinaryError,
   type CodexResolution,
 } from "./codex-resolve.js";
+
+type IsExact<A, B> = [A] extends [B]
+  ? [B] extends [A]
+    ? true
+    : false
+  : false;
+type Assert<T extends true> = T;
+
+// Compile-time compatibility pins. The installed SDK declaration lags the Codex host by exactly
+// `max`; if either domain changes, typecheck forces this seam to be reconsidered.
+type SdkEffortDomainIsAccepted = Assert<
+  IsExact<Exclude<ModelReasoningEffort, CodexEffort>, never>
+>;
+type CcsopOnlyEffortIsMax = Assert<
+  IsExact<Exclude<CodexEffort, ModelReasoningEffort>, "max">
+>;
+
+function toSdkModelReasoningEffort(
+  effort: CodexEffort,
+): ThreadOptions["modelReasoningEffort"] {
+  // SDK 0.145 forwards this string verbatim, but its declaration still stops at `xhigh`.
+  // The assertions above keep this single cast honest until the declaration catches up.
+  return effort as ThreadOptions["modelReasoningEffort"];
+}
 
 export interface ThreadHandle {
   threadId: string;
@@ -218,7 +247,9 @@ export class OpenAICodexClient implements CodexClient {
     const thread = agent.startThread({
       workingDirectory: opts.workingDirectory,
       ...(model ? { model } : {}),
-      ...(effort ? { modelReasoningEffort: effort } : {}),
+      ...(effort
+        ? { modelReasoningEffort: toSdkModelReasoningEffort(effort) }
+        : {}),
       ...forcedThreadOptions(opts.tier ?? "review"),
     });
     // For a fresh thread, SDK populates Thread.id only after the first run.
@@ -233,7 +264,9 @@ export class OpenAICodexClient implements CodexClient {
     const thread = agent.resumeThread(threadId, {
       ...(opts?.workingDirectory ? { workingDirectory: opts.workingDirectory } : {}),
       ...(model ? { model } : {}),
-      ...(effort ? { modelReasoningEffort: effort } : {}),
+      ...(effort
+        ? { modelReasoningEffort: toSdkModelReasoningEffort(effort) }
+        : {}),
       ...forcedThreadOptions(opts?.tier ?? "review"),
     });
     // Resume case: caller already knows the id; surface it immediately.

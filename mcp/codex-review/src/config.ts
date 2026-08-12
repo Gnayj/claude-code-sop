@@ -72,7 +72,7 @@ const ReviewStageConfig = z.object({
 });
 
 export const EffortSchema = z.enum(CODEX_EFFORT_VALUES);
-/** Non-empty effort union — exactly the SDK's ThreadOptions.modelReasoningEffort domain. */
+/** Non-empty Codex host capability union; model support is checked by the host at invocation. */
 export type CodexEffort = Exclude<z.infer<typeof EffortSchema>, "">;
 
 // Claude CLI --effort and SDK output_config.effort share this domain: no "minimal", plus "max".

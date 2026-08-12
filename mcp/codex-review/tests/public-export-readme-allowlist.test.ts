@@ -44,6 +44,17 @@ describe("public export host-surface boundary", () => {
 });
 
 describe.skipIf(!syncPublicAvailable)("public export README allowlist", () => {
+  it("strips only producer .agents while preserving the shipped agents directory", () => {
+    const script = readFileSync(syncPublicScript, "utf8");
+    expect(script).toContain('rm -rf "$TARGET/.agents"');
+    expect(script).not.toContain('rm -rf "$TARGET/agents"');
+    const expectedAssignment = script.match(
+      /^EXPECTED="\$\(printf '%s\\n'[\s\S]*?\| sort\)"$/m,
+    )?.[0];
+    expect(expectedAssignment).toMatch(/(?:^|\s)agents(?:\s|$)/);
+    expect(expectedAssignment).not.toMatch(/(?:^|\s)\.agents(?:\s|$)/);
+  });
+
   it("keeps every manifest-derived maintained README in the shipped top-level layout", () => {
     const script = readFileSync(syncPublicScript, "utf8");
     const expectedAssignment = script.match(

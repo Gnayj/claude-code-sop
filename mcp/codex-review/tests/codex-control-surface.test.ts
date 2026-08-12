@@ -47,6 +47,24 @@ const readinessScriptPath = resolve(
   "scripts/check-codex-skill-readiness.mjs",
 );
 const readinessAvailable = existsSync(readinessScriptPath);
+const sourceSkillSyncScriptPath = resolve(
+  root,
+  "scripts/sync-source-codex-skills.mjs",
+);
+const sourceSkillSyncAvailable = existsSync(sourceSkillSyncScriptPath);
+const mkfifoAvailable =
+  spawnSync("mkfifo", [], { encoding: "utf8" }).error === undefined;
+const sourceSkillFiles = [
+  "handoff/SKILL.md",
+  "project-sop/SKILL.md",
+  "project-sop/references/host-contract.md",
+  "simplify/SKILL.md",
+  "simplify/references/contract.json",
+  "sop-flow/SKILL.md",
+  "sop-flow/references/contract.md",
+  "sop-tier/SKILL.md",
+  "sop-tier/references/contract.md",
+] as const;
 type ReadinessModule = {
   classifySkillReadiness(facts: Record<string, unknown>): string;
   parseMountInfo(text: string): Array<{
@@ -128,7 +146,10 @@ function extractHostSurfaceBlock(text: string): string {
 function snapshotFiles(path: string): Array<[string, string]> {
   if (!existsSync(path)) return [];
   return filesBelow(path)
-    .map((file) => [relative(path, file), sha256(readFileSync(file, "utf8"))] as [string, string])
+    .map((file) => [
+      relative(path, file),
+      createHash("sha256").update(readFileSync(file)).digest("hex"),
+    ] as [string, string])
     .sort(([left], [right]) => left.localeCompare(right));
 }
 
@@ -141,6 +162,46 @@ function writeReadySkillTree(path: string, names: readonly string[]): void {
       `---\nname: ${name}\ndescription: fixture\n---\n`,
     );
   }
+}
+
+function writeSourceSkillFixture(path: string): void {
+  const contractTarget = resolve(
+    path,
+    "mcp/codex-review/contracts/host-surface-contract.json",
+  );
+  mkdirSync(dirname(contractTarget), { recursive: true });
+  writeFileSync(
+    contractTarget,
+    readFileSync(
+      resolve(root, "mcp/codex-review/contracts/host-surface-contract.json"),
+    ),
+  );
+  for (const relativePath of sourceSkillFiles) {
+    const target = resolve(
+      path,
+      "templates/codex-scaffold/skills",
+      relativePath,
+    );
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(
+      target,
+      readFileSync(
+        resolve(root, "templates/codex-scaffold/skills", relativePath),
+      ),
+    );
+  }
+}
+
+function runSourceSkillSync(path: string, mode: "--check" | "--write") {
+  return spawnSync(
+    process.execPath,
+    [sourceSkillSyncScriptPath, mode, "--repo", path],
+    { encoding: "utf8" },
+  );
+}
+
+function gitFixture(path: string, args: string[]) {
+  return spawnSync("git", ["-C", path, ...args], { encoding: "utf8" });
 }
 
 describe("Codex control-surface scaffold", () => {
@@ -158,6 +219,10 @@ describe("Codex control-surface scaffold", () => {
           /^---\nname: [a-z0-9-]+\ndescription: .+\n---\n/,
         );
         expect(text, path).toContain(`name: ${name}`);
+        const description = text.match(/^description: (.+)$/m)?.[1] ?? "";
+        expect(description, `${path}: quote YAML descriptions containing colon-space`).not.toMatch(
+          /^[^"'].*:\s/,
+        );
       }
     }
   });
@@ -243,6 +308,37 @@ describe("Codex control-surface scaffold", () => {
     expect(() =>
       renderSimplifyReadableCriteria("fr" as RenderLocale),
     ).toThrow("unsupported render locale: fr");
+  });
+
+  it("publishes model-dependent max across every Codex tier surface", () => {
+    for (const scope of ["codex-review", "codex-dispatch", "codex-default"] as const) {
+      expect(CONTROL_SURFACE_CONTRACT_V1.tiers[scope].effort_values).toContain("max");
+      expect(CONTROL_SURFACE_CONTRACT_V1.tiers[scope].effort_values).not.toContain("ultra");
+    }
+
+    for (const path of [
+      "commands/sop-tier.md",
+      "templates/codex-scaffold/skills/sop-tier/SKILL.md",
+      "templates/codex-scaffold/skills/sop-tier/references/contract.md",
+      "templates/control-surface/tier-contract.md",
+    ]) {
+      expect(read(path), path).toContain("xhigh|max");
+      expect(read(path), path).toContain("model-dependent");
+    }
+
+    for (const [locale, marker] of [
+      ["zh-CN", "依赖具体模型"],
+      ["de-DE", "modellabhängig"],
+    ] as const) {
+      for (const path of [
+        `templates/i18n/${locale}/codex-scaffold/skills/sop-tier/SKILL.md`,
+        `templates/i18n/${locale}/codex-scaffold/skills/sop-tier/references/contract.md`,
+        `templates/i18n/${locale}/control-surface/tier-contract.md`,
+      ]) {
+        expect(read(path), path).toContain("xhigh|max");
+        expect(read(path), path).toContain(marker);
+      }
+    }
   });
 
   it("closes ownership-aware host surfaces with derived invocations", () => {
@@ -465,6 +561,558 @@ describe("Codex control-surface scaffold", () => {
         skillPath,
       ).toBe(true);
     }
+  });
+
+  it.skipIf(!sourceSkillSyncAvailable)("materializes the source Codex mirror deterministically and refuses dirty overwrite", () => {
+    const fixture = mkdtempSync(join(tmpdir(), "ccsop-source-skill-sync-"));
+    try {
+      writeSourceSkillFixture(fixture);
+      expect(gitFixture(fixture, ["init", "-q"]).status).toBe(0);
+      expect(gitFixture(fixture, ["add", "-A"]).status).toBe(0);
+      const sourceBaseline = gitFixture(fixture, [
+        "-c",
+        "user.name=ccsop fixture",
+        "-c",
+        "user.email=fixture@example.invalid",
+        "commit",
+        "-qm",
+        "source baseline",
+      ]);
+      expect(sourceBaseline.status, sourceBaseline.stderr).toBe(0);
+      expect(runSourceSkillSync(fixture, "--check").status).toBe(1);
+
+      const firstWrite = runSourceSkillSync(fixture, "--write");
+      expect(firstWrite.status, firstWrite.stderr).toBe(0);
+      expect(JSON.parse(firstWrite.stdout).written).toBe(9);
+      const canonicalRoot = resolve(fixture, CANONICAL_CODEX_SKILL_ROOT);
+      for (const relativePath of sourceSkillFiles) {
+        expect(
+          readFileSync(resolve(canonicalRoot, relativePath)).equals(
+            readFileSync(
+              resolve(
+                fixture,
+                "templates/codex-scaffold/skills",
+                relativePath,
+              ),
+            ),
+          ),
+          relativePath,
+        ).toBe(true);
+      }
+      expect(runSourceSkillSync(fixture, "--check").status).toBe(0);
+      const repeated = runSourceSkillSync(fixture, "--write");
+      expect(repeated.status, repeated.stderr).toBe(0);
+      expect(JSON.parse(repeated.stdout).written).toBe(0);
+
+      const sourceProjectSop = resolve(
+        fixture,
+        "templates/codex-scaffold/skills/project-sop/SKILL.md",
+      );
+      writeFileSync(
+        sourceProjectSop,
+        `${readFileSync(sourceProjectSop, "utf8")}\n<!-- fixture untracked mirror update -->\n`,
+      );
+      const sourceHeadWrite = runSourceSkillSync(fixture, "--write");
+      expect(sourceHeadWrite.status, sourceHeadWrite.stderr).toBe(0);
+      expect(JSON.parse(sourceHeadWrite.stdout).written).toBe(1);
+
+      expect(gitFixture(fixture, ["add", "-A"]).status).toBe(0);
+      const committed = gitFixture(fixture, [
+        "-c",
+        "user.name=ccsop fixture",
+        "-c",
+        "user.email=fixture@example.invalid",
+        "commit",
+        "-qm",
+        "fixture baseline",
+      ]);
+      expect(committed.status, committed.stderr).toBe(0);
+
+      writeFileSync(
+        sourceProjectSop,
+        `${readFileSync(sourceProjectSop, "utf8")}\n<!-- fixture source update -->\n`,
+      );
+      const cleanHeadWrite = runSourceSkillSync(fixture, "--write");
+      expect(cleanHeadWrite.status, cleanHeadWrite.stderr).toBe(0);
+      expect(JSON.parse(cleanHeadWrite.stdout).written).toBe(1);
+
+      const targetProjectSop = resolve(
+        canonicalRoot,
+        "project-sop/SKILL.md",
+      );
+      writeFileSync(
+        targetProjectSop,
+        `${readFileSync(targetProjectSop, "utf8")}dirty target\n`,
+      );
+      const beforeConflict = snapshotFiles(canonicalRoot);
+      const conflict = runSourceSkillSync(fixture, "--write");
+      expect(conflict.status).toBe(1);
+      expect(conflict.stderr).toContain("refusing to overwrite divergent target");
+      expect(snapshotFiles(canonicalRoot)).toEqual(beforeConflict);
+    } finally {
+      rmSync(fixture, { recursive: true, force: true });
+    }
+  });
+
+  it.skipIf(!sourceSkillSyncAvailable)("fails loud on invalid source/contract and unsafe target fixtures", () => {
+    const fixtures: string[] = [];
+    const makeFixture = () => {
+      const fixture = mkdtempSync(join(tmpdir(), "ccsop-source-skill-invalid-"));
+      fixtures.push(fixture);
+      writeSourceSkillFixture(fixture);
+      return fixture;
+    };
+    try {
+      const missingContract = makeFixture();
+      rmSync(
+        resolve(missingContract, "mcp/codex-review/contracts/host-surface-contract.json"),
+      );
+      expect(runSourceSkillSync(missingContract, "--write").status).toBe(2);
+
+      const skewedContract = makeFixture();
+      const skewedPath = resolve(
+        skewedContract,
+        "mcp/codex-review/contracts/host-surface-contract.json",
+      );
+      const skewed = JSON.parse(readFileSync(skewedPath, "utf8"));
+      skewed.codex_skills.canonical_root = ".agents/other";
+      writeFileSync(skewedPath, JSON.stringify(skewed));
+      expect(runSourceSkillSync(skewedContract, "--write").status).toBe(2);
+
+      const duplicateContract = makeFixture();
+      const duplicatePath = resolve(
+        duplicateContract,
+        "mcp/codex-review/contracts/host-surface-contract.json",
+      );
+      const duplicate = JSON.parse(readFileSync(duplicatePath, "utf8"));
+      duplicate.codex_skills.required_entries.push("handoff");
+      writeFileSync(duplicatePath, JSON.stringify(duplicate));
+      expect(runSourceSkillSync(duplicateContract, "--write").status).toBe(2);
+
+      const missingSource = makeFixture();
+      rmSync(
+        resolve(
+          missingSource,
+          "templates/codex-scaffold/skills/handoff/SKILL.md",
+        ),
+      );
+      expect(runSourceSkillSync(missingSource, "--write").status).toBe(2);
+
+      const extraSource = makeFixture();
+      writeFileSync(
+        resolve(extraSource, "templates/codex-scaffold/skills/extra.txt"),
+        "unexpected\n",
+      );
+      expect(runSourceSkillSync(extraSource, "--write").status).toBe(2);
+
+      const sourceSymlink = makeFixture();
+      const sourceSkill = resolve(
+        sourceSymlink,
+        "templates/codex-scaffold/skills/handoff/SKILL.md",
+      );
+      rmSync(sourceSkill);
+      symlinkSync(
+        resolve(
+          sourceSymlink,
+          "templates/codex-scaffold/skills/project-sop/SKILL.md",
+        ),
+        sourceSkill,
+      );
+      expect(runSourceSkillSync(sourceSymlink, "--write").status).toBe(2);
+
+      const partialTarget = makeFixture();
+      const partialFile = resolve(
+        partialTarget,
+        CANONICAL_CODEX_SKILL_ROOT,
+        "handoff/SKILL.md",
+      );
+      mkdirSync(dirname(partialFile), { recursive: true });
+      writeFileSync(
+        partialFile,
+        readFileSync(
+          resolve(
+            partialTarget,
+            "templates/codex-scaffold/skills/handoff/SKILL.md",
+          ),
+        ),
+      );
+      expect(runSourceSkillSync(partialTarget, "--write").status).toBe(0);
+      expect(runSourceSkillSync(partialTarget, "--check").status).toBe(0);
+
+      const unexpectedTarget = makeFixture();
+      const unexpected = resolve(
+        unexpectedTarget,
+        CANONICAL_CODEX_SKILL_ROOT,
+        "unknown.txt",
+      );
+      mkdirSync(dirname(unexpected), { recursive: true });
+      writeFileSync(unexpected, "unknown\n");
+      expect(runSourceSkillSync(unexpectedTarget, "--write").status).toBe(1);
+
+      const interruptedTarget = makeFixture();
+      const interruptedRoot = resolve(
+        interruptedTarget,
+        CANONICAL_CODEX_SKILL_ROOT,
+      );
+      const interruptedTemporary = resolve(
+        interruptedRoot,
+        "handoff/SKILL.md.ccsop-sync-999-0.tmp",
+      );
+      mkdirSync(dirname(interruptedTemporary), { recursive: true });
+      writeFileSync(interruptedTemporary, "interrupted write\n");
+      const interruptedPreimage = snapshotFiles(interruptedRoot);
+      const interrupted = runSourceSkillSync(interruptedTarget, "--write");
+      expect(interrupted.status).toBe(1);
+      expect(interrupted.stderr).toContain(
+        "handoff/SKILL.md.ccsop-sync-999-0.tmp",
+      );
+      expect(snapshotFiles(interruptedRoot)).toEqual(interruptedPreimage);
+
+      const targetSymlink = makeFixture();
+      const targetLink = resolve(
+        targetSymlink,
+        CANONICAL_CODEX_SKILL_ROOT,
+        "handoff",
+      );
+      mkdirSync(dirname(targetLink), { recursive: true });
+      symlinkSync(
+        resolve(targetSymlink, "templates/codex-scaffold/skills/handoff"),
+        targetLink,
+      );
+      expect(runSourceSkillSync(targetSymlink, "--write").status).toBe(1);
+
+      const danglingTargetRoot = makeFixture();
+      const danglingParent = resolve(danglingTargetRoot, ".agents");
+      mkdirSync(danglingParent, { recursive: true });
+      symlinkSync("missing-skill-tree", resolve(danglingParent, "skills"));
+      expect(runSourceSkillSync(danglingTargetRoot, "--write").status).toBe(1);
+
+      const targetParentSymlink = makeFixture();
+      const externalTarget = resolve(targetParentSymlink, "external-target");
+      mkdirSync(externalTarget, { recursive: true });
+      symlinkSync(externalTarget, resolve(targetParentSymlink, ".agents"));
+      expect(runSourceSkillSync(targetParentSymlink, "--write").status).toBe(1);
+      expect(filesBelow(externalTarget)).toEqual([]);
+
+    } finally {
+      for (const fixture of fixtures) {
+        rmSync(fixture, { recursive: true, force: true });
+      }
+    }
+  });
+
+  it.skipIf(!sourceSkillSyncAvailable || !mkfifoAvailable)(
+    "rejects special files in the source skill tree",
+    () => {
+      const fixture = mkdtempSync(join(tmpdir(), "ccsop-source-skill-special-"));
+      try {
+        writeSourceSkillFixture(fixture);
+        const fifo = resolve(
+          fixture,
+          "templates/codex-scaffold/skills/source-special",
+        );
+        const mkfifo = spawnSync("mkfifo", [fifo], { encoding: "utf8" });
+        expect(mkfifo.status, mkfifo.stderr).toBe(0);
+        expect(runSourceSkillSync(fixture, "--write").status).toBe(2);
+      } finally {
+        rmSync(fixture, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it.skipIf(!sourceSkillSyncAvailable)("keeps the producer mirror exact, regular, and outside consumer ownership", () => {
+    const sourceRoot = resolve(root, "templates/codex-scaffold/skills");
+    const mirrorRoot = resolve(root, CANONICAL_CODEX_SKILL_ROOT);
+    expect(
+      filesBelow(mirrorRoot)
+        .map((path) => relative(mirrorRoot, path))
+        .sort(),
+    ).toEqual([...sourceSkillFiles].sort());
+    for (const relativePath of sourceSkillFiles) {
+      const target = resolve(mirrorRoot, relativePath);
+      const stat = lstatSync(target);
+      expect(stat.isFile(), relativePath).toBe(true);
+      expect(stat.isSymbolicLink(), relativePath).toBe(false);
+      expect(readFileSync(target).equals(readFileSync(resolve(sourceRoot, relativePath)))).toBe(true);
+    }
+    for (const relativePath of [
+      "sop-tier/SKILL.md",
+      "sop-tier/references/contract.md",
+    ]) {
+      const mirror = readFileSync(resolve(mirrorRoot, relativePath), "utf8");
+      expect(mirror, relativePath).toContain("xhigh|max");
+      expect(mirror, relativePath).toContain("model-dependent");
+    }
+
+    const contract = JSON.parse(
+      read("mcp/codex-review/contracts/host-surface-contract.json"),
+    ) as {
+      capabilities: Array<{
+        surfaces: { codex?: { artifact?: string } };
+      }>;
+    };
+    const consumerArtifacts = contract.capabilities
+      .flatMap(({ surfaces }) => surfaces.codex?.artifact ?? [])
+      .sort();
+    expect(consumerArtifacts).not.toContainEqual(
+      expect.stringMatching(/^\.agents\//),
+    );
+    expect(
+      consumerArtifacts.filter((artifact) => artifact.includes("codex-scaffold/skills/")),
+    ).toHaveLength(5);
+
+    const snapshot = Buffer.from(
+      read(
+        "docs/records/archive/source-repo-codex-skill-bootstrap-legacy-project-sop.SKILL.md.b64",
+      ).replace(/\s/g, ""),
+      "base64",
+    );
+    expect(snapshot).toHaveLength(8078);
+    expect(createHash("sha256").update(snapshot).digest("hex")).toBe(
+      "bae4dc7958e4d94c093c4481777f1cbb22062ca67793a8f5ac3aec0afe84c77b",
+    );
+    const restoreNote = read(
+      "docs/records/archive/source-repo-codex-skill-bootstrap-legacy-restore.md",
+    );
+    expect(restoreNote).toContain(".codex/skills/project-sop/SKILL.md");
+    expect(restoreNote).toContain(
+      "bae4dc7958e4d94c093c4481777f1cbb22062ca67793a8f5ac3aec0afe84c77b",
+    );
+    expect(restoreNote).toContain("never leave both entries active");
+  });
+
+  it.skipIf(!sourceSkillSyncAvailable)("resolves portable project-sop rule roots and headings for producer and maintained consumers", () => {
+    const tuples = [
+      {
+        mode: "producer fresh-clone fallback",
+        skill: ".agents/skills/project-sop/SKILL.md",
+        methodology: "templates/docs-scaffold/methodology/claude-code-sop-collaboration.md",
+        anchors: [
+          /^## 1\.D Flow matrix/m,
+          /^## 4\.1 Task-card convention/m,
+          /^## 4\.2 Phased execution/m,
+          /^- \*\*`closeout`\*\* — only after the user replies "test passed"/m,
+          /^## 6\. Output contract/m,
+          /^## 9\. Review framework/m,
+          /^### 9\.A Spec compliance/m,
+          /^### 9\.E Convergence \+ stop-loss/m,
+        ],
+      },
+      {
+        mode: "consumer EN",
+        skill: "templates/codex-scaffold/skills/project-sop/SKILL.md",
+        methodology: "templates/docs-scaffold/methodology/claude-code-sop-collaboration.md",
+        anchors: [
+          /^## 1\.D Flow matrix/m,
+          /^## 4\.1 Task-card convention/m,
+          /^## 4\.2 Phased execution/m,
+          /^- \*\*`closeout`\*\* — only after the user replies "test passed"/m,
+          /^## 6\. Output contract/m,
+          /^## 9\. Review framework/m,
+          /^### 9\.A Spec compliance/m,
+          /^### 9\.E Convergence \+ stop-loss/m,
+        ],
+      },
+      {
+        mode: "consumer zh-CN",
+        skill: "templates/i18n/zh-CN/codex-scaffold/skills/project-sop/SKILL.md",
+        methodology: "templates/i18n/zh-CN/docs-scaffold/methodology/claude-code-sop-collaboration.md",
+        anchors: [
+          /^## 1\.D 流程矩阵/m,
+          /^## 4\.1 任务卡约定/m,
+          /^## 4\.2 分阶段执行/m,
+          /^- \*\*`closeout`\*\* —— 仅在用户回"test passed"后/m,
+          /^## 6\. 输出契约/m,
+          /^## 9\. 评审框架/m,
+          /^### 9\.A 规范符合/m,
+          /^### 9\.E 收敛 \+ 止损/m,
+        ],
+      },
+      {
+        mode: "consumer de-DE",
+        skill: "templates/i18n/de-DE/codex-scaffold/skills/project-sop/SKILL.md",
+        methodology: "templates/i18n/de-DE/docs-scaffold/methodology/claude-code-sop-collaboration.md",
+        anchors: [
+          /^## 1\.D Flussmatrix/m,
+          /^## 4\.1 Aufgabenkartenkonvention/m,
+          /^## 4\.2 Phasenweise Ausführung/m,
+          /^- \*\*`closeout`\*\* – erst nachdem der Benutzer mit „Test bestanden“ geantwortet hat/m,
+          /^## 6\. Ausgabevertrag/m,
+          /^## 9\. Überprüfungsrahmen/m,
+          /^### 9\.A Spezifikationskonformität/m,
+          /^### 9\.E Konvergenz \+ Stop-Loss/m,
+        ],
+      },
+    ];
+    const liveDogfoodMethodology = "docs/methodology/claude-code-sop-collaboration.md";
+    if (existsSync(resolve(root, liveDogfoodMethodology))) {
+      tuples.unshift({
+        mode: "producer live dogfood",
+        skill: ".agents/skills/project-sop/SKILL.md",
+        methodology: liveDogfoodMethodology,
+        anchors: [
+          /^## 1\.3 流程矩阵/m,
+          /^## 3\.1 任务卡使用约定/m,
+          /^### 4\.4 .*closeout/m,
+          /^## 6\. 输出契约/m,
+          /^### 9\.A 规范符合 review/m,
+          /^### 9\.E Review 收敛与止损口径/m,
+        ],
+      });
+    }
+    const resolvedRuleReferences = (
+      skill: string,
+      skillPath: string,
+      methodologyPath: string,
+    ) => {
+      const ruleRoot = dirname(resolve(root, methodologyPath));
+      return [
+        ...new Set(
+          [...skill.matchAll(/`(<RULE_ROOT>\/[^`]+|\.\.\/sop-tier\/references\/contract\.md)`/g)]
+            .map((match) => match[1]),
+        ),
+      ].map((reference) => ({
+        reference,
+        target: reference.startsWith("<RULE_ROOT>/")
+          ? resolve(ruleRoot, reference.slice("<RULE_ROOT>/".length))
+          : resolve(dirname(resolve(root, skillPath)), reference),
+      }));
+    };
+    for (const tuple of tuples) {
+      const skill = read(tuple.skill);
+      expect(skill, tuple.skill).not.toMatch(/§(?:1\.D|1\.3|4\.1|4\.2)\b/);
+      expect(skill, tuple.skill).not.toMatch(/§1(?:\.[A-Za-z0-9]+)?\b/);
+      const liveRoot = skill.indexOf("docs/methodology/");
+      const fallbackRoot = skill.indexOf("templates/docs-scaffold/methodology/");
+      expect(liveRoot, `${tuple.mode}: live rule root`).toBeGreaterThanOrEqual(0);
+      expect(fallbackRoot, `${tuple.mode}: fallback rule root`).toBeGreaterThan(liveRoot);
+      expect(skill, `${tuple.mode}: resolved rule-root references`).toContain("<RULE_ROOT>/");
+      const methodology = read(tuple.methodology);
+      for (const anchor of tuple.anchors) {
+        expect(methodology, `${tuple.mode}: ${tuple.methodology}: ${anchor}`).toMatch(anchor);
+      }
+      const ruleReferences = resolvedRuleReferences(skill, tuple.skill, tuple.methodology);
+      expect(ruleReferences.length, `${tuple.mode}: rule references`).toBeGreaterThanOrEqual(4);
+      for (const { reference, target } of ruleReferences) {
+        expect(existsSync(target), `${tuple.mode}: dangling rule reference ${reference}`).toBe(true);
+        expect(lstatSync(target).isFile(), `${tuple.mode}: non-file rule reference ${reference}`).toBe(true);
+      }
+    }
+
+    if (existsSync(resolve(root, liveDogfoodMethodology))) {
+      const currentSkill = read(".agents/skills/project-sop/SKILL.md");
+      const priorDanglingSkill = currentSkill.replace(
+        "`../sop-tier/references/contract.md`",
+        "`<RULE_ROOT>/model-tier-strategy.md`",
+      );
+      const priorTargets = resolvedRuleReferences(
+        priorDanglingSkill,
+        ".agents/skills/project-sop/SKILL.md",
+        liveDogfoodMethodology,
+      );
+      expect(
+        priorTargets.some(({ reference, target }) =>
+          reference === "<RULE_ROOT>/model-tier-strategy.md" && !existsSync(target),
+        ),
+        "the pre-fix producer model-tier pointer must be proven dangling",
+      ).toBe(true);
+    }
+
+    const ignoredLiveRules = gitFixture(root, [
+      "check-ignore",
+      "docs/methodology/claude-code-sop-collaboration.md",
+    ]);
+    expect(ignoredLiveRules.status, ignoredLiveRules.stderr).toBe(0);
+    const trackedFallback = gitFixture(root, [
+      "ls-files",
+      "--error-unmatch",
+      "templates/docs-scaffold/methodology/claude-code-sop-collaboration.md",
+    ]);
+    expect(trackedFallback.status, trackedFallback.stderr).toBe(0);
+  });
+
+  it.skipIf(!sourceSkillSyncAvailable)("classifies every legacy pointer as migration/history rather than a live entry", () => {
+    const listed = spawnSync(
+      "git",
+      ["-C", root, "ls-files", "--cached", "--others", "--exclude-standard"],
+      { encoding: "utf8" },
+    );
+    expect(listed.status, listed.stderr).toBe(0);
+    const legacyPointer = `${LEGACY_CODEX_SKILL_ROOT}/project-sop`;
+    const paths = listed.stdout
+      .trim()
+      .split("\n")
+      .filter(Boolean)
+      .filter((path) => {
+        const target = resolve(root, path);
+        return existsSync(target) && lstatSync(target).isFile();
+      })
+      .filter((path) =>
+        readFileSync(resolve(root, path), "utf8").includes(LEGACY_CODEX_SKILL_ROOT),
+      );
+
+    for (const livePath of ["AGENTS.md", "docs/records/current.md"].filter((path) =>
+      existsSync(resolve(root, path)),
+    )) {
+      expect(read(livePath), livePath).not.toContain(legacyPointer);
+    }
+    const liveMethodologyRoot = resolve(root, "docs/methodology");
+    if (existsSync(liveMethodologyRoot)) {
+      for (const path of filesBelow(liveMethodologyRoot)) {
+        const repoPath = relative(root, path);
+        expect(read(repoPath), repoPath).not.toContain(legacyPointer);
+      }
+    }
+    const activePlansRoot = resolve(root, "docs/plans/active");
+    if (existsSync(activePlansRoot)) {
+      for (const path of filesBelow(activePlansRoot)) {
+        const text = read(relative(root, path));
+        const mustReadMatch = text.match(
+          /## 1\. (?:必须先读|Read first|Zuerst lesen)[^\n]*\n([\s\S]*?)(?=\n## 2\.)/,
+        );
+        expect(
+          mustReadMatch,
+          `${relative(root, path)}: missing bounded must-read section`,
+        ).not.toBeNull();
+        const mustRead = mustReadMatch![1];
+        expect(mustRead, relative(root, path)).not.toContain(legacyPointer);
+      }
+    }
+
+    const templatePaths = paths.filter((path) => path.startsWith("templates/"));
+    expect(templatePaths.sort()).toEqual([
+      "templates/codex-scaffold/skills/project-sop/references/host-contract.md",
+      "templates/control-surface/codex-skill-host-contract.md",
+      "templates/i18n/de-DE/codex-scaffold/skills/project-sop/references/host-contract.md",
+      "templates/i18n/de-DE/control-surface/codex-skill-host-contract.md",
+      "templates/i18n/zh-CN/codex-scaffold/skills/project-sop/references/host-contract.md",
+      "templates/i18n/zh-CN/control-surface/codex-skill-host-contract.md",
+    ]);
+
+    const isAllowedHistoryOrMigration = (path: string) =>
+      path === "README.md" ||
+      path === "README.zh-CN.md" ||
+      path === "README.de-DE.md" ||
+      path.startsWith("commands/") ||
+      path.startsWith("docs/design/") ||
+      path.startsWith("docs/plans/active/") ||
+      path.startsWith("docs/plans/completed/") ||
+      path.startsWith("docs/records/archive/") ||
+      path.startsWith("docs/references/release-notes/") ||
+      path.startsWith("mcp/codex-review/tests/") ||
+      path === "mcp/codex-review/contracts/host-surface-contract.json" ||
+      path === "mcp/codex-review/src/control-surface-contract.ts" ||
+      path === "scripts/sync-source-codex-skills.mjs" ||
+      path === ".agents/skills/project-sop/references/host-contract.md" ||
+      templatePaths.includes(path);
+    expect(paths.filter((path) => !isAllowedHistoryOrMigration(path))).toEqual([]);
+
+    const testCorpus = filesBelow(resolve(root, "mcp/codex-review/tests"))
+      .map((path) => readFileSync(path, "utf8"))
+      .join("\n");
+    expect(testCorpus).not.toMatch(
+      /existsSync\(resolve\(root,\s*LEGACY_CODEX_SKILL_ROOT/,
+    );
   });
 
   it("activates Claude implement UX only with the real Phase 2 contract", () => {

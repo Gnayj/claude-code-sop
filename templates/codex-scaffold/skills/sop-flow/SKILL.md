@@ -1,6 +1,6 @@
 ---
 name: sop-flow
-description: Show or explicitly set the standing ccsop flow for Codex-driven work: codex+codex or codex+claude.
+description: "Show or explicitly set the standing ccsop flow for Codex-driven work: codex+codex or codex+claude."
 ---
 
 # SOP Flow

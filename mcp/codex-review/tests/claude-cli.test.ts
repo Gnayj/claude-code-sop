@@ -29,7 +29,8 @@ describe("Claude backend config contracts", () => {
     expect(ClaudeEffortSchema.safeParse("max").success).toBe(true);
     expect(ClaudeEffortSchema.safeParse("minimal").success).toBe(false);
     expect(EffortSchema.safeParse("minimal").success).toBe(true);
-    expect(EffortSchema.safeParse("max").success).toBe(false);
+    expect(EffortSchema.safeParse("max").success).toBe(true);
+    expect(EffortSchema.safeParse("ultra").success).toBe(false);
   });
 
   it("defaults new Claude backend keys for existing configs", () => {

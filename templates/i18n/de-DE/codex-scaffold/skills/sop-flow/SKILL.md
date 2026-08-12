@@ -1,6 +1,6 @@
 ---
 name: sop-flow
-description: Zeigen Sie den ständigen CCSOP-Ablauf für Codex-gesteuerte Arbeit an oder legen Sie ihn explizit fest: Codex+Codex oder Codex+Claude.
+description: "Zeigen Sie den ständigen CCSOP-Ablauf für Codex-gesteuerte Arbeit an oder legen Sie ihn explizit fest: Codex+Codex oder Codex+Claude."
 ---
 
 # SOP-Flow

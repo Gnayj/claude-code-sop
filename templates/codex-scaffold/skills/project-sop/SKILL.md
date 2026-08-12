@@ -6,28 +6,39 @@ description: Codex-side workflow skill for this repository (ccsop). Use when a C
 # Project SOP Skill (Codex side)
 
 The Codex-side **execution map** for a ccsop-adopting repository. Like its Claude-side sibling
-(`.claude` plugin skill), it points at the rule source of truth and does **not** embed rule text
-(single source = `docs/methodology/`, to avoid drift).
+(`.claude` plugin skill), it points at one resolved rule root and does **not** embed rule text.
+
+Resolve `RULE_ROOT` once before continuing:
+
+- use `docs/methodology/` when that directory exists;
+- otherwise, only when `templates/docs-scaffold/methodology/` exists (a ccsop producer source
+  checkout), use that tracked template directory;
+- if neither exists, stop and report the missing scaffold. Never infer rules from memory or from
+  the derived `.agents` mirror, and never combine the two roots.
 
 Design principles:
-1. `docs/methodology/project-delivery-sop.md` is the **single source** of SOP rules.
+1. `<RULE_ROOT>/project-delivery-sop.md` is the **single active source** of SOP rules.
 2. `docs/records/current.md` is the live state breakpoint — read it first, update it at handoffs.
 3. Prioritize not regressing execution.
 
 ## Which role is this session? (flow matrix)
 
-Read `.codex-review/config.toml` `[collaboration]` (rules: `claude-code-sop-collaboration.md §1.D`):
+Read `.codex-review/config.toml` `[collaboration]` when the file exists; if it is absent, treat both
+owner keys as absent and do not create or guess configuration. Rules are in the **Flow matrix**
+section of `<RULE_ROOT>/claude-code-sop-collaboration.md`:
 
 - `design_owner = "codex"` → **this CLI hosts the driving session.** Codex owns clarification,
   design, task cards, acceptance orchestration, and closeout. Design pre-review is performed by
   the **counterpart (claude)** — via the review bridge if registered in Codex CLI's MCP config,
   else manually forwarded by the user.
-- `implement_owner = "codex"` → **this CLI hosts the implement segment** (§1.D rule 3): implement →
+- `implement_owner = "codex"` → **this CLI hosts the implement segment** (the Flow matrix's
+  split-flow rule): implement →
   self-test → code review (reviewer = counterpart claude) → fix loop → ready-to-test, then report
   the §6 structured results + update `current.md` and hand back to the driving CLI.
 - Both keys absent → legacy single-driver mode; a Codex session here acts only per an explicit
-  user instruction (typically as reviewer or reviewer-led fallback, §1 mode 3).
-- Never switch flow / role on your own — the user or config selects it (§1).
+  user instruction (typically as reviewer or reviewer-led fallback; see the **Modes** and
+  **fallback mode** sections).
+- Never switch flow / role on your own — the user or config selects it (see **Flow matrix**).
 
 ## Execution entry
 
@@ -37,20 +48,23 @@ Read `.codex-review/config.toml` `[collaboration]` (rules: `claude-code-sop-coll
    readiness or scaffold provenance, read `references/host-contract.md`; do not infer its minimum
    version, roots, or entry set from memory.
 2. **Task cards**: split flows are a true relay — the implement card is the cross-CLI contract
-   (§1.D rule 3 / §4.1). Do not widen its scope; on a blocker, pause and report rather than
+   (the **Flow matrix** and **Task-card convention** sections). Do not widen its scope; on a blocker,
+   pause and report rather than
    improvising around it.
 3. **Structured output** (§6): at implement / fix / hand-back, report `docsRead / sopChecks /
    filesInScope / filesChanged / testsRun / validationEvidence / handoffUpdated / commit /
    mode / flow / designReview / knownRisks / nextStep`.
 4. **Closeout discipline**: closeout belongs to the **design owner's session**. When that is this
-   session, follow SOP §4.2 closeout (docs sync → single-subject commit → card archive →
+   session, follow the **Phased execution** section's closeout discipline (docs sync →
+   single-subject commit → card archive →
    `code-home:` line). When it is not, stop at ready-to-test + hand back.
 
 ## Review bridge (auto review from the Codex side)
 
 The repo's review bridge is CLI-neutral (stdio MCP). To use auto review here, register the same
 server + `--config .codex-review/config.toml` in Codex CLI's MCP config (`~/.codex/config.toml
-[mcp_servers]`). The bridge derives each stage's reviewer from `[collaboration]` (§1.D — the
+[mcp_servers]`). The bridge derives each stage's reviewer from `[collaboration]` (the **Flow
+matrix** section — the
 counterpart model; fix review inherits the session's reviewer). Without the bridge registered,
 review delivery is manual: the user forwards prompts/verdicts.
 
@@ -60,7 +74,7 @@ Rules live in the SOP docs — read by topic, do not duplicate here:
 
 | Topic | Source |
 |---|---|
-| Requirement → ship flow / checklists / test SOP / closeout | `docs/methodology/project-delivery-sop.md` |
-| Modes / flow matrix / roles / review framework 9.A–9.E / output contract | `docs/methodology/claude-code-sop-collaboration.md` |
-| End-to-end flow + failure modes + rollback | `docs/methodology/workflow-overview.md` |
-| Model tiers | `docs/methodology/model-tier-strategy.md` |
+| Requirement → ship flow / checklists / test SOP / closeout | `<RULE_ROOT>/project-delivery-sop.md` |
+| Modes / flow matrix / roles / review framework 9.A–9.E / output contract | `<RULE_ROOT>/claude-code-sop-collaboration.md` |
+| End-to-end flow + failure modes + rollback | `<RULE_ROOT>/workflow-overview.md` |
+| Model tiers and mutations | `../sop-tier/references/contract.md` |
