@@ -40,12 +40,12 @@
     {
       "target_rel": "templates/i18n/de-DE/codex-scaffold/skills/sop-tier/SKILL.md",
       "source_path": "templates/codex-scaffold/skills/sop-tier/SKILL.md",
-      "source_sha": "7736282536b2312c0d551cc0ffd48eb032b9fbecb3cebd979764d5a84397d33f"
+      "source_sha": "c6938c809ff5c9b817f0e229bc5bc6d864fb6fd260bacfe7779f0f595ec1a86b"
     },
     {
       "target_rel": "templates/i18n/de-DE/codex-scaffold/skills/sop-tier/references/contract.md",
       "source_path": "templates/codex-scaffold/skills/sop-tier/references/contract.md",
-      "source_sha": "4e3304cfc10edf45408460dfd72cbc7a383a9a4f6190c3e4b088566a95c22d43"
+      "source_sha": "775fd9b5e1426e4665c083110054a52569641e90fb69f2f1c5b6d7015e940169"
     },
     {
       "target_rel": "templates/i18n/de-DE/codex-scaffold/AGENTS-snippet.md",
@@ -60,7 +60,7 @@
     {
       "target_rel": "templates/i18n/de-DE/control-surface/tier-contract.md",
       "source_path": "templates/control-surface/tier-contract.md",
-      "source_sha": "4e3304cfc10edf45408460dfd72cbc7a383a9a4f6190c3e4b088566a95c22d43"
+      "source_sha": "775fd9b5e1426e4665c083110054a52569641e90fb69f2f1c5b6d7015e940169"
     },
     {
       "target_rel": "templates/i18n/de-DE/control-surface/codex-skill-host-contract.md",

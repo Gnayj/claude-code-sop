@@ -15,7 +15,7 @@ description: 从 Codex session 查看或显式设置已被消费的 review、Cod
 - 若 status 报 `config_valid=false`，展示 validation error 与 raw tiers。合法 set 只有在
   resulting whole config 校验通过时才可修所选 target keys；无关错误必须零写失败。指向
   `/sop-update` 或已验证的 `.ccsop/backups/config/<sha256>.toml` preimage，绝不 fallback 手改。
-- Codex effort：`""|minimal|low|medium|high|xhigh|max`；`max` 依赖具体模型，由 Codex host
+- Codex effort：`""|minimal|low|medium|high|xhigh|max|ultra`；`max`、`ultra` 依赖具体模型，由 Codex host
   在调用时校验实际 model/effort 组合。Claude review effort：
   `""|low|medium|high|xhigh|max`；Claude review backend=`api|cli`。
 - `claude-implement` 要求 schema=2 且 live catalog 真有 `claude_implement`；只接受

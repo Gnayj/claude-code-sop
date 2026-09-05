@@ -86,6 +86,7 @@ describe("createReviewProvider (factory, §4.7) — config-only provider selecti
   it.each([
     ["review tier", "review-m", "high", "default-m", "low", "review-m", "high"],
     ["default tier", "", "", "gpt-5.6-sol", "max", "gpt-5.6-sol", "max"],
+    ["ultra default", "", "", "gpt-6-astra", "ultra", "gpt-6-astra", "ultra"],
     ["SDK defaults", "", "", "", "", undefined, undefined],
   ])("resolves model/effort from the %s for injected start + resume", async (
     _name, reviewModel, reviewEffort, defaultModel, defaultEffort, model, effort,
@@ -354,21 +355,21 @@ describe("CodexProvider (raw-turn boundary, §4.7)", () => {
 });
 
 describe("OpenAICodexClient effort ThreadOptions", () => {
-  it("passes resolved effort on start and resume, and omits empty", async () => {
+  it.each(["max", "ultra"] as const)("passes %s on start and resume, and omits empty", async (effort) => {
     const seen: unknown[] = [];
     const thread = { id: "t", run: async () => ({ finalResponse: "ok", items: [] }) };
     const agent = {
       startThread: (opts: unknown) => (seen.push(opts), thread),
       resumeThread: (_id: string, opts: unknown) => (seen.push(opts), thread),
     };
-    const client = new OpenAICodexClient({ defaultEffort: "max" });
+    const client = new OpenAICodexClient({ defaultEffort: effort });
     (client as any).agent = agent;
     await client.startThread({ workingDirectory: "/tmp/wd" });
-    await client.resumeThread("t", { workingDirectory: "/tmp/wd", effort: "max" });
+    await client.resumeThread("t", { workingDirectory: "/tmp/wd", effort });
     await client.resumeThread("t", { workingDirectory: "/tmp/wd", effort: "xhigh" });
     expect(seen).toMatchObject([
-      { modelReasoningEffort: "max" },
-      { modelReasoningEffort: "max" },
+      { modelReasoningEffort: effort },
+      { modelReasoningEffort: effort },
       { modelReasoningEffort: "xhigh" },
     ]);
 

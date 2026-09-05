@@ -2,7 +2,7 @@
 //
 // Spec source: docs/methodology/codex-review-bridge-design.md §6.1.1 + §6.3 + §15.7 M1
 //
-// SDK actual API (verified against `@openai/codex-sdk@0.128.0` typings 2026-05-05):
+// SDK actual API (verified against `@openai/codex-sdk@0.153.4` typings 2026-09-04):
 //   - Codex class: `startThread(opts?)` and `resumeThread(id, opts?)` are SYNC, return Thread.
 //   - Thread.run(input) returns { items, finalResponse, usage }.
 //   - ThreadOptions actual names (verified):
@@ -40,22 +40,12 @@ type IsExact<A, B> = [A] extends [B]
   : false;
 type Assert<T extends true> = T;
 
-// Compile-time compatibility pins. The installed SDK declaration lags the Codex host by exactly
-// `max`; if either domain changes, typecheck forces this seam to be reconsidered.
-type SdkEffortDomainIsAccepted = Assert<
-  IsExact<Exclude<ModelReasoningEffort, CodexEffort>, never>
+// SDK 0.153.4 also declares persistent, which has no verified supported host/model.
+// Keep a drift tripwire without automatically exposing new SDK capabilities. The direct
+// start/resume assignments below separately prove every ccsop effort is SDK-compatible.
+type SdkOnlyEffortsAreKnown = Assert<
+  IsExact<Exclude<ModelReasoningEffort, CodexEffort>, "persistent">
 >;
-type CcsopOnlyEffortIsMax = Assert<
-  IsExact<Exclude<CodexEffort, ModelReasoningEffort>, "max">
->;
-
-function toSdkModelReasoningEffort(
-  effort: CodexEffort,
-): ThreadOptions["modelReasoningEffort"] {
-  // SDK 0.145 forwards this string verbatim, but its declaration still stops at `xhigh`.
-  // The assertions above keep this single cast honest until the declaration catches up.
-  return effort as ThreadOptions["modelReasoningEffort"];
-}
 
 export interface ThreadHandle {
   threadId: string;
@@ -247,9 +237,8 @@ export class OpenAICodexClient implements CodexClient {
     const thread = agent.startThread({
       workingDirectory: opts.workingDirectory,
       ...(model ? { model } : {}),
-      ...(effort
-        ? { modelReasoningEffort: toSdkModelReasoningEffort(effort) }
-        : {}),
+      // The SDK now types every ccsop effort, including max and ultra; keep this assignment cast-free.
+      ...(effort ? { modelReasoningEffort: effort } : {}),
       ...forcedThreadOptions(opts.tier ?? "review"),
     });
     // For a fresh thread, SDK populates Thread.id only after the first run.
@@ -264,9 +253,7 @@ export class OpenAICodexClient implements CodexClient {
     const thread = agent.resumeThread(threadId, {
       ...(opts?.workingDirectory ? { workingDirectory: opts.workingDirectory } : {}),
       ...(model ? { model } : {}),
-      ...(effort
-        ? { modelReasoningEffort: toSdkModelReasoningEffort(effort) }
-        : {}),
+      ...(effort ? { modelReasoningEffort: effort } : {}),
       ...forcedThreadOptions(opts?.tier ?? "review"),
     });
     // Resume case: caller already knows the id; surface it immediately.

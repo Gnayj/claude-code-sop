@@ -32967,7 +32967,8 @@ var CODEX_EFFORT_VALUES = [
   "medium",
   "high",
   "xhigh",
-  "max"
+  "max",
+  "ultra"
 ];
 var CLAUDE_EFFORT_VALUES = [
   "",
@@ -34056,6 +34057,7 @@ var Thread = class {
       threadId: this._id,
       images,
       model: options?.model,
+      threadSource: options?.threadSource,
       sandboxMode: options?.sandboxMode,
       workingDirectory: options?.workingDirectory,
       skipGitRepoCheck: options?.skipGitRepoCheck,
@@ -34145,7 +34147,8 @@ var CodexExec = class {
   pathDirs;
   envOverride;
   configOverrides;
-  constructor(executablePath = null, env, configOverrides) {
+  rawConfigOverrides;
+  constructor(executablePath = null, env, configOverrides, rawConfigOverrides) {
     if (executablePath) {
       this.executablePath = executablePath;
       this.pathDirs = [];
@@ -34156,11 +34159,17 @@ var CodexExec = class {
     }
     this.envOverride = env;
     this.configOverrides = configOverrides;
+    this.rawConfigOverrides = rawConfigOverrides;
   }
   async *run(args) {
     const commandArgs = ["exec", "--experimental-json"];
     if (this.configOverrides) {
       for (const override of serializeConfigOverrides(this.configOverrides)) {
+        commandArgs.push("--config", override);
+      }
+    }
+    if (this.rawConfigOverrides) {
+      for (const override of this.rawConfigOverrides) {
         commandArgs.push("--config", override);
       }
     }
@@ -34172,6 +34181,9 @@ var CodexExec = class {
     }
     if (args.model) {
       commandArgs.push("--model", args.model);
+    }
+    if (args.threadSource !== void 0 && !args.threadId) {
+      commandArgs.push("--thread-source", args.threadSource);
     }
     if (args.sandboxMode) {
       commandArgs.push("--sandbox", args.sandboxMode);
@@ -34495,8 +34507,8 @@ var Codex = class {
   exec;
   options;
   constructor(options = {}) {
-    const { codexPathOverride, env, config: config2 } = options;
-    this.exec = new CodexExec(codexPathOverride, env, config2);
+    const { codexPathOverride, env, config: config2, configOverrides } = options;
+    this.exec = new CodexExec(codexPathOverride, env, config2, configOverrides);
     this.options = options;
   }
   /**
@@ -34610,9 +34622,6 @@ function formatProvenance(r) {
 }
 
 // src/codex-client.ts
-function toSdkModelReasoningEffort(effort) {
-  return effort;
-}
 var CodexCapabilityMissingError = class extends Error {
   constructor(missing) {
     super(
@@ -34696,7 +34705,8 @@ var OpenAICodexClient = class {
     const thread = agent.startThread({
       workingDirectory: opts.workingDirectory,
       ...model ? { model } : {},
-      ...effort ? { modelReasoningEffort: toSdkModelReasoningEffort(effort) } : {},
+      // The SDK now types every ccsop effort, including max and ultra; keep this assignment cast-free.
+      ...effort ? { modelReasoningEffort: effort } : {},
       ...forcedThreadOptions(opts.tier ?? "review")
     });
     return wrapThread(thread, null);
@@ -34708,7 +34718,7 @@ var OpenAICodexClient = class {
     const thread = agent.resumeThread(threadId, {
       ...opts?.workingDirectory ? { workingDirectory: opts.workingDirectory } : {},
       ...model ? { model } : {},
-      ...effort ? { modelReasoningEffort: toSdkModelReasoningEffort(effort) } : {},
+      ...effort ? { modelReasoningEffort: effort } : {},
       ...forcedThreadOptions(opts?.tier ?? "review")
     });
     return wrapThread(thread, threadId);

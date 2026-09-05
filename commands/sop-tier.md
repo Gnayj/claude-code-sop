@@ -53,7 +53,7 @@ default; `claude-review` uses its own backend/model/effort.
 - Typed form:
   `/sop-tier <review|implement|default|claude|claude-implement> [key=value ...]`
 - Require at least one assignment. Reject duplicate/unknown assignments before calling the tool.
-- Codex effort domain: `""|minimal|low|medium|high|xhigh|max`; `max` is model-dependent and the
+- Codex effort domain: `""|minimal|low|medium|high|xhigh|max|ultra`; `max` and `ultra` are model-dependent and the
   Codex host validates the effective model/effort pair at invocation; `backend` is forbidden.
 - Claude effort domain: `""|low|medium|high|xhigh|max`; `backend` is optional.
 - `claude-implement` accepts `model`, `effort`, `timeout_seconds`, `max_output_bytes`,
@@ -89,3 +89,18 @@ Print `changed_keys`, before/after sha, and backup path. Empty `changed_keys` me
 `already set; nothing changed`. The next public bridge invocation re-reads config, so no reload is
 needed after an ordinary tier mutation. Reconnect/restart is only for unavailable/changed bundle
 or tool registration.
+
+## Upgrade and downgrade
+
+After updating the plugin, reconnect/reload the bridge before selecting `ultra` on a supported
+model. Existing models, effort settings and ownership remain unchanged. Run `/sop-update` to
+refresh project-local skills and documentation; the updated bridge already accepts `ultra`, but
+an agent following older local instructions may need this refresh. Unsupported model/effort
+combinations fail at invocation; never silently substitute a lower effort.
+
+Before reverting to an older bundle, replace **every** persisted `ultra` in `review`, `implement`
+and `default` with an older supported effort through this command, then confirm valid status.
+If already downgraded, a single invalid tier may be repaired when the whole config validates.
+With multiple invalid tiers, restore the compatible bundle temporarily and repair all scopes,
+or restore a verified config backup. Zero-write rejection is expected until whole-config
+validation succeeds; do not offer manual TOML edits.

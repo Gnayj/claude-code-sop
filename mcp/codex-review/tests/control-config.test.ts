@@ -231,7 +231,7 @@ describe("ccsop_configure Phase 1 contract", () => {
     expect(readFileSync(path, "utf8")).toContain("enabled = false");
   });
 
-  it("round-trips every consumed tier and enforces provider-specific fields", () => {
+  it.each(["max", "ultra"] as const)("round-trips %s across consumed tiers and enforces provider fields", (effort) => {
     const { path } = fixture(1);
     const claude = handleCcsopConfigure(path, {
       action: "set-tier",
@@ -251,8 +251,8 @@ describe("ccsop_configure Phase 1 contract", () => {
       action: "set-tier",
       expected_config_sha256: new RuntimeConfigStore(path).inspect().sha256,
       scope: "codex-review",
-      model: "gpt-5.6-sol",
-      effort: "max",
+      model: "gpt-6-astra",
+      effort,
     });
     expect(codexReview.changed_keys).toEqual([
       "review.codex.model",
@@ -263,8 +263,8 @@ describe("ccsop_configure Phase 1 contract", () => {
       action: "set-tier",
       expected_config_sha256: new RuntimeConfigStore(path).inspect().sha256,
       scope: "codex-dispatch",
-      model: "gpt-5.6-sol",
-      effort: "max",
+      model: "gpt-6-astra",
+      effort,
     });
     expect(dispatch.changed_keys).toEqual([
       "implement.model",
@@ -275,8 +275,8 @@ describe("ccsop_configure Phase 1 contract", () => {
       action: "set-tier",
       expected_config_sha256: new RuntimeConfigStore(path).inspect().sha256,
       scope: "codex-default",
-      model: "gpt-5.6-sol",
-      effort: "max",
+      model: "gpt-6-astra",
+      effort,
     });
     expect(defaults.changed_keys).toEqual([
       "codex.default_model",
@@ -284,9 +284,9 @@ describe("ccsop_configure Phase 1 contract", () => {
     ]);
     const text = readFileSync(path, "utf8");
     expect(text).toContain('[review.claude]\nbackend = "cli"\nmodel = "claude-opus-5"\neffort = "max"');
-    expect(text).toContain('[review.codex]\nmodel = "gpt-5.6-sol"\neffort = "max"');
-    expect(text).toContain('[codex]\ndefault_model = "gpt-5.6-sol"\ndefault_effort = "max"');
-    expect(text).toContain('[implement]\nenabled = false\nmodel = "gpt-5.6-sol"\neffort = "max"');
+    expect(text).toContain(`[review.codex]\nmodel = "gpt-6-astra"\neffort = "${effort}"`);
+    expect(text).toContain(`[codex]\ndefault_model = "gpt-6-astra"\ndefault_effort = "${effort}"`);
+    expect(text).toContain(`[implement]\nenabled = false\nmodel = "gpt-6-astra"\neffort = "${effort}"`);
 
     for (const scope of [
       "codex-review",
@@ -305,9 +305,9 @@ describe("ccsop_configure Phase 1 contract", () => {
     expect(downgradedStatus.status).toMatchObject({
       config_valid: true,
       tiers: {
-        "codex-review": { model: "gpt-5.6-sol", effort: "xhigh" },
-        "codex-dispatch": { model: "gpt-5.6-sol", effort: "xhigh" },
-        "codex-default": { model: "gpt-5.6-sol", effort: "xhigh" },
+        "codex-review": { model: "gpt-6-astra", effort: "xhigh" },
+        "codex-dispatch": { model: "gpt-6-astra", effort: "xhigh" },
+        "codex-default": { model: "gpt-6-astra", effort: "xhigh" },
       },
     });
 
@@ -316,7 +316,7 @@ describe("ccsop_configure Phase 1 contract", () => {
         action: "set-tier",
         expected_config_sha256: new RuntimeConfigStore(path).inspect().sha256,
         scope: "codex-review",
-        effort: "ultra",
+        effort: "persistent",
       }),
     ).toThrow(/invalid codex effort/);
     expect(() =>
@@ -348,13 +348,13 @@ describe("ccsop_configure Phase 1 contract", () => {
     const one = fixture(1);
     const oneInvalid = readFileSync(one.path, "utf8").replace(
       '[review.codex]\nmodel = ""\neffort = ""',
-      '[review.codex]\nmodel = "gpt-5.6-sol"\neffort = "ultra"',
+      '[review.codex]\nmodel = "gpt-5.6-sol"\neffort = "persistent"',
     );
     writeFileSync(one.path, oneInvalid, "utf8");
     const oneStatus = handleCcsopConfigure(one.path, { action: "status" });
     expect(oneStatus.status).toMatchObject({
       config_valid: false,
-      tiers: { "codex-review": { model: "gpt-5.6-sol", effort: "ultra" } },
+      tiers: { "codex-review": { model: "gpt-5.6-sol", effort: "persistent" } },
     });
     const repaired = handleCcsopConfigure(one.path, {
       action: "set-tier",
@@ -372,19 +372,19 @@ describe("ccsop_configure Phase 1 contract", () => {
     const twoInvalid = readFileSync(two.path, "utf8")
       .replace(
         '[review.codex]\nmodel = ""\neffort = ""',
-        '[review.codex]\nmodel = "gpt-5.6-sol"\neffort = "ultra"',
+        '[review.codex]\nmodel = "gpt-5.6-sol"\neffort = "persistent"',
       )
       .replace(
         '[implement]\nenabled = false\nmodel = ""\neffort = ""',
-        '[implement]\nenabled = false\nmodel = "gpt-5.6-sol"\neffort = "ultra"',
+        '[implement]\nenabled = false\nmodel = "gpt-5.6-sol"\neffort = "persistent"',
       );
     writeFileSync(two.path, twoInvalid, "utf8");
     const twoStatus = handleCcsopConfigure(two.path, { action: "status" });
     expect(twoStatus.status).toMatchObject({
       config_valid: false,
       tiers: {
-        "codex-review": { effort: "ultra" },
-        "codex-dispatch": { effort: "ultra" },
+        "codex-review": { effort: "persistent" },
+        "codex-dispatch": { effort: "persistent" },
       },
     });
     expect(() =>
@@ -399,8 +399,8 @@ describe("ccsop_configure Phase 1 contract", () => {
     expect(handleCcsopConfigure(two.path, { action: "status" }).status).toMatchObject({
       config_valid: false,
       tiers: {
-        "codex-review": { effort: "ultra" },
-        "codex-dispatch": { effort: "ultra" },
+        "codex-review": { effort: "persistent" },
+        "codex-dispatch": { effort: "persistent" },
       },
     });
   });

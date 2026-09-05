@@ -7,7 +7,7 @@ import { defaultConfig } from "./test-helpers.js";
 describe("codex model/effort config", () => {
   it("accepts the Codex host effort union, defaults empty, and rejects unsupported values", () => {
     expect(CODEX_EFFORT_VALUES).toEqual([
-      "", "minimal", "low", "medium", "high", "xhigh", "max",
+      "", "minimal", "low", "medium", "high", "xhigh", "max", "ultra",
     ]);
     for (const effort of CODEX_EFFORT_VALUES) {
       const raw = defaultConfig() as any;
@@ -26,7 +26,7 @@ describe("codex model/effort config", () => {
       parsed.codex.default_effort]).toEqual(["", "", "", ""]);
     defaults.review.codex.effort = "hgih";
     expect(ConfigSchema.safeParse(defaults).success).toBe(false);
-    defaults.review.codex.effort = "ultra";
+    defaults.review.codex.effort = "persistent";
     expect(ConfigSchema.safeParse(defaults).success).toBe(false);
   });
 
@@ -35,7 +35,7 @@ describe("codex model/effort config", () => {
     expect(tpl).toMatch(/\[codex\]\ndefault_model = ""\ndefault_effort = ""/);
     expect(tpl).toMatch(/\[implement\][\s\S]*\nmodel = ""[\s\S]*\neffort = ""/);
     expect(tpl).toContain("no longer inherits review.codex.model");
-    expect(tpl.match(/max \(model-dependent\)/g)).toHaveLength(3);
+    expect(tpl.match(/ultra \(model-dependent\)/g)).toHaveLength(3);
   });
 
   it("ships the Claude backend, effort, and CLI path defaults", () => {

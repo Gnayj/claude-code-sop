@@ -310,10 +310,27 @@ describe("Codex control-surface scaffold", () => {
     ).toThrow("unsupported render locale: fr");
   });
 
-  it("publishes model-dependent max across every Codex tier surface", () => {
+  it("has no stale closed Codex effort domain in shipping documentation", () => {
+    const stale: string[] = [];
+    const scan = (relativePath: string): void => {
+      const path = resolve(root, relativePath);
+      if (lstatSync(path).isDirectory()) {
+        for (const name of readdirSync(path)) scan(`${relativePath}/${name}`);
+      } else if (/\.(md|tpl)$/.test(path)) {
+        // minimal identifies the Codex domain; Claude legitimately still ends at max.
+        if (readFileSync(path, "utf8").includes("minimal|low|medium|high|xhigh|max`")) {
+          stale.push(relativePath);
+        }
+      }
+    };
+    for (const path of ["README.md", "README.zh-CN.md", "README.de-DE.md", "templates", "commands", "skills", "agents"]) scan(path);
+    expect(stale).toEqual([]);
+  });
+
+  it("publishes model-dependent max and ultra across every Codex tier surface", () => {
     for (const scope of ["codex-review", "codex-dispatch", "codex-default"] as const) {
       expect(CONTROL_SURFACE_CONTRACT_V1.tiers[scope].effort_values).toContain("max");
-      expect(CONTROL_SURFACE_CONTRACT_V1.tiers[scope].effort_values).not.toContain("ultra");
+      expect(CONTROL_SURFACE_CONTRACT_V1.tiers[scope].effort_values).toContain("ultra");
     }
 
     for (const path of [
@@ -322,7 +339,7 @@ describe("Codex control-surface scaffold", () => {
       "templates/codex-scaffold/skills/sop-tier/references/contract.md",
       "templates/control-surface/tier-contract.md",
     ]) {
-      expect(read(path), path).toContain("xhigh|max");
+      expect(read(path), path).toContain("xhigh|max|ultra");
       expect(read(path), path).toContain("model-dependent");
     }
 
@@ -335,7 +352,7 @@ describe("Codex control-surface scaffold", () => {
         `templates/i18n/${locale}/codex-scaffold/skills/sop-tier/references/contract.md`,
         `templates/i18n/${locale}/control-surface/tier-contract.md`,
       ]) {
-        expect(read(path), path).toContain("xhigh|max");
+        expect(read(path), path).toContain("xhigh|max|ultra");
         expect(read(path), path).toContain(marker);
       }
     }
@@ -840,7 +857,7 @@ describe("Codex control-surface scaffold", () => {
       "sop-tier/references/contract.md",
     ]) {
       const mirror = readFileSync(resolve(mirrorRoot, relativePath), "utf8");
-      expect(mirror, relativePath).toContain("xhigh|max");
+      expect(mirror, relativePath).toContain("xhigh|max|ultra");
       expect(mirror, relativePath).toContain("model-dependent");
     }
 
