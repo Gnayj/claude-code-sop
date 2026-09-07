@@ -31,8 +31,10 @@
 ## 1.A 自治档位（与模式正交）
 
 driver-led 模式上的第三根轴（不改角色，故非第 4 模式）：
-- **`gated`（默认）** —— 用户确认设计（§4 分块确认）、给"test passed"（`project-delivery-sop.md §6.2`）、确认每个 §4.6 合并点。
-- **`full-auto`** —— driver 自动推进**常规**闸：设计签字走自查的 §4 契约 + §3 auto-review 循环；验收走**合法范围内**的自验（§1.C）；本地 closeout + 本地 `git merge --ff-only` 合 main（§4.2/§4.6）。整跑以一份 **run 报告**（§6.A）收尾。driver **只在升级谓词（§1.B）触发时跳出循环、把控制交还用户。**
+- **`gated`（默认）** —— 用户确认设计（§4 分块确认）、给"test passed"（`project-delivery-sop.md §6.2`）、按 §4.6 确认各项交付动作授权。
+- **`full-auto`** —— 通过自检的 §4 契约与 §3 自动 review 闭环确认常规设计，
+  完成合法自验和本地 closeout（§1.C）；PR 交付仍按 §4.6。
+  以 §6.A run 报告收尾，§1.B 触发时升级用户。
 
 在 `.codex-review/config.toml` `[collaboration] autonomy = "gated" | "full-auto"` 设（operational key；review 桥忽略它；缺/非法值 **fail-closed 到 `gated`**）。显式用户指令（"full-auto" / "一杆推到底" / "gated this one"）可按 session 覆盖。full-auto **绝不**放松 §1.B 的 never-auto 类。
 
@@ -41,7 +43,7 @@ driver-led 模式上的第三根轴（不改角色，故非第 4 模式）：
 full-auto 无人值守运行，**除非**以下任一成立 —— 则停下、报告、并给 ≥1 推荐选项：
 1. **永远确认（`project-delivery-sop.md §4.1`）** —— 破坏性/不可逆操作、生产配置或服务改动、不可逆 DDL/DML、部署/重启/清空。（never auto）
 2. **Exfil-class** —— 把私有内容发往外部服务（如 private→public push）。（never auto）
-3. **远端外化（§4.6）** —— push 到远端、删远端分支、发布/发版（本地 closeout + 本地 ff-only 合 main 自动；**所有远端**动作升级）。（never auto）
+3. **远端动作（§4.6）** —— push、创建/合并 PR、删远端分支及发布须有对应明确授权；已经获得的授权持续有效。本地 closeout 不授予远端权限。
 4. **只有用户能下的品味/领域/验收判断** —— 主观质量（散文/翻译/UX）、真实环境或生产验收、业务优先级、"这个能接受吗"类闸。
 5. **不可解的歧义** —— scope/需求确实欠定且无法从上下文、代码库、reviewer 解出。（能用合理默认或 reviewer 解的选择**不是**升级 —— 决定、记录、继续。）
 6. **Stall（§9.E）** —— fix 循环不收敛（同一 Critical 连 2 轮 / Critical 总数连 2 轮不降 / 修复 ping-pong 回归）→ 带 ≥2 选项升级。
@@ -132,7 +134,7 @@ full-auto 无人值守运行，**除非**以下任一成立 —— 则停下、�
 reviewer 拥有 设计 / 任务卡 / 验收 / closeout，driver 是纯实现者（仅 代码 + 测试脚本）。
 
 在**自治档位**（§1.A）下：`full-auto` 中 User 的"确认破坏性/高影响动作"职责（§1.B.1–3）**不变**；full-auto
-自动推进的只是*常规*的设计签字/"test passed"/本地合并闸（按 §1.B / §1.C）。
+自动推进的只是*常规*的设计签字/"test passed"/本地收口闸（按 §1.B / §1.C）。
 
 ## 3. Auto-review verdict 矩阵
 
@@ -189,10 +191,9 @@ truth）；implement 期间按需逐节读 SOP 全文与模块 design 文档，�
   4. 把卡从 `docs/plans/active/` 移到 `docs/plans/completed/<module>/`；
   5. 单主题 conventional commit（`feat(<module>): …` / `fix(…)` / `docs(…)`），只含本轮已验收改动。
 
-  `git push` / `git merge main` 默认**不**在此做 —— 见 §4.6。
+  `git push` / 平台 PR 合并 默认**不**在此做 —— 见 §4.6。
 
-  在 **`full-auto`（§1.A）** 下：driver 可不停地跑 closeout **+ 本地 `git merge --ff-only` 合 main**，**仅在**
-  closeout commit + 自验（§1.C）之后，且 ff-only 失败即 **fail-fast**（暂停 + 报告）。**远端** push/merge 仍升级（§1.B.3 / §4.6）。
+  在 **`full-auto`（§1.A）** 下，本地 closeout 按 §1.C；PR 交付与清理按 §4.6 复用既有逐动作授权。
 
 ### 4.5 Design pre-review 触发清单
 
@@ -211,24 +212,23 @@ driver 默认**不**请求 design pre-review；命中以下任一时**必须**�
 **不确定时，默认 pre-review。** 把 pre-review verdict 落进 design 文档或任务卡的"设计决策"小节。
 `designReview` 字段（§6）为 `done` / `skipped` / `required`。
 
-### 4.6 Feature → main 合并节奏
+### 4.6 按声明目标交付 PR
 
-main 成为 canonical 后，每个 feature 在 closeout 后尽快合（不攒批）。流程有 **4 个独立用户确认点**；
-driver 在每个点报告并等显式 go-ahead 再进下一个 —— 绝不捆绑步骤：
-1. Driver 在 feature 分支完成 closeout commit。
-2. **确认 #1（push feature）：** driver 询问；用户批准 → `git push origin <feature-branch>`。
-3. **确认 #2（合 main）：** 用户批准 → `git checkout main && git merge --ff-only <feature-branch>`。
-   若 ff-only 失败（main 与 feature 已分叉），暂停并报告 —— 别自行 rebase/no-ff。
-4. **确认 #3（push main）：** 用户批准 → `git push origin main`。
-5. **确认 #4（删远端 feature 分支）：** 用户批准 → `git push origin --delete <feature-branch>`。
-6. 把任务卡 `code-home:` 从 `branch=…(unmerged)` 改为 `merged-to-main@<sha>`，作为单独 doc commit。
+canonical 仓库、分支角色、路由与 review 基线按项目 SOP §9.A。验收收口后，各任务通过目标 PR/MR
+交付，不混入无关任务。保留逐动作授权，原四个确认点映射如下：
 
-这些确认点不被"按 SOP 执行"自动放行；一句"go ahead"不授权一串远端 git 动作。
+| 动作 | 所需授权范围 | 未授权时 |
+|---|---|---|
+| #1 push 任务分支 | 该分支至已核验 canonical 远端 | 保留本地提交 |
+| #2 创建目标 PR/MR | 已审查的来源与目标 | 准备可审阅的 PR 草案 |
+| #3 平台合并 PR/MR | 必需检查/review/验收通过后合并 | 保留就绪 PR |
+| #4 删除远端任务分支 | 所有合并/回流核验后的清理 | 保留分支 |
 
-在 **`full-auto`（§1.A）** 下：`gated` 保留全部 4 个确认点。full-auto 只自动推进**本地**动作 —— closeout
-commit + `git checkout main && git merge --ff-only <feature-branch>`（自验后；ff-only 失败即 **fail-fast**）。
-**所有远端动作永远升级**（§1.B.3）：`git push origin <feature-branch>`、`git push origin main`、
-`git push origin --delete <feature-branch>`、以及任何 publish/release。即便 full-auto 也绝不捆绑远端 git 动作。
+用户明确列举多个动作的授权逐项生效，不重复询问。普通“继续”或“按 SOP”不增加远端权限。
+删除、tag、Release、部署除非明确包含，否则另行授权。gated/full-auto 均不能以直接 push 目标或
+本地 merge 替代平台 PR，不绕过保护或失败检查。full-auto 可按既有边界本地 closeout，取消本地直合 main 捷径。
+核验 PR 已合入正确 canonical 目标并记录最终 merge SHA；按 SOP §9.A 的 merge/squash、回流和
+code-home 规则核验后，才执行已获授权的清理。
 
 ### 4.7 并行 session 的 git worktree
 
@@ -250,7 +250,7 @@ commit + `git checkout main && git merge --ff-only <feature-branch>`（自验后
 **命令：**
 ```bash
 mkdir -p ~/projects/<repo>-worktrees
-git worktree add ~/projects/<repo>-worktrees/<short-alias> -b <full-branch-name> main
+git worktree add ~/projects/<repo>-worktrees/<short-alias> -b <full-branch-name> <verified-start-ref>
 git worktree remove ~/projects/<repo>-worktrees/<short-alias>
 git worktree list
 ```
@@ -361,6 +361,8 @@ counterpart(implement_owner)）整段在 implementer session 内跑完，然后�
 4. 若 9.A 通过：按 9.D 规则处理 9.B/9.C。
 
 ### 9.A 规范符合
+
+核对项目 SOP §9.A：canonical 身份、显式/旧路由、任务分支契约、实际 PR 目标、基线/history 证据、回流及动作授权；不能只凭分支名判断。
 1. driver 是否按 design 实现了正确模块（非仅表面）？
 2. 测试证据是否足以"ready to test"？
 3. handoff 状态是否与代码状态一致？

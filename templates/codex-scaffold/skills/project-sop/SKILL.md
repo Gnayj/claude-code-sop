@@ -78,3 +78,5 @@ Rules live in the SOP docs — read by topic, do not duplicate here:
 | Modes / flow matrix / roles / review framework 9.A–9.E / output contract | `<RULE_ROOT>/claude-code-sop-collaboration.md` |
 | End-to-end flow + failure modes + rollback | `<RULE_ROOT>/workflow-overview.md` |
 | Model tiers and mutations | `../sop-tier/references/contract.md` |
+
+Before starting a task or review, read the resolved `project-delivery-sop.md §9.A`: verify the project declaration or existing route, task branch contract and actual PR baseline. Report readiness/missing facts; do not invent a profile. Skills carry entry pointers, not a separate rule copy.

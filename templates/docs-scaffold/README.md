@@ -20,3 +20,5 @@ are maintained by `/sop-update`; `records/current.md` is `owner=overlay` (yours)
 content **inside** a managed Markdown doc without forking it, wrap it in a consumer extension block
 (`<!-- consumer:begin <slug> anchor="<section>" -->` … `<!-- consumer:end <slug> -->`) — updates
 preserve it in place.
+
+Branch roles, explicit git-flow/github-flow, task baseline and migration: `project-delivery-sop.md §9.A`; PR delivery/authorization: collaboration §4.6.

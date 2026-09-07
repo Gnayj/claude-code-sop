@@ -31,7 +31,7 @@ ccsop 把在真实项目上打磨出的七大构件捆进单个插件：
 6. 在分支上 implement         → 一个子项；Claude /simplify 或 Codex $simplify 预筛；自测
 7. code review               → codex_code_review → Pass / Pass-after-fixes
 8. 用户验收                   → 跑 verify 命令，回 "test passed"
-9. closeout                  → 单主题 commit + handoff + code-home: ；按 4 确认点 ff-only 合并
+9. closeout                  → 单主题 commit + handoff + code-home: ；按声明目标交付 PR（§9.A / §4.6）
 ```
 
 session 启动时，调 Claude `/handoff` 或 Codex `$handoff` 拿 ~150 行状态摘要，而非全读。
@@ -219,14 +219,14 @@ flowchart TD
     CR -->|"Pass / Pass-after-fixes"| V[用户验收]
     CR -->|"No-Go / 断路器"| I
     V -->|"test passed"| C[closeout]
-    C --> M([ff-only 合并到 main])
+    C --> M([PR 合入声明目标])
 
     classDef review fill:#fff3cd,stroke:#d39e00,color:#000;
     class DR,CR review;
 ```
 
 两个黄色节点是 reviewer 闸门：reviewer **只读**运行（无网络、无写），driver 机械执行 verdict，只在
-断路器或 `No-Go` 时叫你。最终合并过 **4 确认点**（push feature → merge → push main → 删远端）。
+断路器或 `No-Go` 时叫你。交付按明确动作授权执行任务分支 push → 目标 PR → 检查后平台 merge → 核验回流/清理。
 完整流程、失败模式、回滚 playbook：`docs/methodology/workflow-overview.md`。
 
 ## 执行框架 —— 为什么有效、最佳实践、注意点
@@ -308,6 +308,16 @@ ccsop/
 ├─ templates/                         docs-scaffold/（canonical EN）+ config.toml.tpl + review-prompts/
 └─ docs/design/ccsop-framework/       框架自己的 design 文档
 ```
+
+## 分支规则
+
+每个消费项目在项目 SOP §9.A 显式声明 `git-flow`（按版本发布）或 `github-flow`（持续交付），
+以及 canonical 仓库和分支角色。任务使用独立分支与目标 PR；发布/hotfix 修复回流受影响开发线/release。
+审查以实际 PR 目标为基线，旧项目迁移期间可保留已核验的原路由。
+
+首次 `/sop-init` 选择；已有项目用 `/sop-update --branch-profile <git-flow|github-flow>` 及该命令的角色参数配置。
+普通升级与换语言保留声明，平台分支保护需另行配置并核验。
+[完整规则](templates/i18n/zh-CN/docs-scaffold/methodology/project-delivery-sop.md#9a-git-分支规则)。
 
 ## License
 

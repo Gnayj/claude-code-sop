@@ -56,3 +56,5 @@ fix 是否引入回归或新的 Critical/Important（`New-issues`）？按 §9.E
 ## 你的任务
 
 fix diff 按当前 session 的能力交付：若下方出现 `[bridge-provided] Git diff` 块，逐字节评审该块并与上一轮 conclusions 对比；仅当该块不存在时，才自行读取 `fix_diff_spec` 所指的精确 fix diff 范围。如实填充 verdict_factors，现在产出 reviewer payload JSON。
+
+分支相关实施/review 读取项目 SOP §9.A 和活动任务 branch-contract；核验 canonical fetch/push 身份、路由/PR 目标、start/base/head SHA、merge-base/diff_spec/history、必需回流及实际合并证据。即使消费 prompt seed 被保留，driver 仍须提供这些输入。不按 main 或命名猜目标；缺失/改写基线是前置条件失败，不是 EXEMPT；旧版 fallback 保持同等证据。

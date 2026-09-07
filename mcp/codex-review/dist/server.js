@@ -33241,7 +33241,7 @@ var HOST_SURFACE_CONTRACT_V1 = {
           "templates/codex-scaffold/skills/simplify/references/contract.json",
           "templates/docs-scaffold/methodology/project-delivery-sop.md"
         ],
-        machine_constant: "SIMPLIFY_CONTRACT_V1"
+        machine_constant: "SIMPLIFY_CONTRACT_V2"
       },
       divergence_residual: HOST_SURFACE_SIMPLIFY_DIVERGENCE
     },
@@ -33346,6 +33346,28 @@ var HOST_SURFACE_CONTRACT_V1 = {
       follow_up: "universal-codex-plugin-design"
     }
   ]
+};
+var SIMPLIFY_CONTRACT_V1 = {
+  schema_version: 1,
+  base_ref: "main",
+  line_threshold: 30,
+  code_suffixes: [".go", ".vue", ".ts", ".tsx", ".js", ".py", ".sh"],
+  diff_segments: ["committed", "staged", "unstaged", "untracked"],
+  corners: ["reuse", "quality", "efficiency", "coverage"],
+  implicit_mode: "diagnose-only",
+  explicit_mode: "diagnose-fix-retest"
+};
+var SIMPLIFY_CONTRACT_V2 = {
+  schema_version: 2,
+  base_ref_source: "task.review-base-ref",
+  base_sha_source: "task.review-base-sha",
+  legacy_target_skip_status: "simplify skipped: V1 does not support the existing target",
+  line_threshold: SIMPLIFY_CONTRACT_V1.line_threshold,
+  code_suffixes: SIMPLIFY_CONTRACT_V1.code_suffixes,
+  diff_segments: SIMPLIFY_CONTRACT_V1.diff_segments,
+  corners: SIMPLIFY_CONTRACT_V1.corners,
+  implicit_mode: SIMPLIFY_CONTRACT_V1.implicit_mode,
+  explicit_mode: SIMPLIFY_CONTRACT_V1.explicit_mode
 };
 
 // src/types.ts

@@ -56,3 +56,5 @@ Track carried-over Criticals per §9.E (a finding marked resolved but recurring 
 ## Your task
 
 The fix diff is delivered per your session's capability: if a `[bridge-provided] Git diff` block appears below, review it byte-for-byte against the previous conclusions; only when it is absent, read the exact fix diff range identified by `fix_diff_spec` yourself. Populate verdict_factors honestly and produce the reviewer payload JSON now.
+
+For branch-related implementation/review, read project SOP §9.A and the active task branch-contract. Check canonical fetch/push identity, route/PR target, start/base/head SHAs, merge-base/diff_spec/history, required backflows and actual merge evidence. The driver supplies these even when consumer prompt seeds were preserved. Do not infer the target from main or branch naming. Missing/rewritten baseline is a precondition failure, not EXEMPT; legacy fallback retains the same evidence.

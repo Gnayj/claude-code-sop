@@ -62,6 +62,15 @@ For each active artifact, **extract locally with grep + Read offset/limit** (do 
 (Use heading regex rather than fixed section numbers — design vs implement cards number these
 sections differently on purpose.)
 
+### Step 3.A — Branch state
+
+Read only the project declaration/readiness portion of `docs/methodology/project-delivery-sop.md`
+§9.A (producer fallback: `templates/docs-scaffold/methodology/` when docs/methodology is absent).
+Extract `^## Branch contract$` and `^## Review baseline history$` from the active card. Include
+profile or `legacy-existing-route`, canonical repo, stable/integration roles, current target/base,
+outstanding backflows and verified/unverified protection. Report missing facts, never infer a
+profile or activate new topology. This bounded section read does not require reading the full SOP.
+
 ### Step 4 — Emit the structured handoff (~150 lines / ≤6000 tokens)
 
 ```
@@ -80,6 +89,7 @@ sections differently on purpose.)
 - Review state: design pre-review <verdict / N/A> · code review <verdict / N/A>
 - Locked decisions (Q1-QN): <one line each>
 - Collaboration boundary: <2-4 key constraints>
+- Branch state: <declaration/legacy route, task contract, latest baseline evidence, pending backflows>
 - code-home: <line from card / "n/a">
 
 ## Next step

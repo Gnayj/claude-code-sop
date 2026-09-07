@@ -31,7 +31,7 @@ Install the plugin, run `/ccsop:sop-init`, pick a review provider, and start shi
 6. implement on a branch     → one sub-item; Claude /simplify or Codex $simplify pre-screen; self-test
 7. code review               → codex_code_review → Pass / Pass-after-fixes
 8. user verify               → run the verify command, reply "test passed"
-9. closeout                  → single-subject commit + handoff + code-home: ; ff-only merge per the 4 confirmation points
+9. closeout                  → single-subject commit + handoff + code-home: ; PR delivery to the declared target (§9.A / §4.6)
 ```
 
 At session start, invoke Claude `/handoff` or Codex `$handoff` for a ~150-line state summary instead of reading everything.
@@ -231,16 +231,17 @@ flowchart TD
     CR -->|"Pass / Pass-after-fixes"| V[user verify]
     CR -->|"No-Go / circuit breaker"| I
     V -->|"test passed"| C[closeout]
-    C --> M([ff-only merge to main])
+    C --> M([PR to declared target])
 
     classDef review fill:#fff3cd,stroke:#d39e00,color:#000;
     class DR,CR review;
 ```
 
 The two yellow nodes are reviewer gates: the reviewer runs **read-only** (no network, no write) and
-the driver executes the verdict mechanically, only calling you on a circuit breaker or `No-Go`. The
-final merge passes **4 confirmation points** (push feature → merge → push main → delete remote). Full
-flow, failure modes, and rollback playbook: `docs/methodology/workflow-overview.md`.
+the driver executes the verdict mechanically, only calling you on a circuit breaker or `No-Go`.
+PR delivery follows explicit action authorizations: topic push → target PR → checked platform merge
+→ verified backflow/cleanup. Full flow, failure modes, and rollback playbook:
+`docs/methodology/workflow-overview.md`.
 
 ## Execution framework — why it works, best practices, cautions
 
@@ -326,6 +327,18 @@ ccsop/
 ├─ templates/                         docs-scaffold/ (canonical EN) + config.toml.tpl + review-prompts/
 └─ docs/design/ccsop-framework/       the framework's own design doc
 ```
+
+## Branch policy
+
+Every adopting project declares `git-flow` (versioned releases) or `github-flow` (continuous delivery)
+and its canonical repository/branch roles in project SOP §9.A. Tasks use dedicated branches and
+target PRs; release/hotfix fixes return to the affected development/release lines. Review uses the
+actual PR target, not a fixed main baseline. Existing projects retain verified routes during migration.
+
+Choose during `/sop-init`, or configure an existing project with
+`/sop-update --branch-profile <git-flow|github-flow>` and the role flags described by that command.
+Normal updates and language switches preserve the declaration. Hosting branch protection must be
+configured and verified separately. [Rules](templates/docs-scaffold/methodology/project-delivery-sop.md#9a-git-branching-policy).
 
 ## License
 

@@ -18,3 +18,5 @@ Lesen Sie die Quellen immer erneut. Cachen Sie niemals eine Übergabe.
 
 Lesen Sie keine Archive, geschlossenen Karten oder nicht verwandten Themendokumente, es sei denn, der Benutzer fragt danach. Niemals schlussfolgern
 fehlender Inhalt.
+
+Nur Projektdeklaration/Bereitschaft aus project-delivery-sop.md §9.A der aufgelösten Regelwurzel lesen (`../project-sop/SKILL.md`). Profil oder `legacy-existing-route`, canonical Repo, stabile/Integrationsrollen, aktiven `## Branch contract`, neuesten `## Review baseline history`, offene Rückführungen und Schutzprüfstatus ausgeben. Fehlende Fakten melden, nichts erraten; Handoff aktiviert keine neue Topologie.

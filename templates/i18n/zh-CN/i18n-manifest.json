@@ -5,12 +5,12 @@
     {
       "target_rel": "README.zh-CN.md",
       "source_path": "README.md",
-      "source_sha": "47596c89872c436294f505ece78cb8a1536951db3b45cdb3f9a330079330a640"
+      "source_sha": "9cc4fdc7bec3290b892a9261167f73adb112aefd447e39664be327185d6b780c"
     },
     {
       "target_rel": "templates/i18n/zh-CN/codex-scaffold/skills/project-sop/SKILL.md",
       "source_path": "templates/codex-scaffold/skills/project-sop/SKILL.md",
-      "source_sha": "937b80a683e58242a721dd5fa8adb0bdeeb8de9ea70912405544ec9afc0ef6e8"
+      "source_sha": "af8a2295548404b5edfeadb60d4a791fcbef2dcd64fde1169e8676eb1bd3c1bc"
     },
     {
       "target_rel": "templates/i18n/zh-CN/codex-scaffold/skills/project-sop/references/host-contract.md",
@@ -20,12 +20,12 @@
     {
       "target_rel": "templates/i18n/zh-CN/codex-scaffold/skills/handoff/SKILL.md",
       "source_path": "templates/codex-scaffold/skills/handoff/SKILL.md",
-      "source_sha": "9c140f0b0ba3053567922d1b55888229f26a9d1493d417fe20e4f5f4766ad047"
+      "source_sha": "0488038d883ce562f2081637d2da1bd372d3a3eef3f99efdb5424c2cff67c993"
     },
     {
       "target_rel": "templates/i18n/zh-CN/codex-scaffold/skills/simplify/SKILL.md",
       "source_path": "templates/codex-scaffold/skills/simplify/SKILL.md",
-      "source_sha": "3d7bb0cfb99c4f7f2a2e9e48678ee803ee1d427ec77bd288dcf01afa78419d8f"
+      "source_sha": "a976e12d738497714fbed34878fe9ff84e4a33b25949a836a87a0ce38b957d78"
     },
     {
       "target_rel": "templates/i18n/zh-CN/codex-scaffold/skills/sop-flow/SKILL.md",
@@ -50,7 +50,7 @@
     {
       "target_rel": "templates/i18n/zh-CN/codex-scaffold/AGENTS-snippet.md",
       "source_path": "templates/codex-scaffold/AGENTS-snippet.md",
-      "source_sha": "22140c640354277cfe8fab3ef0ff4fd427252978dfac917ec816bc5fbd4db53b"
+      "source_sha": "9e8d656ce298edcaddea8712ad47a0d56d551b3671b5a215f0720cf623fe63b2"
     },
     {
       "target_rel": "templates/i18n/zh-CN/control-surface/flow-contract.md",
@@ -75,12 +75,12 @@
     {
       "target_rel": "templates/i18n/zh-CN/docs-scaffold/methodology/claude-code-sop-collaboration.md",
       "source_path": "templates/docs-scaffold/methodology/claude-code-sop-collaboration.md",
-      "source_sha": "977e412f896379baa3f38d212b28d2500654275250ce08e88821741c29cbc023"
+      "source_sha": "347c72e595f32b742774be698c59bd1fa0bcd7f2c4bb4fcbf38d7dcc51ee8039"
     },
     {
       "target_rel": "templates/i18n/zh-CN/docs-scaffold/methodology/index.md",
       "source_path": "templates/docs-scaffold/methodology/index.md",
-      "source_sha": "2617b18ed2f1dab2d25027cc9fe75cfb1e7500a8fdfe8693719553c69c577ac5"
+      "source_sha": "0dcd5c70d75ee3710f23da6efe6777304dd0c0cf4b9ed6ebd286ff3ecdf13282"
     },
     {
       "target_rel": "templates/i18n/zh-CN/docs-scaffold/methodology/model-tier-strategy.md",
@@ -90,27 +90,27 @@
     {
       "target_rel": "templates/i18n/zh-CN/docs-scaffold/methodology/project-delivery-sop.md",
       "source_path": "templates/docs-scaffold/methodology/project-delivery-sop.md",
-      "source_sha": "2e38d90a0edebdc1c53d902568c6c2b9288657fe4ec02a84e0bc588e6e1a826d"
+      "source_sha": "a43ced52865f0c2d97d64703d07a877569f41fb48007e7e72ae35cade715d95f"
     },
     {
       "target_rel": "templates/i18n/zh-CN/docs-scaffold/methodology/workflow-overview.md",
       "source_path": "templates/docs-scaffold/methodology/workflow-overview.md",
-      "source_sha": "2f6177452312f454a9675ef2c99253b66a2d00f9336490a40dcaaa2fa5a3ebc9"
+      "source_sha": "8491025d4d65685c2b67568d814d05c0c14c1fb71d416c4488cfd8559e629031"
     },
     {
       "target_rel": "templates/i18n/zh-CN/docs-scaffold/plans/_template-design.txt",
       "source_path": "templates/docs-scaffold/plans/_template-design.txt",
-      "source_sha": "3eebb7ec29174fdb8c620b82d681250ec555d7eb820c5d04d5602ccd5b112144"
+      "source_sha": "66070b62789adf626c2bb13cf7ef770924b97e09e0b831e5fc9bad528a792afd"
     },
     {
       "target_rel": "templates/i18n/zh-CN/docs-scaffold/plans/_template-implement.txt",
       "source_path": "templates/docs-scaffold/plans/_template-implement.txt",
-      "source_sha": "b7d238dafaaba1ebba1a69e83e65d4c9e648c6e96346b1239fb6ac2d79b88915"
+      "source_sha": "db131f77ad508aea09ccdebf407f4dbe7890c94b146cb9e8ff75b05214d0d9c6"
     },
     {
       "target_rel": "templates/i18n/zh-CN/docs-scaffold/README.md",
       "source_path": "templates/docs-scaffold/README.md",
-      "source_sha": "c71111aab2549f9e91061227c129770193537396032d9dc033d3785159058dc1"
+      "source_sha": "2483e65fdc82f1a94019804c52665aaedcfda5d6c55474fd16d067996e5102a5"
     },
     {
       "target_rel": "templates/i18n/zh-CN/docs-scaffold/references/index.md",
@@ -125,22 +125,22 @@
     {
       "target_rel": "templates/i18n/zh-CN/review-prompts/code-review.md.tpl",
       "source_path": "templates/review-prompts/code-review.md.tpl",
-      "source_sha": "978dc5d21d775fb558919c88f5161bbf286b2e94851a83c9777f066bbe829235"
+      "source_sha": "61e9594e5510e0305e06a601d7efcf75682d1da923f6ebe17b344dcc475c7cb4"
     },
     {
       "target_rel": "templates/i18n/zh-CN/review-prompts/design-review.md.tpl",
       "source_path": "templates/review-prompts/design-review.md.tpl",
-      "source_sha": "c9ea190762cd329799ef82da51450726c8ad2b8963b90a129142478304441b6c"
+      "source_sha": "e7647f0028993c6df01064327600bf3357c9c4e3d70a95a7acc707a7d4ec6814"
     },
     {
       "target_rel": "templates/i18n/zh-CN/review-prompts/fix-review.md.tpl",
       "source_path": "templates/review-prompts/fix-review.md.tpl",
-      "source_sha": "73194688f94a827c52c212cccf04d6e2424f9223f7c195ceb8e911ae7f6d0241"
+      "source_sha": "93beea13bb9aec00484cda3bd53c3e6bb325ad58ab61606fe6e3f46688927894"
     },
     {
       "target_rel": "templates/i18n/zh-CN/review-prompts/implement.md.tpl",
       "source_path": "templates/review-prompts/implement.md.tpl",
-      "source_sha": "0600a7c571f86f7dc0962582f3b3af202344e40dc577103e0e7cbbd54d0aa609"
+      "source_sha": "e62c12c3b79b4cb05e20fd367db5fb83fdc39642e839f0bf9dd858c10a2584c7"
     }
   ]
 }

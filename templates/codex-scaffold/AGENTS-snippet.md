@@ -10,4 +10,5 @@ This repository follows the ccsop delivery workflow. Before acting in a Codex se
 3. Rules source of truth: `docs/methodology/` (`project-delivery-sop.md`,
    `claude-code-sop-collaboration.md` §1.D flow matrix, `workflow-overview.md`).
 4. Before implement / fix, read the full task card in `docs/plans/active/`.
+5. Branch roles, explicit git-flow/github-flow, task baseline and migration: `project-delivery-sop.md §9.A`; PR delivery/authorization: collaboration §4.6.
 <!-- ccsop:end -->

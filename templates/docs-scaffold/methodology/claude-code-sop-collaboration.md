@@ -38,11 +38,10 @@ bridge/provider failure auto review degrades to mode 1 and does not auto-recover
 
 A third axis on the **driver-led** modes (it does not change roles, so it is not a 4th mode):
 - **`gated` (default)** — the user confirms the design (§4 chunked confirmation), gives "test passed"
-  (`project-delivery-sop.md §6.2`), and confirms each §4.6 merge point.
-- **`full-auto`** — the driver auto-advances the **routine** gates: design sign-off via the self-checked §4
-  contract + the §3 auto-review loop; acceptance via self-verification **where legitimate** (§1.C); local
-  closeout + a local `git merge --ff-only` to main (§4.2/§4.6). The run ends with a **run report** (§6.A). The
-  driver **breaks the loop and hands control to the user only when the escalation predicate (§1.B) fires.**
+  (`project-delivery-sop.md §6.2`), and confirms the per-action delivery authorizations in §4.6.
+- **`full-auto`** — the driver signs off routine design through the self-checked §4 contract and
+  §3 auto-review loop, completes legitimate self-verification and local closeout (§1.C), and
+  follows §4.6 for PR delivery. Ends with the §6.A run report; escalates when §1.B applies.
 
 Set it in `.codex-review/config.toml` `[collaboration] autonomy = "gated" | "full-auto"` (operational key; the
 review bridge ignores it; a missing/invalid value is **fail-closed to `gated`**). An explicit user instruction
@@ -54,8 +53,7 @@ full-auto runs unattended **except** when any of these holds — then it stops, 
 1. **Always-confirm (`project-delivery-sop.md §4.1`)** — destructive / irreversible op, production config or
    service change, irreversible DDL/DML, deploy / restart / wipe. (never auto)
 2. **Exfil-class** — sending private content to an external service (e.g. a private→public push). (never auto)
-3. **Remote externalization (§4.6)** — pushing to a remote, deleting a remote branch, publishing / releasing
-   (local closeout + local ff-only merge to main is auto; **all remote** actions escalate). (never auto)
+3. **Remote actions (§4.6)** — push, create/merge PR, remote branch deletion and publication require explicit authorization for the corresponding action; previously granted authorization remains valid. Local closeout grants none.
 4. **Taste / domain / acceptance judgment only the user can make** — subjective quality (prose / translation /
    UX), real-environment or production acceptance, business-priority calls, "is this acceptable" gates.
 5. **Unresolvable ambiguity** — scope/requirement genuinely under-determined and not resolvable from context,
@@ -178,7 +176,7 @@ reviewer owns design / task cards / acceptance / closeout, and the driver is a p
 
 Under the **autonomy dial** (§1.A): in `full-auto` the User's "confirm destructive / high-impact actions" duty
 (§1.B.1–3) is **unchanged**; what full-auto auto-advances is only the *routine* design sign-off / "test passed"
-/ local-merge gates (per §1.B / §1.C).
+/ local-closeout gates (per §1.B / §1.C).
 
 ## 3. Auto-review verdict matrix
 
@@ -242,11 +240,9 @@ keep it from bloating and let `code-home:` be maintained per phase.
   4. move the card from `docs/plans/active/` to `docs/plans/completed/<module>/`;
   5. single-subject conventional commit (`feat(<module>): …` / `fix(…)` / `docs(…)`), only this round's accepted change.
 
-  `git push` / `git merge main` are **not** done here by default — see §4.6.
+  `git push` / platform PR merge are **not** done here by default — see §4.6.
 
-  Under **`full-auto` (§1.A)**: the driver may run closeout **+ a local `git merge --ff-only` to main** without
-  stopping, **only after** the closeout commit + self-verification (§1.C), and **fail-fast** (pause + report) if
-  ff-only fails. **Remote** push/merge still escalate (§1.B.3 / §4.6).
+  Under **`full-auto` (§1.A)**, local closeout follows §1.C; all PR delivery and cleanup follows §4.6 with the existing action authorizations.
 
 ### 4.5 Design pre-review trigger list
 
@@ -266,27 +262,26 @@ The driver does **not** request design pre-review by default; it **must** when a
 **When unsure, default to pre-review.** Land the pre-review verdict in the design doc or task
 card's "design decisions" section. The `designReview` field (§6) is `done` / `skipped` / `required`.
 
-### 4.6 Feature → main merge cadence
+### 4.6 PR delivery to the declared target
 
-Once main is canonical, merge each feature soon after closeout (don't batch). The flow has **4
-independent user confirmation points**; the driver reports at each and waits for explicit
-go-ahead before the next — never bundling steps:
-1. Driver completes the closeout commit on the feature branch.
-2. **Confirm #1 (push feature):** driver asks; user approves → `git push origin <feature-branch>`.
-3. **Confirm #2 (merge main):** user approves → `git checkout main && git merge --ff-only <feature-branch>`.
-   If ff-only fails (main and feature diverged), pause and report — do not rebase/no-ff on your own.
-4. **Confirm #3 (push main):** user approves → `git push origin main`.
-5. **Confirm #4 (delete remote feature branch):** user approves → `git push origin --delete <feature-branch>`.
-6. Update the task card's `code-home:` from `branch=…(unmerged)` to `merged-to-main@<sha>` as a separate doc commit.
+Use project SOP §9.A for the canonical repo, branch roles, route and review baseline. After
+accepted closeout, deliver each task through its target PR/MR; do not batch unrelated tasks.
+Authorization remains per action. The former four confirmation points map to:
 
-These confirmation points are not auto-allowed by "execute per the SOP"; one "go ahead" does not
-authorize a chain of remote git actions.
+| Action | Required scope of authorization | Without it |
+|---|---|---|
+| #1 push the topic branch | this branch to the verified canonical remote | keep the local commit |
+| #2 create the target PR/MR | the reviewed source and target | prepare the concrete PR draft |
+| #3 platform-merge the PR/MR | merge after required checks/review/acceptance | keep the ready PR |
+| #4 delete the remote topic | cleanup after ALL merges/backflows are verified | retain the branch |
 
-Under **`full-auto` (§1.A)**: `gated` keeps all four confirmation points. full-auto auto-advances only the
-**local** actions — the closeout commit + `git checkout main && git merge --ff-only <feature-branch>` (after
-self-verification; **fail-fast** if ff-only fails). **All remote actions always escalate** (§1.B.3):
-`git push origin <feature-branch>`, `git push origin main`, `git push origin --delete <feature-branch>`, and any
-publish/release. Even full-auto never bundles remote git actions.
+Explicit authorization naming multiple actions satisfies those gates without asking again.
+Generic "continue" or "per the SOP" grants no new remote permission. Deletion, tag, Release and
+deployment are separate unless explicitly included. No direct target push or local merge may
+replace platform PR delivery, in either gated or full-auto; never bypass protection/failed checks.
+full-auto may perform legitimate local closeout, but has no local-main integration shortcut.
+Verify the PR is merged into the intended canonical target and record the actual merge SHA;
+apply SOP §9.A's merge/squash, backflow and code-home rules before authorized cleanup.
 
 ### 4.7 git worktree for parallel sessions
 
@@ -310,7 +305,7 @@ without disturbing the main worktree's uncommitted changes); plain sequential wo
 **Commands:**
 ```bash
 mkdir -p ~/projects/<repo>-worktrees
-git worktree add ~/projects/<repo>-worktrees/<short-alias> -b <full-branch-name> main
+git worktree add ~/projects/<repo>-worktrees/<short-alias> -b <full-branch-name> <verified-start-ref>
 git worktree remove ~/projects/<repo>-worktrees/<short-alias>
 git worktree list
 ```
@@ -426,6 +421,8 @@ Order + failure handling:
 4. If 9.A passes: handle 9.B/9.C per the 9.D rules.
 
 ### 9.A Spec compliance
+
+Check project SOP §9.A: canonical identity, explicit/legacy route, task branch contract, actual PR target, baseline/history evidence, backflows and action authorization. A branch name alone is not proof.
 1. Did the driver implement the right module per design (not surface-only)?
 2. Is test evidence sufficient for "ready to test"?
 3. Is handoff state consistent with code state?

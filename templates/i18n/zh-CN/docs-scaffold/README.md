@@ -19,3 +19,5 @@ maintained 译文源 sha）。`owner=ccsop` 的文件由 `/sop-update` 维护；
 `owner=overlay`（归你）。想在托管 Markdown 文档**内部**加自己的内容而不 fork 它，用消费者扩展块
 包起来（`<!-- consumer:begin <slug> anchor="<章节号>" -->` … `<!-- consumer:end <slug> -->`）——
 更新会原位保留它。
+
+分支角色、显式 git-flow/github-flow、任务基线与迁移：`project-delivery-sop.md §9.A`；PR 交付/授权：协作 §4.6。

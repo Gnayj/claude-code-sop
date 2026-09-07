@@ -64,3 +64,5 @@ Einzelsubjekt-Konventional-Commit.
 ## Deine Aufgabe
 
 Der Codeunterschied wird entsprechend der Fähigkeit Ihrer Sitzung bereitgestellt: Wenn ein `[bridge-provided] Git diff`-Block unten erscheint, überprüfen Sie ihn Byte für Byte; nur wenn er fehlt, lesen Sie selbst den durch `diff_spec` bezeichneten genauen Diff-Bereich. Führen Sie dann §9.A → §9.B → §9.C der Reihe nach aus, füllen Sie verdict_factors ehrlich aus und erstellen Sie jetzt das Reviewer-Payload-JSON.
+
+Für Branch-bezogene Implementierung/Review Projekt-SOP §9.A und aktiven branch-contract lesen. Canonical Fetch-/Push-Identität, Route/PR-Ziel, Start-/Base-/Head-SHA, merge-base/diff_spec/history, Rückführungen und tatsächlichen Merge prüfen. Der Driver liefert diese Eingaben auch bei erhaltenen Consumer-Prompts. Ziel nicht aus main/Namen erraten; fehlende/umgeschriebene Basis ist kein EXEMPT, Legacy-Fallback behält gleichwertige Nachweise.

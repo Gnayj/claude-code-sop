@@ -36,13 +36,13 @@
         Rereview-after-fixes     → 修复 → 复审
         No-Go                    → 停，报告用户，重新设计
         ↓
-(4) Implement   从 main 切 feature 分支（branch = design-id 或自定义）
+(4) Implement 从任务已核验 start-ref 分支（SOP §9.A），一个任务一个分支
     N=1 单轮：无 implement card；N≥2：每阶段一张 card
     每个 commit 单主题
         ↓
-(5) simplify 提测前预筛  (Claude /simplify | Codex $simplify；相对 main 的 allowlist code ≥30 add+del)
+(5) simplify（Claude /simplify | Codex $simplify；对本任务 PR 目标的允许代码 ≥30）
     TRIGGER → 跑 owner 对应 skill → 自修 → 重跑至干净
-    EXEMPT / 不可用 → 跳过 + 记录理由（非阻塞）
+    EXEMPT / 不可用：按 SOP §5.A + §9.A；无效基线或契约混装 → 前置条件失败
         ↓
 (6) 自测（driver）   build / test / 增量日志窗口 / verify 脚本 (SOP §6.4)
         ↓
@@ -58,8 +58,8 @@
     N=1：把 closeout 摘要追加到 design.md implementation-record 小节
     N≥2：把每阶段 implement card 归档到 docs/plans/completed/<module>/
         ↓
-(10) 合并 main（协作协议 §4.6，4 确认点）
-    push feature → ff-only 合 main → push main → 删远端 feature；每步分别确认
+(10) 向已声明 canonical 目标交付 PR（协作 §4.6）
+    获授权 push 任务分支 → 目标 PR → 必需检查/review → 平台合并 → 核验回流/清理
 ```
 
 ## 3. 各阶段产物
@@ -68,7 +68,7 @@
 |---|---|---|
 | (2) 设计 | `<design-id>-design.md` | `docs/methodology/`（方法论）/ `docs/design/<module>/`（功能） |
 | (3) design review | review envelope | 桥状态；design.md 顶部记录 review chain（Round N verdict + finding ids） |
-| (4) Implement | 从 main 切 feature 分支 | `<design-id>` 或自定义 |
+| (4) Implement | 从核验 start-ref 创建任务分支 | branch-contract（SOP §9.A） |
 | (4) Implement card | 多轮时每阶段一张 | `docs/plans/active/<design-id>-<phase>-implement.txt`（单轮：无） |
 | (5) simplify | 自测证据 | implement commit / verify 证据记录 TRIGGER/EXEMPT + 理由 |
 | (6) 自测 | verify 脚本 / 接口结果 | `scripts/verify_*.sh`（运行时功能）+ 增量日志 |
@@ -76,7 +76,7 @@
 | (8) 用户验收 | "test passed" / "failed: X" | 用户回复 |
 | (9) Closeout | closeout commit + 归档 | N=1：design implementation-record；N≥2：implement card + `completed/<module>/` |
 | (9) `code-home:` | 单行 key:value | design 文档末尾，或 implement card 末尾 |
-| (10) 合并 | ff-only 合并 + push main | `code-home:` 回填 sha |
+| (10) 合并 | canonical 目标 PR + 必需回流 | code-home 记录目标最终 SHA |
 
 ## 4. 单 design.md vs design+implement 双卡
 
@@ -99,12 +99,13 @@
 | Claude `/handoff` / Codex `$handoff` | (1) 之前 / session 启动 / 切换 active 任务 | 用户说 "按 SOP 推进 / 现状如何 / 继续 <task>" | 重读 `current.md`；输出结构化 handoff |
 | Claude `/simplify` / Codex `$simplify` | (5) implement 后、自测前 | 以下 inline 生成判据；Codex 还读取 canonical JSON | 四角预筛；driver 自修；不替代 reviewer |
 
-以下可读触发判据由 `SIMPLIFY_CONTRACT_V1` 生成（因此 Claude-only consumer 不依赖 Codex
+以下可读触发判据由 `SIMPLIFY_CONTRACT_V2` 生成（因此 Claude-only consumer 不依赖 Codex
 scaffold 路径）：
 
 - code 路径 allowlist：`.go`, `.vue`, `.ts`, `.tsx`, `.js`, `.py`, `.sh`；
-- 相对 base ref `main` 的 committed + staged + unstaged + untracked diff 中，allowlist code 的 add+del 合计达到 `30` 行时触发；
-- 非 git 仓库、缺少 `main`、detached HEAD、纯文档/SOP/typo，或 allowlist code 未达阈值时豁免。
+- 以任务 `review-base-ref` / `review-base-sha` 对应目标的 merge-base 为基线，committed + staged + unstaged + untracked diff 中 allowlist code 的 add+del 合计达到 `30` 行时触发；
+- 仅纯文档/SOP/typo、无允许后缀或 allowlist code 未达阈值时为 `EXEMPT`；缺失/无效基线、非 git、detached HEAD、未知或混装契约须报告前置条件失败。
+- 旧 V1 的既有非 main 路由使用固定标记 `simplify skipped: V1 does not support the existing target`；按 SOP §9.A 保留完整目标证据，不标 `EXEMPT`。
 
 ## 6. 失败模式
 
@@ -118,7 +119,7 @@ scaffold 路径）：
 | build / test 失败 | implement 内正常修复；别报 "可提测" | SOP §5 |
 | 桥 / provider 不可用 | 降级为手动转发；记录理由；不自动重启自动通道 | collaboration §3 |
 | §4.5 触发不明 | 默认走 pre-review | collaboration §4.5 |
-| ff-only 合并失败（已分叉） | 暂停；别自行 rebase；报告用户 | collaboration §4.6 |
+| PR 检查失败 / 目标历史改写 | 阻止合并或基线刷新；保留证据，在任务分支修复并重跑相关检查 | SOP §9.A；协作 §4.6 |
 | session 阻塞（fix 循环卡住 / 等用户） | 起 git worktree，另开 session 做别的活 | collaboration §4.7 |
 | handoff 漏关键信息 | 调用后再 Read 完整任务卡 / design 文档 | collaboration §4 |
 | simplify 不可用 | 跳过 + 记录理由；非阻塞 | SOP §5.A |
@@ -132,8 +133,8 @@ scaffold 路径）：
 | 本地工作树，未提交 | `git checkout -- <file>` / 重编辑 | 无 —— 可逆 |
 | 已提交，未推送 | `git reset --hard HEAD~N` | **破坏性 —— 单独征求用户确认**（SOP §4.1） |
 | 已推送 feature 分支（未合并） | `git revert <sha>` + push，或删远端分支（用户授权） | 非改写 |
-| ff-only 已合 main、main 未推 | `git reset --hard <pre-merge-sha>` | **破坏性 —— 单独征求用户确认** |
-| 已推 main | `git revert <sha>` + push 新 commit；**不 force-push** | force-push 禁止 |
+| PR 已创建，未合并 | 在授权范围内追加修复提交或关闭 PR | 保留审查历史，不 reset 目标 |
+| 已合目标 PR | 通过新 revert PR 回滚，并覆盖所需回流 | 禁止强推；远端动作须有授权 |
 | 已部署到生产 | 部署旧 binary + `git revert` + 新 commit（见 `docs/runbooks/`）；**先报告用户** | 高风险；不自动允许 |
 | closeout 后发现设计错误（非 bug） | revert closeout commit + 把 design 拉回 draft + 修复 + 重跑 design review | 罕见；reviewer 本应抓到 |
 
@@ -146,3 +147,7 @@ scaffold 路径）：
 - 功能清单 + 测试 SOP + Bug SOP + Spike + closeout 自审 + 依赖合法性：`project-delivery-sop.md §5/§6/§12/§13/§14/§9`
 - 模型分级：`model-tier-strategy.md`
 - review 桥（envelope schema / verdict_factors）：ccsop review MCP（`mcp/codex-review`）
+
+启动前读项目 SOP §9.A：显式 profile 或已核验旧路由、任务分支契约、基线与回流证据。
+非法基线须报前置条件失败，只有合法且低于阈值的改动可 EXEMPT；
+旧版 skipped 按 §9.A 保留完整目标证据。

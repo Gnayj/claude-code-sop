@@ -18,3 +18,5 @@ Always re-read sources; never cache a handoff.
 
 Do not read archives, closed cards, or unrelated topic docs unless the user asks. Never infer
 missing content.
+
+Read only the project declaration/readiness rules in the resolved project-delivery-sop.md §9.A (rule-root resolution: `../project-sop/SKILL.md`). Include profile or `legacy-existing-route`, canonical repo, stable/integration roles, the active `## Branch contract`, latest `## Review baseline history`, outstanding backflows, and verified/unverified protection. Report missing fields without guessing; handoff does not activate a new topology.

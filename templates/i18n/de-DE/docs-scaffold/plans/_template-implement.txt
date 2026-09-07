@@ -22,7 +22,7 @@ Rezension; Melden Sie „bereit zum Testen“ bei Pass / Pass-after-fixes; Absch
 ## 1. Zuerst lesen
 1. Das Designdokument dieser Karte (oben)
 2. `docs/methodology/project-delivery-sop.md` §4-§9
-3. `docs/methodology/claude-code-sop-collaboration.md` §4.6 (4 Bestätigungspunkte zum Zusammenführen von Main)
+3. Geprüften Aufgabenstart/-ziel gemäß Projekt-SOP §9.A und PR-Auslieferung gemäß Zusammenarbeit §4.6 verwenden; ausdrückliche Aktionsfreigaben wiederverwenden. Endgültige Ziel-Merge-SHA nach allen Rückführungen festhalten.
 4. `docs/methodology/workflow-overview.md` (Flow + Fehlermodi + Rollback)
 5. `docs/records/current.md` §1 + aktive Pausenpunkte
 6. <code/config Einstiegspunkte, die diese Aufgabe berührt>
@@ -85,11 +85,11 @@ Kanonisierung. Für Umbenennungen müssen beide Pfade aufgeführt werden. Für L
 - ✅ 0 kritisch; Wichtige Feststellungen vor Ort fixiert oder nachträglich übernommen
 
 ## 9. Grenzen der Zusammenarbeit
-- Feature-Zweig `<branch-name>` (vom Haupt- oder vom Schluss-Sha der vorherigen Phase)
-- Einzelsubjekt-Commits (SOP §9.1)
-- kein einseitiges Pushen / Zusammenführen / Zweiglöschen (Zusammenarbeit §4.6 4 Bestätigungspunkte)
-- keine Zusammenführung mit der Hauptseite vor der Schließung; Closeout Single Commit = Übergabe Closeout + Kartenarchiv + `code-home:` Hinterfüllung
-- Schließung erst nach bestandenem „Test“ des Benutzers
+- Geprüften Aufgabenzweig, start-ref und Ziel gemäß Projekt-SOP §9.A verwenden.
+- Commits auf jeweils ein Thema begrenzen (SOP §9.1).
+- Über den festgelegten Ziel-PR gemäß Zusammenarbeit §4.6 und den bestehenden Aktionsfreigaben ausliefern; nach erforderlichen Rückführungen die endgültige Merge-SHA jedes Ziels festhalten.
+- Den Ziel-PR erst nach akzeptiertem Abschluss zusammenführen; der Abschluss-Commit enthält Übergabe, Kartenarchiv und `code-home:`.
+- Erst nach "test passed" des Benutzers abschließen.
 
 ## 10. Closeout-Zusammenfassung (Backfill)
 - Designreferenz: <Pfad>
@@ -100,5 +100,28 @@ Kanonisierung. Für Umbenennungen müssen beide Pfade aufgeführt werden. Für L
 
 ## 11. (optional) neue Entscheidungen während der Implementierung
 (bei neuen Entscheidungen Q1-QN hier sperren; sonst leer)
+
+
+Vor Implementierung/Review den geprüften Neun-Felder-Vertrag gemäß Projekt-SOP §9.A ausfüllen. Beide Überschriften/Feldnamen unübersetzt lassen. History ist angehängter menschlicher Nachweis; Rückführungs-PRs benötigen eigene Zielnachweise.
+
+## Branch contract
+
+```branch-contract
+branch-type: <feature|fix|docs|chore|release|hotfix>
+branch: <verified-topic-branch>
+start-ref: <full-start-ref>
+start-sha: <full-start-commit-id>
+target-branch: <verified-target-branch>
+backflow-targets: none
+review-base-ref: refs/remotes/<canonical-remote>/<target-branch>
+review-base-sha: <full-target-tip-id>
+pr: none
+```
+
+## Review baseline history
+
+| Round | Previous target SHA | Target SHA | HEAD SHA | Merge-base | diff_spec | Evidence |
+|---|---|---|---|---|---|---|
+
 
 code-home: <Wert wird bei Abschluss aufgefüllt; gesetzliche Werte gemäß SOP §3.4>

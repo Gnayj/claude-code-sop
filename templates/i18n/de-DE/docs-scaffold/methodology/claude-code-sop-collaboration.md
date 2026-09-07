@@ -38,11 +38,10 @@ bridge/provider Die automatische Fehlerüberprüfung wird auf Modus 1 herabgestu
 
 Eine dritte Achse in den **fahrergeführten** Modi (die Rollen werden nicht geändert, es handelt sich also nicht um einen vierten Modus):
 - **`gated` (Standard)** – der Benutzer bestätigt das Design (§4 Chunk-Bestätigung), gibt „Test bestanden“ aus
-  (`project-delivery-sop.md §6.2`) und bestätigt jeden §4.6-Zusammenführungspunkt.
-- **`full-auto`** – Der Fahrer bewegt sich automatisch zu den **Routine**-Gates: Entwurfsfreigabe über den selbstgeprüften §4
-  Vertrag + die §3-Auto-Review-Schleife; Akzeptanz durch Selbstverifizierung **sofern legitim** (§1.C); lokal
-  Restposten + ein Einheimischer `git merge --ff-only` zu main (§4.2/§4.6). Der Lauf endet mit einem **Laufbericht** (§6.A). Die
-  Treiber **unterbricht die Schleife und übergibt die Kontrolle nur dann an den Benutzer, wenn das Eskalationsprädikat (§1.B) ausgelöst wird.**
+  (`project-delivery-sop.md §6.2`) und bestätigt die aktionsbezogenen Auslieferungsfreigaben gemäß §4.6.
+- **`full-auto`** — routinemäßiges Design über den selbst geprüften §4-Vertrag und die
+  §3-Auto-Review-Schleife bestätigen; zulässige Selbstverifizierung und lokalen Abschluss gemäß
+  §1.C ausführen. Die PR-Auslieferung folgt §4.6. Mit dem §6.A-Laufbericht enden und bei §1.B eskalieren.
 
 Setzen Sie es ein `.codex-review/config.toml` `[collaboration] autonomy = "gated" | "full-auto"` (Betriebsschlüssel; der
 Review Bridge ignoriert es; a missing/invalid Wert ist **Fail-Closed to `gated`**). Eine explizite Benutzeranweisung
@@ -54,8 +53,7 @@ Vollautomatisch läuft unbeaufsichtigt **außer**, wenn einer dieser Punkte gilt
 1. **Immer bestätigen (`project-delivery-sop.md §4.1`)** – destruktiver/irreversibler Betrieb, Produktionskonfiguration oder
    Dienständerung, irreversibel DDL/DML, bereitstellen / neu starten / löschen. (niemals automatisch)
 2. **Exfil-Klasse** – Senden privater Inhalte an einen externen Dienst (z. B. einen privaten→öffentlichen Push). (niemals automatisch)
-3. **Remote-Externalisierung (§4.6)** – Pushen auf einen Remote-Zweig, Löschen eines Remote-Zweigs, Veröffentlichen/Freigeben
-   (Lokale Schließung + lokale Nur-FF-Zusammenführung mit Main ist automatisch; **alle Remote-Aktionen** eskalieren). (niemals automatisch)
+3. **Remote-Aktionen (§4.6)** — Push, PR-Erstellung/-Merge, Remote-Löschung und Veröffentlichung benötigen die jeweilige ausdrückliche Freigabe; bereits erteilte Freigaben gelten weiter. Lokaler Abschluss erteilt keine.
 4. **Geschmacks-/Domänen-/Akzeptanzurteil, das nur der Benutzer fällen kann** – subjektive Qualität (Prosa / Übersetzung /
    UX), reale Umgebung oder Produktionsakzeptanz, geschäftliche Prioritätsaufrufe, „Ist das akzeptabel?“-Gates.
 5. **Unlösbare Mehrdeutigkeit** – scope/requirement wirklich unterbestimmt und nicht aus dem Kontext lösbar,
@@ -178,7 +176,7 @@ Der Prüfer besitzt Entwurf/Aufgabenkarten/Abnahme/Abschluss und der Fahrer ist 
 
 Unter dem **Autonomie-Zifferblatt** (§1.A): in `full-auto` die Pflicht des Nutzers, „destruktive/einflussreiche Handlungen zu bestätigen“.
 (§1.B.1–3) ist **unverändert**; Bei der vollautomatischen automatischen Weiterentwicklung handelt es sich lediglich um die *routinemäßige* Designfreigabe/„Test bestanden“.
-/ Local-Merge-Gates (gemäß §1.B / §1.C).
+/ lokale Abschluss-Gates (gemäß §1.B / §1.C).
 
 ## 3. Urteilsmatrix zur automatischen Überprüfung
 
@@ -242,11 +240,9 @@ Verhindern Sie, dass es aufbläht, und lassen Sie es `code-home:` pro Phase eing
   4. Ziehen Sie die Karte ab `docs/plans/active/` zu `docs/plans/completed/<module>/`;
   5. Konventionelles Ein-Subjekt-Commit (`feat(<module>): …` / `fix(…)` / `docs(…)`), nur die in dieser Runde akzeptierte Änderung.
 
-  `git push` / `git merge main` werden hier standardmäßig **nicht** durchgeführt – siehe §4.6.
+  `git push` / Zusammenführung des PR auf der Plattform werden hier standardmäßig **nicht** durchgeführt – siehe §4.6.
 
-  Unter **`full-auto` (§1.A)**: Der Treiber kann Closeout ** + einen lokalen ausführen `git merge --ff-only` zu main** ohne
-  Stoppen, **nur nach** dem Closeout-Commit + Selbstverifizierung (§1.C) und **Fail-Fast** (Pause + Bericht), wenn
-  ff-only schlägt fehl. **Remote** push/merge immer noch eskalieren (§1.B.3 / §4.6).
+  Unter **`full-auto` (§1.A)** folgt lokaler Abschluss §1.C; PR-Auslieferung und Bereinigung folgen §4.6 mit den vorhandenen Aktionsfreigaben.
 
 ### 4.5 Auslöserliste für die Vorüberprüfung des Designs
 
@@ -266,27 +262,26 @@ Der Treiber fordert standardmäßig **keine** Entwurfsvorprüfung an; es **muss*
 **Wenn Sie sich nicht sicher sind, verwenden Sie standardmäßig die Vorprüfung.** Geben Sie das Urteil der Vorprüfung im Designdokument oder in der Aufgabe ab
 Abschnitt „Entwurfsentscheidungen“ der Karte. Die `designReview` Feld (§6) ist `done` / `skipped` / `required`.
 
-### 4.6 Funktion → Haupt-Merge-Kadenz
+### 4.6 PR-Auslieferung an das deklarierte Ziel
 
-Sobald main kanonisch ist, führen Sie jedes Feature kurz nach dem Abschluss zusammen (keine Stapelverarbeitung). Der Fluss hat **4
-unabhängige Benutzerbestätigungspunkte**; Der Fahrer meldet sich bei jedem und wartet auf explizites
-Vor dem nächsten loslegen – niemals Schritte bündeln:
-1. Der Treiber schließt den Abschluss-Commit für den Feature-Zweig ab.
-2. **Bestätigen #1 (Push-Funktion):** Fahrer fragt; Benutzer genehmigt → `git push origin <feature-branch>`.
-3. **Bestätigen #2 (Hauptzusammenführung):** Benutzer genehmigt → `git checkout main && git merge --ff-only <feature-branch>`.
-   Wenn „FF-only“ fehlschlägt (Haupt- und Feature-Version divergieren), pausieren und melden – tun Sie es nicht rebase/no-ff auf eigene Faust.
-4. **Bestätigen #3 (Push Main):** Benutzer genehmigt → `git push origin main`.
-5. **Bestätigen Sie #4 (Remote-Feature-Zweig löschen):** Benutzer genehmigt → `git push origin --delete <feature-branch>`.
-6. Aktualisieren Sie die Aufgabenkarten `code-home:` von `branch=…(unmerged)` zu `merged-to-main@<sha>` als separates Dokument-Commit.
+Canonical Repo, Branch-Rollen, Route und Review-Basis folgen Projekt-SOP §9.A. Nach akzeptiertem
+Abschluss jede Aufgabe per Ziel-PR/MR liefern, keine unabhängigen Aufgaben bündeln. Die Freigabe
+bleibt aktionsbezogen; die bisherigen vier Bestätigungspunkte entsprechen:
 
-Diese Bestätigungspunkte werden durch „Ausführen gemäß SOP“ nicht automatisch zugelassen; Ein „Mach weiter“ geht nicht
-Autorisieren Sie eine Kette von Remote-Git-Aktionen.
+| Aktion | Erforderliche Freigabe | Ohne Freigabe |
+|---|---|---|
+| #1 Aufgabenbranch pushen | dieser Branch zum geprüften canonical Remote | lokales Commit behalten |
+| #2 Ziel-PR/MR erstellen | geprüfte Quelle und Ziel | konkreten PR-Entwurf vorbereiten |
+| #3 PR/MR auf Plattform mergen | nach Pflichtchecks, Review und Abnahme | bereiten PR behalten |
+| #4 Remote-Aufgabenbranch löschen | nach Prüfung ALLER Merges/Rückführungen | Branch behalten |
 
-Unter **`full-auto` (§1.A)**: `gated` behält alle vier Bestätigungspunkte bei. Vollautomatisch schaltet nur das automatisch weiter
-**lokale** Aktionen – das Closeout-Commit + `git checkout main && git merge --ff-only <feature-branch>` (nach
-Selbstverifizierung; **fail-fast**, wenn ff-only fehlschlägt). **Alle Remote-Aktionen eskalieren immer** (§1.B.3):
-`git push origin <feature-branch>`, `git push origin main`, `git push origin --delete <feature-branch>`, und alle
-publish/release. Selbst bei Vollautomatik werden Remote-Git-Aktionen nie gebündelt.
+Eine ausdrückliche Freigabe mehrerer benannter Aktionen erfüllt die jeweiligen Gates ohne erneute
+Frage. Allgemeines „weiter“ oder „gemäß SOP“ erteilt keine Remote-Freigabe. Löschen, Tag, Release
+und Deployment bleiben getrennt, sofern nicht ausdrücklich umfasst. Weder gated noch full-auto
+dürfen einen Ziel-Push/lokalen Merge als Ersatz für Plattform-PRs verwenden oder Schutz/fehlgeschlagene
+Checks umgehen. full-auto darf legitim lokal abschließen, hat aber keine direkte lokale main-Integration.
+Merge in das richtige canonical Ziel und tatsächliche Merge-SHA prüfen; SOP §9.A für merge/squash,
+Rückführung und code-home vor der freigegebenen Bereinigung anwenden.
 
 ### 4.7 Git Worktree für parallele Sitzungen
 
@@ -310,7 +305,7 @@ ohne die nicht festgeschriebenen Änderungen des Hauptarbeitsbaums zu stören); 
 **Befehle:**
 ```bash
 mkdir -p ~/projects/<repo>-worktrees
-git worktree add ~/projects/<repo>-worktrees/<short-alias> -b <full-branch-name> main
+git worktree add ~/projects/<repo>-worktrees/<short-alias> -b <full-branch-name> <verified-start-ref>
 git worktree remove ~/projects/<repo>-worktrees/<short-alias>
 git worktree list
 ```
@@ -426,6 +421,8 @@ Auftrags- und Fehlerbehandlung:
 4. Wenn 9.A besteht: Griff 9.B/9.C gemäß den 9.D-Regeln.
 
 ### 9.A Spezifikationskonformität
+
+Projekt-SOP §9.A prüfen: canonical Identität, explizite/bestehende Route, Aufgabenvertrag, tatsächliches PR-Ziel, Basis-/History-Nachweise, Rückführung und Aktionsfreigabe. Ein Branch-Name allein ist kein Nachweis.
 1. Hat der Treiber das richtige Modul pro Design implementiert (nicht nur auf der Oberfläche)?
 2. Reicht der Testnachweis für „ready to test“ aus?
 3. Stimmt der Übergabestatus mit dem Codestatus überein?

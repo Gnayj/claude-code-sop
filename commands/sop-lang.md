@@ -15,6 +15,10 @@ These tools are not required for language materialization and may be absent from
 discovered-tool set. This command has no interactive decision point: do not call a user-question
 tool. If the target-language argument is missing or invalid, report the usage/error and stop.
 
+**Scratch files count as writes:** keep helper scripts, hash snapshots and comparison inputs
+in a unique directory inside the target repo (prefer `.git/` when present). Never use ambient
+`/tmp` or another checkout; after use, remove only the scratch created by this invocation.
+
 **Step 0 — orphaned-root guard**: if `${CLAUDE_PLUGIN_ROOT}/.orphaned_at` exists, abort (stale
 cache snapshot; restart the session / reload plugins first). Never auto-resolve to a sibling dir.
 Before resolving any Codex skill path/set, read
@@ -161,6 +165,17 @@ retains the command-wide abort behavior defined by L-RP5.
   consumer's surrounding file.
 - **review config** (`templates/config.toml.tpl` → `.codex-review/config.toml`, owner=ccsop): **NOT translated** — re-render from the template and set `[meta].language = <lang>` only. Values/keys are machine-stable; do not run it through prose translation. Update its manifest `rendered_sha`, but it is not a "translated entry".
 - **owner=overlay** (`records/current.md`): never touched.
+- **attributes** (`templates/gitattributes-block.txt` → `.gitattributes`): language-neutral;
+  preserve the complete file and entry bytes, including `language=en` / `none(en)`. Before any
+  write performed by this command (maintained copy or translation), when a tracked non-overlay attributes entry exists, run
+  `node "${CLAUDE_PLUGIN_ROOT}/commands/lib/check-gitattributes.mjs" "${CLAUDE_PROJECT_DIR}"`.
+  Require exit 0. Unknown/legacy source IDs, wrong complete-file raw hashes or other reported
+  inconsistencies abort the language command before writes with `/sop-update` as the repair.
+  Do not translate, strip, normalize or rebaseline this file in lang. Repeat the read-only check
+  before claiming successful completion only for a tracked non-overlay attributes entry.
+  If the entry is absent or owner=overlay, preserve the attributes file and any existing
+  attributes entry; add no entry. Skip this checker at both preflight and completion,
+  including informational invocations.
 
 ## Preconditions
 
@@ -175,7 +190,9 @@ retains the command-wide abort behavior defined by L-RP5.
     borrow the review model to translate.
 
 **Consumer extension blocks** (Markdown managed docs only — `commands/sop-update.md` Step 2.A):
-before any pristine check or write, parse+validate blocks (fail-closed: malformed set ⇒ file +
+Use the shared `rendered_sha` definition and verified legacy raw-hash compatibility in that
+command's Step 2, with success-only reconciliation during this language render.
+Before any pristine check or write, parse+validate blocks (fail-closed: malformed set ⇒ file +
 manifest entry untouched + blocking warning), extract + strip, run the pristine check **on stripped
 content**, then re-insert the blocks (never translated, payload bytes immutable) into the new
 render per the anchor rule, single atomic write.
@@ -201,8 +218,27 @@ Run this 5-step placeholder-protection pipeline; **abort the whole file atomical
 - env var names, command names (e.g. `/sop-init`, `codex_code_review`)
 - file paths, Markdown link targets
 - agent frontmatter field names (`name` / `description` / `tools` / `model` / `effort`)
-- field names + values: **`code-home:`** and its 6 legal values (incl. `(unmerged)`), `design_id`
+- field names + values: **`code-home:`** and its 7 legal values (including `merged-to=<branch>@<sha>` and `(unmerged)`), `design_id`
+- branch keys/values: `branch-profile`, `canonical-repo`, `stable-branch`, `integration-branch`,
+  `topic-namespace`, `merge-method`, `git-flow`, `github-flow`, `merge`, `squash`, `none`
+- task keys: `branch-type`, `branch`, `start-ref`, `start-sha`, `target-branch`, `backflow-targets`,
+  `review-base-ref`, `review-base-sha`, `pr`; enums `feature|fix|docs|chore|release|hotfix`
+- exact headings `## Branch contract` and `## Review baseline history`, fence info-string
+  `branch-contract`; full refs, SHAs and PR URLs
+- simplify contract keys including `base_ref_source`, `base_sha_source`, `legacy_target_skip_status`;
+  fixed ASCII status `simplify skipped: V1 does not support the existing target`, mutually exclusive
+  with `EXEMPT`; computed statuses `branching-ready` and `legacy-existing-route`
 - `${...}` placeholders
+
+## Branch-policy consistency
+
+Language switching never changes the branching-policy consumer payload, profile or Git topology.
+Preserve payload bytes through Step 2.A extraction/reinsertion; do not translate marker metadata or
+use translated headings as anchors. SOP §9.A, both task headings, V2 JSON/skill/readable criteria
+and review-prompt references must remain consistent. Modified consumer seeds remain preserved;
+report `unfinished (scoped)` when that prevents activation, retain the verified old route, and give
+the `/sop-update --branch-profile …` repair. In a downgrade without §9.A, keep the block at EOF with
+its anchor and report it inactive. Verify the actual new instructions in a fresh/reloaded session.
 
 ## After translation
 

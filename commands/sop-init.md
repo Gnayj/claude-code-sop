@@ -8,7 +8,9 @@ You are scaffolding the **ccsop** delivery workflow into the user's repository. 
 `${CLAUDE_PLUGIN_ROOT}`; the target repo is `${CLAUDE_PROJECT_DIR}` (cwd). Work only in the target repo.
 
 Argument `$ARGUMENTS` may contain flags: `--project-name <name>`, `--lang <en|zh|de|...>`,
-`--provider <codex|claude|manual>`, `--force`. If absent, resolve/ask as specified in Step 2.
+`--provider <codex|claude|manual>`, `--force`, and the branch-policy flags:
+`--branch-profile <git-flow|github-flow>`, `--stable-branch <name>`, `--integration-branch <name>`,
+`--canonical-repo <url>`, `--topic-namespace <none|prefix/>`, `--merge-method <merge|squash>`. Resolve absent values in Step 2.
 
 **Host task-tool guard (whole command):** the numbered steps below are the complete execution plan.
 Do not call any host task/todo-tracking tool, including but not limited to `TaskCreate`,
@@ -23,6 +25,15 @@ schema and the one-decision-per-call rule below.
 If `${CLAUDE_PLUGIN_ROOT}/.orphaned_at` exists, **abort**: the plugin root is an orphaned cache
 snapshot (plugin updated mid-session). Materializing from it scaffolds a stale version. Tell the
 user to restart the session / reload plugins, then re-run. Never auto-resolve to a sibling dir.
+
+## Step 0.A — Branch argument preflight
+
+After the orphan guard and before writes, reject duplicate/unknown flags, missing values and
+invalid enum values. Validate branch fields using the current plugin's project-delivery-sop.md
+§9.A, including complete ref checks (no contextual shorthand), canonical fetch/push identity and
+profile/role/merge-method constraints. Explicit invalid values are errors, not invitations to
+silently substitute defaults. Defer facts depending on the selected profile to Step 2; retain
+their explicit values. This command does not create refs or change hosting protection.
 
 ## Step 1 — Detect environment
 
@@ -103,6 +114,16 @@ decision already supplied by a flag.
      readiness. Never enable it from this command; the operator may opt in only outside the agent
      session after reviewing the generated config.
 
+6. **branch policy** — read `templates/docs-scaffold/methodology/project-delivery-sop.md §9.A`.
+   Use already-explicit project decisions/flags; otherwise ask the user to choose `git-flow` or
+   `github-flow`, with the applicability explanation from that section. Collect missing factual
+   role/canonical/namespace/merge values as one coherent route question, not one repeated approval
+   per field. Do not infer the profile from branch presence or guess main for a master/trunk repo.
+   Only one possible github-flow integration role is a derived equality, not another preference.
+   Validate the complete declaration and resolve existing role refs. If a required role does not
+   exist, report the setup prerequisite; ordinary scaffold installation may continue, but do not
+   write an active-looking declaration or report `branching-ready` until it is satisfied.
+
 ## Step 3 — Materialize the docs scaffold
 
 **Step 3.0 — maintained-language preflight (BEFORE any target write, when language ≠ en and a
@@ -158,6 +179,13 @@ recorded `language` / `translation_source`:
 - **ccsop** (everything else): if it already exists, **skip** (record `skipped`) unless `--force` (then
   back up `<file>.ccsop-bak` and overwrite).
 
+For eligible existing Markdown, extract and validate consumer blocks from the original preimage
+BEFORE any forced overwrite. Use `/sop-update` Step 2.A to strip/render/reinsert; stage the SOP and
+its Step 3.B declaration decision together, and publish only after the complete postimage validates.
+Malformed blocks, an unresolved declaration conflict, or a missing/duplicate §9.A preserve the
+original SOP and its manifest entry. The generic `--force` overwrite rule never discards a block
+before Step 3.B can preserve it; a backup alone does not satisfy consumer-content preservation.
+
 Record `created` / `skipped` / `preserved (consumer-owned)` per file.
 
 **Seed set (path-based — authoritative; overrides any manifest `owner` on these paths). Match on the
@@ -211,13 +239,29 @@ AGENTS pointer one transaction:
   stdio server in Codex CLI's MCP config (`~/.codex/config.toml [mcp_servers]`, same `--config`
   argument); this wiring is user-verified — the bridge itself is CLI-neutral.
 
+## Step 3.B — Publish the confirmed branch declaration
+
+After maintained-language preflight and successful SOP materialization, insert exactly one
+`consumer:begin branching-policy anchor="9.A"` block at the end of the real, unique §9.A section,
+outside fenced examples. Use the six confirmed fields from Step 2. Existing consumer blocks
+follow `/sop-update` Step 2.A preservation/validation even under `--force`; never replace a
+different existing declaration silently. If the SOP was skipped, kept local, conflicted, has
+malformed blocks or lacks the unique anchor, preserve its declaration and manifest entry and
+report `unfinished (scoped)` with `/sop-update --branch-profile …`. No active block appended to EOF.
+Construct and validate the whole postimage before an atomic write; keep other block payloads
+byte-for-byte. Only a successful SOP/declaration write permits its provenance baseline to advance.
+
 ## Step 4 — Write `.ccsop/manifest.json` (provenance, per-file owner + double sha)
+
+**Shared `rendered_sha` definition:** SHA-256 of LF-normalized pure rendered content, with valid
+consumer blocks stripped for eligible Markdown; LF-normalized raw content for all other files.
+Eligibility and compatibility for old raw-hash entries are defined in `/sop-update` Step 2/2.A.
 
 For every materialized file, append an entry:
 ```json
 { "template_id": "<relative template path>", "version": "<plugin version>",
   "language": "<canonical lang>", "source_sha": "<sha256 of the canonical template>",
-  "rendered_sha": "<sha256 of the file actually written>", "path": "<target path>",
+  "rendered_sha": "<sha256 of the pure render; eligible consumer blocks stripped>", "path": "<target path>",
   "owner": "ccsop" | "overlay" | "seed",
   "translation_source": "none(en)" | "maintained" | "on-the-fly",
   "translation_source_sha": "<sha256 of the maintained i18n artifact — maintained entries ONLY>" }
@@ -246,6 +290,9 @@ For every materialized file, append an entry:
   <slug> -->` blocks — `/sop-update`/`/sop-lang` preserve them across re-renders (grammar +
   algorithm: `commands/sop-update.md` Step 2.A). This is the sanctioned way to extend an
   owner=ccsop file without forking it.
+- For eligible Markdown, parse/validate and strip consumer blocks before calculating
+  `rendered_sha`; hash the pure render, not the inserted project declaration. Malformed blocks
+  preserve the file/entry rather than creating a guessed hash. Other files keep their raw-content rule.
 - Compute sha with `sha256sum` over **LF-normalized** content (convert CRLF → LF before hashing) so
   `rendered_sha` is line-ending-insensitive — otherwise an `autocrlf` checkout re-introduces CRLF and
   `/sop-update` false-flags every file as locally-edited (F3). `rendered_sha` lets `/sop-update` detect
@@ -290,14 +337,30 @@ For every materialized file, append an entry:
     LF-normalized sha.
 - **Write/merge `.gitattributes` (F3 — line-ending stability)**: append an idempotent ccsop-managed block
   pinning `eol=lf` for the managed surface — `docs/** text=auto eol=lf`, `.codex-review/templates/** text=auto eol=lf`,
-  `.ccsop/** text=auto eol=lf`. If the repo already has a `.gitattributes`, append the block once (don't
-  duplicate, don't touch the consumer's other rules). For an **already-checked-out** repo, advise the user to run
+  `.ccsop/** text=auto eol=lf`. Copy the exact block from
+  `${CLAUDE_PLUGIN_ROOT}/templates/gitattributes-block.txt`; do not hand-author its source or ID.
+  Preserve every existing byte outside the block; append a needed newline before the new block
+  without recoding the existing file. An existing unique block identical to the template may be
+  reused; a different/malformed/duplicate block follows `/sop-update` Step 2.0 conflict handling,
+  including under `--force`. Never silently overwrite consumer rules or guess a baseline.
+  Record `template_id="templates/gitattributes-block.txt"`, `path=".gitattributes"`,
+  `owner="ccsop"`, current plugin `version`, `language="en"`, `translation_source="none(en)"`,
+  and no `translation_source_sha`. `source_sha` hashes the LF-normalized template block;
+  **`rendered_sha` hashes the COMPLETE LF-normalized written .gitattributes file, including
+  consumer rules before and after the block. It is never the block-only hash.**
+  Stage/validate the complete file and its entry together; publish baselines only on success.
+  This file is language-neutral and needs no i18n mapping. For an **already-checked-out** repo, advise the user to run
   `git add --renormalize .` so existing CRLF files normalize to LF and stop false-conflicting in `/sop-update`.
 - `config.toml`, the `settings.json` permission baseline, and the `.gitattributes` ccsop block are `owner=ccsop`;
   the `.codex-review/templates/*.tpl` review prompts are `owner=seed` (Step 4).
 
 ## Step 6 — codex-binary readiness + finish
 
+- Before claiming scaffold/provenance success, run the shipped read-only postcondition:
+  `node "${CLAUDE_PLUGIN_ROOT}/commands/lib/check-gitattributes.mjs" "${CLAUDE_PROJECT_DIR}"`.
+  Require exit 0; a nonzero result means `unfinished (scoped)` with the reported fields, not
+  `up-to-date`. Correct the generated output according to Step 5; never change the checker or
+  substitute a block-only comparison. It needs only Node's built-ins and writes nothing.
 - The review bridge ships as a **prebuilt single-file bundle** (`${CLAUDE_PLUGIN_ROOT}/mcp/codex-review/dist/server.js`):
   it is self-contained (no runtime `node_modules` for its JS deps), so the `ccsop-review` MCP server
   **starts on a fresh install with no `npm install` and no build** — this is the fix for the old
@@ -315,6 +378,10 @@ For every materialized file, append an entry:
     or set `[codex] path`) and continue — do not fail `/sop-init` over it.
   - After scaffolding (+ any codex-binary step), run **`/reload-plugins`** (or restart) so the server
     loads with the new config.
+- Compute branch readiness per SOP §9.A from installed rules, actual refs, declaration and the
+  selected CLI's consistent simplify V2 surfaces (Claude-only: inline criteria). Report profile,
+  stable/integration roles, protection status (`unverified` until checked), and unresolved setup.
+  Verify in a fresh/reloaded session before claiming the new entry points are active.
 - Print a per-file created/skipped summary + the manifest path + whether a codex binary was resolvable
   (and, if the package was installed, that it was).
 - Report the Codex scaffold branch explicitly: for `claude+claude` with no legacy skill and no

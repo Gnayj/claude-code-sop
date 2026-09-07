@@ -387,7 +387,7 @@ export const HOST_SURFACE_CONTRACT_V1 = {
           "templates/codex-scaffold/skills/simplify/references/contract.json",
           "templates/docs-scaffold/methodology/project-delivery-sop.md",
         ],
-        machine_constant: "SIMPLIFY_CONTRACT_V1",
+        machine_constant: "SIMPLIFY_CONTRACT_V2",
       },
       divergence_residual: HOST_SURFACE_SIMPLIFY_DIVERGENCE,
     },
@@ -574,6 +574,21 @@ export const SIMPLIFY_CONTRACT_V1 = {
   explicit_mode: "diagnose-fix-retest",
 } as const;
 
+/** Task-target baseline; V1 remains recognizable for already-installed legacy routes. */
+export const SIMPLIFY_CONTRACT_V2 = {
+  schema_version: 2,
+  base_ref_source: "task.review-base-ref",
+  base_sha_source: "task.review-base-sha",
+  legacy_target_skip_status:
+    "simplify skipped: V1 does not support the existing target",
+  line_threshold: SIMPLIFY_CONTRACT_V1.line_threshold,
+  code_suffixes: SIMPLIFY_CONTRACT_V1.code_suffixes,
+  diff_segments: SIMPLIFY_CONTRACT_V1.diff_segments,
+  corners: SIMPLIFY_CONTRACT_V1.corners,
+  implicit_mode: SIMPLIFY_CONTRACT_V1.implicit_mode,
+  explicit_mode: SIMPLIFY_CONTRACT_V1.explicit_mode,
+} as const;
+
 /** Stable row/status tokens binding the model-executed lifecycle matrix to its temp-repo suite. */
 export const CODEX_SKILL_LIFECYCLE_FIXTURE_BINDINGS = {
   C1: "skipped (Codex not in use)",
@@ -593,35 +608,39 @@ export const CODEX_SKILL_LIFECYCLE_FIXTURE_BINDINGS = {
   C15: "canonical-language-up-to-date",
 } as const;
 
-export function renderSimplifyContract(): typeof SIMPLIFY_CONTRACT_V1 {
-  return SIMPLIFY_CONTRACT_V1;
+export function renderSimplifyContract(): typeof SIMPLIFY_CONTRACT_V2 {
+  return SIMPLIFY_CONTRACT_V2;
 }
 
 export function renderSimplifyReadableCriteria(
   locale: RenderLocale,
 ): string {
-  const suffixes = SIMPLIFY_CONTRACT_V1.code_suffixes
+  const contract = SIMPLIFY_CONTRACT_V2;
+  const suffixes = contract.code_suffixes
     .map((suffix) => `\`${suffix}\``)
     .join(", ");
-  const segments = SIMPLIFY_CONTRACT_V1.diff_segments.join(" + ");
+  const segments = contract.diff_segments.join(" + ");
   switch (locale) {
     case "zh-CN":
       return [
         `- code 路径 allowlist：${suffixes}；`,
-        `- 相对 base ref \`${SIMPLIFY_CONTRACT_V1.base_ref}\` 的 ${segments} diff 中，allowlist code 的 add+del 合计达到 \`${SIMPLIFY_CONTRACT_V1.line_threshold}\` 行时触发；`,
-        `- 非 git 仓库、缺少 \`${SIMPLIFY_CONTRACT_V1.base_ref}\`、detached HEAD、纯文档/SOP/typo，或 allowlist code 未达阈值时豁免。`,
+        `- 以任务 \`review-base-ref\` / \`review-base-sha\` 对应目标的 merge-base 为基线，${segments} diff 中 allowlist code 的 add+del 合计达到 \`${contract.line_threshold}\` 行时触发；`,
+        `- 仅纯文档/SOP/typo、无允许后缀或 allowlist code 未达阈值时为 \`EXEMPT\`；缺失/无效基线、非 git、detached HEAD、未知或混装契约须报告前置条件失败。`,
+        `- 旧 V1 的既有非 main 路由使用固定标记 \`${contract.legacy_target_skip_status}\`；按 SOP §9.A 保留完整目标证据，不标 \`EXEMPT\`。`,
       ].join("\n");
     case "de-DE":
       return [
         `- Allowlist für Codepfade: ${suffixes}.`,
-        `- Auslösen, sobald die Summe aus hinzugefügten und entfernten Zeilen des erlaubten Codes im Diff aus ${segments} gegen die Basisreferenz \`${SIMPLIFY_CONTRACT_V1.base_ref}\` insgesamt \`${SIMPLIFY_CONTRACT_V1.line_threshold}\` erreicht.`,
-        `- Ausgenommen sind Nicht-Git-Repositories, eine fehlende Basisreferenz \`${SIMPLIFY_CONTRACT_V1.base_ref}\`, ein detached HEAD, reine Dokumentations-/SOP-/Tippfehleränderungen oder Fälle, in denen der erlaubte Code unterhalb des Schwellenwerts bleibt.`,
+        `- Auslösen, sobald die Summe aus hinzugefügten und entfernten Zeilen des erlaubten Codes im Diff aus ${segments} gegen die merge-base des Aufgabenziels \`review-base-ref\` / \`review-base-sha\` insgesamt \`${contract.line_threshold}\` erreicht.`,
+        `- \`EXEMPT\` gilt nur für Dokumentations-/SOP-/Tippfehleränderungen, fehlende erlaubte Suffixe oder Code unter dem Schwellenwert; fehlende/ungültige Basis, Nicht-Git, detached HEAD sowie unbekannte oder gemischte Verträge sind fehlgeschlagene Vorbedingungen.`,
+        `- Bestehende Nicht-main-Routen mit V1 verwenden exakt \`${contract.legacy_target_skip_status}\`; vollständige Zielnachweise gemäß SOP §9.A bleiben Pflicht, kein \`EXEMPT\`.`,
       ].join("\n");
     case "en":
       return [
         `- Code-path allowlist: ${suffixes}.`,
-        `- Trigger when allowlisted code reaches \`${SIMPLIFY_CONTRACT_V1.line_threshold}\` total add+del lines across the ${segments} diff against base ref \`${SIMPLIFY_CONTRACT_V1.base_ref}\`.`,
-        `- Exempt when this is not a git repository, \`${SIMPLIFY_CONTRACT_V1.base_ref}\` is absent, HEAD is detached, the change is docs/SOP/typo only, or allowlisted code stays below the threshold.`,
+        `- Trigger when allowlisted code reaches \`${contract.line_threshold}\` total add+del lines across the ${segments} diff against the merge-base of the task target \`review-base-ref\` / \`review-base-sha\`.`,
+        `- \`EXEMPT\` applies only to docs/SOP/typo changes, no eligible suffix, or code below the threshold; missing/invalid baselines, non-Git, detached HEAD, and unknown or mixed contracts are failed preconditions.`,
+        `- Existing non-main routes on V1 use exactly \`${contract.legacy_target_skip_status}\`; retain full target evidence under SOP §9.A, never report \`EXEMPT\`.`,
       ].join("\n");
     default:
       return assertNeverLocale(locale);

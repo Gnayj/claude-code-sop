@@ -20,3 +20,5 @@ werden gepflegt von `/sop-update`; `records/current.md` ist `owner=overlay` (Dei
 Wenn Sie Inhalte **innerhalb** eines verwalteten Markdown-Dokuments erstellen möchten, ohne ihn zu forken, packen Sie ihn in einen Consumer-Erweiterungsblock ein
 (`<!-- consumer:begin <slug> anchor="<section>" -->` … `<!-- consumer:end <slug> -->`) – Aktualisierungen
 Bewahren Sie es an Ort und Stelle auf.
+
+Branch-Rollen, explizites git-flow/github-flow, Aufgabenbasis und Migration: `project-delivery-sop.md §9.A`; PR-Auslieferung/Freigabe: Zusammenarbeit §4.6.

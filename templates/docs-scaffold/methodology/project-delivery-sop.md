@@ -31,7 +31,8 @@
 4. `docs/plans/active/` and `docs/plans/completed/` — active and completed task cards.
    - On archival, append a `code-home:` line recording the current factual state. Legal values:
      - `code-home: merged-to-main@<sha>` — merged to main.
-     - `code-home: branch=<branch>@<sha>(unmerged)` — on a feature/trunk branch, not yet on main.
+     - `code-home: merged-to=<branch>@<sha>` — merged by PR to another target (e.g. develop).
+     - `code-home: branch=<branch>@<sha>(unmerged)` — on a task branch, not yet merged to its target.
      - `code-home: deployed@<sha>` — deployed to production, not necessarily on main.
      - `code-home: doc-only` — task card touched docs only; no code home.
      - `code-home: superseded-by@<sha>` — overwritten/replaced by a later commit.
@@ -139,21 +140,25 @@ all four corners — reuse, quality, efficiency, and coverage — then fixes con
 does not replace the independent reviewer.
 
 **Trigger (machine criteria):**
-The readable criteria below are rendered from the same `SIMPLIFY_CONTRACT_V1` truth used for the
+The readable criteria below are rendered from the same `SIMPLIFY_CONTRACT_V2` truth used for the
 Codex JSON. A Codex consumer additionally reads the canonical bytes at
 `.agents/skills/simplify/references/contract.json`; Claude-only consumers use these inline values
 and do not depend on that Codex scaffold path.
 
 - Code-path allowlist: `.go`, `.vue`, `.ts`, `.tsx`, `.js`, `.py`, `.sh`.
-- Trigger when allowlisted code reaches `30` total add+del lines across the committed + staged + unstaged + untracked diff against base ref `main`.
-- Exempt when this is not a git repository, `main` is absent, HEAD is detached, the change is docs/SOP/typo only, or allowlisted code stays below the threshold.
+- Trigger when allowlisted code reaches `30` total add+del lines across the committed + staged + unstaged + untracked diff against the merge-base of the task target `review-base-ref` / `review-base-sha`.
+- `EXEMPT` applies only to docs/SOP/typo changes, no eligible suffix, or code below the threshold; missing/invalid baselines, non-Git, detached HEAD, and unknown or mixed contracts are failed preconditions.
+- Existing non-main routes on V1 use exactly `simplify skipped: V1 does not support the existing target`; retain full target evidence under SOP §9.A, never report `EXEMPT`.
 
 **Flow (when triggered):** invoke the owner-appropriate skill → if "no issues" go to build → if issues, fix
 in-place and re-run until no issues (or remaining items confirmed non-issues with an inline note)
 → then self-test → reviewer gate.
 
 **Unavailable fallback:** if the skill can't be invoked for any reason, skip the pre-screen,
-record `"simplify skipped: <reason>"` in self-test evidence, **do not block**, proceed to the reviewer gate.
+record `"simplify skipped: <reason>"` in self-test evidence and proceed to the reviewer gate.
+This does not excuse invalid/missing baseline evidence or an unknown/mixed contract: apply §9.A.
+The complete-V1 existing non-main case uses the fixed `legacy_target_skip_status` in the generated
+§5.A criteria above; §9.A defines the required full target evidence.
 
 **Relationship to the reviewer gate:** simplify does not replace the reviewer. It catches
 cheap local reuse/quality/efficiency issues; the reviewer still covers architecture / scope drift
@@ -250,6 +255,172 @@ always-confirm actions still require the user** (collaboration §1.B / §1.C).
    newly-introduced third-party dep, verify it — official source / correct spelling (anti
    typo-squat) / active maintenance / the version really exists; confirm non-standard deps with the
    user, never install silently.
+
+### 9.A Git branching policy
+
+The driver reads this section before starting a task and before review/integration. It is the
+single rule source for both CLIs; skills and review prompts point here. These are workflow rules,
+not a new MCP configuration axis or proof that hosting-platform protection is enabled.
+
+#### 9.A.1 Project declaration
+
+Choose `git-flow` for versioned releases or `github-flow` for continuous delivery. The user selects
+the profile explicitly; do not infer it from the stack, tags, or an existing develop branch.
+Keep existing branch names through role mapping. One project-owned declaration survives updates:
+
+```text
+<!-- consumer:begin branching-policy anchor="9.A" -->
+branch-profile: git-flow
+canonical-repo: https://github.com/OWNER/REPO
+stable-branch: main
+integration-branch: develop
+topic-namespace: none
+merge-method: merge
+<!-- consumer:end branching-policy -->
+```
+
+This is an example, not an active declaration. `/sop-init` writes confirmed values outside the
+fence; `/sop-update --branch-profile <git-flow|github-flow>` sets/migrates them in an existing repo.
+The block and each of its six fields must occur once; reject unknown, missing, duplicate or empty
+fields. `merge-method` is `merge|squash`: git-flow requires `merge` and distinct stable/integration
+branches; github-flow requires the same branch for both roles. `topic-namespace` is `none`, or
+nonempty lowercase letter/digit/hyphen path segments ending in `/` (e.g. `codex/`).
+
+Validate short branches with `git check-ref-format --branch` AND their full `refs/heads/…` form;
+reject leading `-`, `@{-1}` and other contextual shorthand, whitespace/control characters, `..`,
+empty path segments, and topic branches equal to a long-lived role. Require canonical remote
+role refs to resolve to commits. Pass Git arguments separately, never interpolate untrusted
+values into shell code. Default topic names are `[namespace]<type>/<id>` with `feature|fix|docs|chore|release|hotfix`;
+an explicitly established project naming convention may remain, with an explicit `branch-type`.
+
+`canonical-repo` accepts HTTPS, `ssh://user@host/path`, or `git@host:path`; reject passwords,
+query strings, fragments and controls. Compare host/path after removing trailing `/` and `.git`;
+HTTPS/SSH can name the same repo. Verify BOTH fetch and push URLs, not the remote's name. Resolve
+ambiguous identities with the user; do not guess SSH aliases. Report the exact invalid field or
+missing ref; never create branches or choose another profile as a silent repair.
+
+#### 9.A.2 Routes and shared rules
+
+One task uses one short-lived branch; concurrent tasks use separate worktrees. Stable and
+integration branches receive changes through PR/MR after independent review, required checks and
+the applicable acceptance gate. A local merge followed by pushing the target does not deliver a
+PR. Local synchronization after a verified platform merge is allowed. See collaboration §4.6
+for action authorization; no force-push or branch-protection bypass.
+
+| Profile / type | Start | PR target and required backflow |
+|---|---|---|
+| git-flow / feature, fix, docs, chore | integration branch | integration branch |
+| git-flow / release | selected integration commit | stable branch; release fixes back to integration |
+| git-flow / hotfix | actual production stable commit/tag | stable + integration + each affected active release |
+| github-flow / feature, fix, docs, chore | stable branch | same stable branch |
+| github-flow / hotfix | actual production stable commit/tag | stable branch; explicitly record any affected supported line |
+
+Release branches accept release fixes, metadata and release docs; new features stay on the
+integration route. Ordinary bugs use `fix`, not `hotfix`. Explain exclusions for unaffected or
+obsolete releases. Historical maintenance lines require an explicit target/production baseline;
+do not silently merge a repair for an old version into today's stable line. github-flow introduces
+no develop or standing release branch; a separate release branch requires an explicit project rule.
+
+git-flow PRs use merge commits, including backflow; report a conflict if the platform permits only
+linear history. github-flow follows its declared `merge` or `squash` method. Resolve conflicts on
+task branches; new commits, conflict resolutions or changed targets require refreshed diff and
+relevant checks. Keep a PR/SHA record for EVERY backflow target before branch cleanup. If platform
+auto-deletion removes a source ref, reconstruct a reviewable branch from the retained SHA/PR.
+
+Record the final target PR merge SHA: `merged-to-main@<sha>` for actual main, otherwise
+`merged-to=<branch>@<sha>`. For squash, verify the platform SHA and resulting content; the original
+topic tip need not be an ancestor. Tag only accepted release commits; never move a published tag.
+PR merge, tag, Release page and deployment are separate states/actions. Not every docs PR needs a tag.
+
+#### 9.A.3 Task contract
+
+Before implement/review, the task card has exactly one unnumbered, untranslated heading
+`## Branch contract` and one `branch-contract` fenced block below it. Fill verified values:
+
+```branch-contract
+branch-type: feature
+branch: feature/<task-id>
+start-ref: refs/remotes/<canonical-remote>/<integration-branch>
+start-sha: <full-commit-id>
+target-branch: <integration-branch>
+backflow-targets: none
+review-base-ref: refs/remotes/<canonical-remote>/<target-branch>
+review-base-sha: <full-target-tip-id>
+pr: none
+```
+
+Exactly these nine `key: value` lines, each once; no unknown/empty fields, repeated/truncated block,
+or inferred prose values. `branch-type` is `feature|fix|docs|chore|release|hotfix`; backflow is `none`
+or unique short branch names separated by comma + space; `pr` is `none` or this PR's URL. Refs are
+full, validated refs without whitespace; SHAs are full 40/64-character lowercase hexadecimal
+commit IDs. `branch` must match the worktree; `target-branch` must match the actual PR and canonical
+remote base ref. Start and review target are distinct concepts, especially for release/hotfix.
+Each backflow PR has its own target/evidence record; one diff cannot validate all targets.
+
+#### 9.A.4 Review baseline and evidence
+
+Read the actual canonical target tip before each simplify/review. If it differs from the card,
+require the old `review-base-sha` to be an ancestor of the new tip before refreshing it. Deleted or
+unresolvable refs, wrong identity, no common ancestor, or rewritten target history block dependent
+work. History rewrite blocks even when HEAD and the new tip still share a common ancestor;
+report both SHAs and request a decision, preserving why old evidence no longer applies.
+
+Compute `git merge-base <review-base-sha> HEAD`; use that commit through HEAD for the committed
+diff, plus staged, unstaged and untracked segments under §5.A. Record base/head SHA, merge-base,
+diff_spec and per-segment evidence; unrelated changes already on integration are not task changes.
+Append prior/new target SHA, HEAD, merge-base, diff_spec, round and evidence links to the separate
+`## Review baseline history` section before refreshing the card. The heading is fixed ASCII;
+the table is human-readable, not machine-parsed. Templates may preseed an empty table; an old card
+may lack it until the driver creates it on first record. Missing history before any refresh is
+not a nine-field validation failure; a refresh requires its appended record.
+
+The card must be in the driver's `filesInScope`. Factual SHA refresh/history append is within the
+authorized task; it does not change start, target, profile or permissions and needs no repeated
+approval. The reviewer is read-only. A card outside scope is reported before writing.
+
+#### 9.A.5 Installation, migration and recovery
+
+`branching-ready` is a computed observation: current §9.A/PR rules, valid declaration and role
+refs, updated task/entry surfaces, and consistent simplify V2 JSON/skill/readable criteria must all
+be present. Claude-only projects use the inline V2 criteria. A fresh/reloaded session verifies
+the actual new instructions. Do not store a success flag or treat a cached session as proof.
+
+| Observed state | Action |
+|---|---|
+| No block, but a verified pre-existing repo/start/target convention | `legacy-existing-route`: old AND new tasks may use that route; preserve names, report incomplete migration and `/sop-update --branch-profile …`; do not infer a profile |
+| Requested git-flow, integration ref absent | Keep original declaration/route; only activation of the new topology waits for authorized branch setup |
+| Complete V1, existing main target | Existing tasks can use their old contract; no `branching-ready` claim |
+| Complete V1, verified existing non-main target | Use the exact §5.A `legacy_target_skip_status`; skip the inapplicable V1 pre-screen and give the counterpart full actual-target evidence; never `EXEMPT` |
+| V1 and a newly requested non-main/git-flow route | Finish consistent V2 before activating that new route; existing routes remain available |
+| Missing/invalid ref/SHA, unknown schema, mixed/damaged V2 | Report failed preconditions and complete `/sop-update`; never fall back to main or report `EXEMPT` |
+| Non-Git or detached HEAD | Branch readiness fails; read-only handoff may report it |
+
+The legacy non-main path reuses §5.A's unavailable fallback, with the SAME base/head/merge-base,
+diff_spec, ancestor checks, history and rewritten-history blocking as V2. Its fixed ASCII status
+is distributed by the simplify contract and translation protection. Only the old pre-screen is
+skipped; independent review remains required. Unknown routes need the missing facts, not a guessed main.
+
+Normal update/language switch preserves consumer block payload bytes. Explicit profile/role
+settings change only selected fields; keep-local, malformed blocks or missing/duplicate §9.A leave
+the declaration and that manifest entry unchanged and report `unfinished (scoped)`. Keep modified
+consumer seeds; the driver supplies this section and task contract to review even with an old prompt.
+Rollback restores a matching set of SOP/skills/JSON/manifests through a PR; retain live task routes,
+PR/SHA history and `merged-to=` facts. On a version without §9.A, preserve the block at EOF with its
+original anchor and mark it inactive; re-anchor only after the rule returns. Do not delete refs/tags.
+
+#### 9.A.6 Hosting protection and source
+
+On the canonical repository, configure a ruleset/branch rule for stable and integration roles:
+require PRs, the project's independent approvals and named required checks; block force-push and
+unintended deletion. Verify its branch patterns, enabled/enforcement state and bypass actors before
+reporting `protected`. Unchecked protection is `unverified`; missing protection is `not configured`.
+Changing hosting settings needs that project's authorization; installing these docs changes no ruleset.
+
+Based on [Driessen's model and 2020 applicability note](https://nvie.com/posts/a-successful-git-branching-model/)
+and [GitHub flow](https://docs.github.com/en/get-started/using-github/github-flow). PR delivery,
+explicit profiles and three-target hotfix backflow are ccsop adaptations. Hosting enforcement:
+[protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches).
+
 
 ## 10. Breakpoint recovery (on context loss)
 

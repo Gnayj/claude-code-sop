@@ -25,3 +25,5 @@ PREVIOUS FINDINGS（如有，必须处理）：
 
 每个文件的字节上限：{{max_file_bytes}}。
 在当前目录工作。这里是一个 git checkout；你可以读取任何内容，但只能写入 FILES。
+
+分支相关实施/review 读取项目 SOP §9.A 和活动任务 branch-contract；核验 canonical fetch/push 身份、路由/PR 目标、start/base/head SHA、merge-base/diff_spec/history、必需回流及实际合并证据。即使消费 prompt seed 被保留，driver 仍须提供这些输入。不按 main 或命名猜目标；缺失/改写基线是前置条件失败，不是 EXEMPT；旧版 fallback 保持同等证据。

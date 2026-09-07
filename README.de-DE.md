@@ -32,7 +32,7 @@ Installiere das Plugin, führe `/ccsop:sop-init` aus, wähle einen Review-Provid
 7. Codereview                → codex_code_review → Pass / Pass-after-fixes
 8. durch Benutzer prüfen     → Prüfbefehl ausführen und „test passed“ antworten
 9. abschließen               → thematisch einzelner Commit + Handoff + code-home: ;
-                                Fast-Forward-Merge nach den vier Bestätigungspunkten
+                                PR-Auslieferung an das deklarierte Ziel (§9.A / §4.6)
 ```
 
 Rufen Sie zu Beginn einer Sitzung Claude `/handoff` oder Codex `$handoff` auf. Sie erhalten eine kompakte Statuszusammenfassung,
@@ -248,7 +248,7 @@ flowchart TD
     CR -->|"Pass / Pass-after-fixes"| V[user verify]
     CR -->|"No-Go / circuit breaker"| I
     V -->|"test passed"| C[closeout]
-    C --> M([ff-only merge to main])
+    C --> M([PR to declared target])
 
     classDef review fill:#fff3cd,stroke:#d39e00,color:#000;
     class DR,CR review;
@@ -256,9 +256,9 @@ flowchart TD
 
 Die beiden gelben Knoten sind Review-Gates: Der Reviewer arbeitet **schreibgeschützt** ohne
 Netzwerk oder Schreibzugriff. Der Treiber setzt das Urteil mechanisch um und bezieht Sie nur bei
-einem Circuit Breaker oder `No-Go` ein. Der abschließende Merge durchläuft **vier
-Bestätigungspunkte**: Feature-Branch pushen → mergen → main pushen → Remote-Branch löschen. Den
-vollständigen Ablauf, Fehlermodi und das Rollback-Playbook beschreibt
+einem Circuit Breaker oder `No-Go` ein. Die PR-Auslieferung folgt ausdrücklichen Aktionsfreigaben:
+Topic pushen → Ziel-PR → geprüfter Plattform-Merge → verifizierte Rückführung/Bereinigung.
+Den vollständigen Ablauf, Fehlermodi und das Rollback-Playbook beschreibt
 `docs/methodology/workflow-overview.md`.
 
 ## Ausführungsframework – warum es funktioniert, Best Practices, Vorsichtsmaßnahmen
@@ -359,6 +359,18 @@ ccsop/
 ├─ templates/                         docs-scaffold/ (canonical EN) + config.toml.tpl + review-prompts/
 └─ docs/design/ccsop-framework/       the framework's own design doc
 ```
+
+## Branch-Regeln
+
+Jedes nutzende Projekt deklariert `git-flow` (versionierte Releases) oder `github-flow` (kontinuierliche
+Auslieferung), canonical Repo und Branch-Rollen in Projekt-SOP §9.A. Aufgaben nutzen eigene Branches
+und Ziel-PRs; Release-/Hotfix-Korrekturen fließen in betroffene Entwicklungs-/Release-Linien zurück.
+Review verwendet das tatsächliche PR-Ziel. Bestehende Projekte behalten geprüfte Routen während der Migration.
+
+Bei `/sop-init` wählen oder bestehende Projekte mit `/sop-update --branch-profile <git-flow|github-flow>`
+und den Rollenparametern dieses Befehls konfigurieren. Normale Updates/Sprachwechsel erhalten die
+Deklaration. Hosting-Schutz separat konfigurieren und prüfen.
+[Regeln](templates/i18n/de-DE/docs-scaffold/methodology/project-delivery-sop.md#9a-git-branch-regeln).
 
 ## Lizenz
 

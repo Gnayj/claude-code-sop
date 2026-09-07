@@ -5,22 +5,24 @@ description: Ordnet die aktuelle Änderung anhand des ccsop-Schwellenwerts ein u
 
 # Simplify
 
-Lesen Sie `references/contract.json`; diese Datei ist die maschinenlesbare Wahrheit. Leiten Sie
-Schwellenwerte nicht aus dem Methodiktext ab.
+Maschinenwerte aus `references/contract.json`, Branch-/Basis-/Migrationsregeln aus der aufgelösten
+project-delivery-sop.md §5.A/§9.A lesen. Regelwurzel gemäß `../project-sop/SKILL.md` bestimmen.
 
-1. Prüfen Sie, ob dies ein Git-Feature-Branch mit der konfigurierten Basisreferenz ist. Andernfalls
-   melden Sie `EXEMPT` mit dem genauen Grund.
-2. Summieren Sie hinzugefügte und entfernte Zeilen für erlaubte Code-Endungen über committed,
-   staged, unstaged und untracked Änderungen, ohne Pfade doppelt zu zählen. Belegen Sie jedes
-   Segment einzeln.
-3. Liegt die Summe unter dem Schwellenwert oder gibt es keine passende Endung, melden Sie
-   `EXEMPT`; andernfalls `TRIGGER`.
-4. Prüfen Sie den geänderten Code aus vier Blickwinkeln: Wiederverwendung, Qualität, Effizienz und
-   Abdeckung.
-5. Bei einem expliziten `$simplify` oder einer ausdrücklichen Aufforderung zum Vereinfachen und
-   Beheben bearbeiten Sie nur Dateien im Aufgabenbereich, beheben echte Befunde, führen gezielte
-   Tests erneut aus und legen die Ergebnisse vor. Bei einem impliziten Trigger diagnostizieren
-   Sie nur und fragen vor jeder Bearbeitung nach.
+1. Exakten `## Branch contract` / `branch-contract`-Block der aktiven Aufgabe lesen. Für Schema 2
+   `base_ref_source`/`base_sha_source` als `review-base-ref`/`review-base-sha` auflösen; neun Felder,
+   tatsächlichen Worktree/PR-Ziel und canonical Identität prüfen. Zielvorlauf und History nur gemäß
+   §9.A aktualisieren. Fehlende/ungültige Refs, detached HEAD, Nicht-Git, unbekanntes Schema oder
+   gemischte Verträge sind fehlgeschlagene Vorbedingungen, nie `EXEMPT` oder stiller main-Fallback.
+   Schema 1 darf eine legitime bestehende main-Route bedienen; bestehende Nicht-main-Routen folgen
+   §9.A mit festem Legacy-Status und vollständigen Nachweisen.
+2. Merge-base von geprüfter Base-SHA und HEAD für den committed-Diff bestimmen; staged, unstaged
+   und untracked ergänzen, kein Segment doppelt zählen. Nur erlaubte Code-Suffixe zählen.
+   Base-/Head-SHA, merge-base, diff_spec und hinzugefügte/entfernte Zeilen pro Segment dokumentieren.
+3. Kein erlaubter Code oder Summe unter Vertragsgrenze: `EXEMPT`; andernfalls `TRIGGER`.
+4. Änderungen auf reuse, quality, efficiency und coverage prüfen.
+5. Bei explizitem `$simplify` oder einem ausdrücklichen Benutzerauftrag zum Vereinfachen und
+   Beheben nur In-Scope-Dateien ändern, echte Befunde beheben, gezielt nachtesten und Nachweise
+   berichten. Bei impliziter Auslösung nur diagnostizieren und vor Änderungen um Bestätigung bitten.
 
-Dies ist eine kostengünstige Vorprüfung und kein Ersatz für das vorgeschriebene
-modellübergreifende Codereview.
+Unabhängiges Gegenreview bleibt Pflicht. Ein ausgelassener Legacy-Vorcheck ist keine Ausnahme;
+festen `legacy_target_skip_status` und tatsächliche Zielnachweise im Handoff dokumentieren.

@@ -80,3 +80,5 @@ Regeln sind in den SOP-Dokumenten enthalten – nach Themen geordnet, hier nicht
 | Modi / Ablaufmatrix / Rollen / Überprüfungsrahmen 9.A–9.E / Ausgabevertrag | `<RULE_ROOT>/claude-code-sop-collaboration.md` |
 | End-to-End-Flow + Fehlermodi + Rollback | `<RULE_ROOT>/workflow-overview.md` |
 | Modellstufen und Änderungen | `../sop-tier/references/contract.md` |
+
+Vor Aufgabenbeginn oder Review `project-delivery-sop.md §9.A` in der aufgelösten Regelwurzel lesen: Deklaration/bestehende Route, Aufgabenvertrag und tatsächliche PR-Basis prüfen. Bereitschaft/fehlende Fakten melden, kein Profil erfinden. Skills verweisen auf Regeln, statt sie zu duplizieren.

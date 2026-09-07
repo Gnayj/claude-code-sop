@@ -8,6 +8,8 @@ This is the single-source repair loop: ccsop-owned generic files are re-material
 plugin; local breakpoint/overlay files are never touched. Plugin root = `${CLAUDE_PLUGIN_ROOT}`;
 target repo = `${CLAUDE_PROJECT_DIR}`. `$ARGUMENTS` may contain `--force`, a path filter, or one
 exclusive migration action: `--rollback-codex-skills` / `--rollback-config-schema-v1`.
+Branch declaration settings are available through `--branch-profile <git-flow|github-flow>`, `--stable-branch <name>`, `--integration-branch <name>`,
+`--canonical-repo <url>`, `--topic-namespace <none|prefix/>`, `--merge-method <merge|squash>`.
 
 **Host task-tool guard (whole command):** the numbered steps below are the complete execution plan.
 Do not call any host task/todo-tracking tool, including but not limited to `TaskCreate`,
@@ -16,6 +18,10 @@ this plan. These tools are not required for updating and may be absent from the 
 discovered-tool set. A live-schema user-question tool is allowed only at a step below that
 explicitly requires the user's choice (for example the per-file conflict choice in Step 2 or the
 C5 migration adjudication in Step 2.C); do not invent any other interactive decision.
+
+**Scratch files count as writes:** keep helper scripts, hash snapshots and comparison inputs
+in a unique directory inside the target repo (prefer `.git/` when present). Never use ambient
+`/tmp` or another checkout; after use, remove only the scratch created by this invocation.
 
 ## Step 0 — Orphaned-root guard
 
@@ -29,6 +35,24 @@ Before any Codex skill lifecycle decision, read
 `${CLAUDE_PLUGIN_ROOT}/templates/control-surface/codex-skill-host-contract.md`. Its minimum CLI,
 canonical/legacy roots, five-entry set, preserve-only gate behavior, and rollback flag are the
 machine-derived authority; do not reconstruct those facts from this prose.
+
+## Step 0.A — Branch settings preflight (zero writes on invalid arguments)
+
+Parse `--branch-profile` and its five companion flags after the orphan guard, before any manifest
+migration/write. Reject duplicate/unknown flags, missing/invalid values, and companion settings
+without `--branch-profile`. Branch settings are incompatible with any rollback flag or path filter;
+`--force` is allowed but never authorizes consumer-block loss. On invalid combinations, stop with
+zero writes and show a corrected invocation.
+
+Resolve the six-field candidate from explicit flags, then existing fields that remain valid under
+the requested profile. Collect missing or incompatible inherited role/method choices in one scoped
+branch-policy question here; reject incompatible explicit flags instead of replacing them. Already explicit
+values require no second confirmation. Read the plugin SOP §9.A for exact field/ref/URL constraints;
+show the complete validated candidate. Do not invent main or infer a profile from develop.
+Missing canonical role refs leave the old declaration/route intact and the requested topology
+inactive; normal unrelated rules may still update. Do not create branches/protection settings.
+Without settings flags preserve a valid declaration verbatim; an absent declaration is a migration
+status, not a reason to stop existing tasks on a verified route.
 
 ## Step 1 — Read the manifest
 
@@ -166,7 +190,74 @@ may be created. All other seed ownership rules remain unchanged.
 | L-DE2 | config language `de-AT` / `de-CH` / `zh-Hant` / `zh-TW` / `dee` / `de-Latn` | preserve trimmed valid locale; use the unmaintained provider path, never a maintained-prefix match; invalid grammar alone reports unknown language |
 | L-DE4 | maintained German mapping missing/ambiguous or artifact absent for the new seed | that seed zero-write; `error (unresolvable maintained mapping)`; unrelated update entries continue |
 
+## Step 2.0 — .gitattributes source and complete-file provenance
+
+Handle `.gitattributes` here once, before the generic entry loop. Its source is the real
+`templates/gitattributes-block.txt`; the managed block limits what may be replaced, **not what
+is hashed**. Its `rendered_sha` always hashes the COMPLETE LF-normalized target, including all
+consumer rules outside the block. AGENTS' block-scoped hash is not an exception for this file.
+It is language-neutral: `owner=ccsop`, `language=en`, `translation_source=none(en)`, no
+`translation_source_sha`; `source_sha` hashes the LF-normalized canonical block template.
+
+- No manifest entry: preserve the untracked file; do not guess provenance. An explicit overlay
+  stays untouched. An owner other than `ccsop`/`overlay`, duplicate entries/source IDs, an unknown
+  ID, or malformed/duplicate block markers: preserve file + entry, report
+  `error (attributes provenance)`; do not report current. For an invalid owner, require the
+  user's explicit choice of `ccsop` or `overlay` to repair that field before rerunning update;
+  never infer ownership or repair other fields while ownership is unresolved.
+- Only for path `.gitattributes`, recognize old IDs `gitattributes-block` and `commands/sop-init.md`
+  as legacy sources to normalize to `templates/gitattributes-block.txt`. They do not grant
+  a block-only baseline exception. First compare the complete LF raw SHA to `rendered_sha`.
+- Raw mismatch (including the previously emitted block-only baseline): use the existing
+  per-file conflict choices: keep-local / convert-to-overlay / accept-new. Preserve file and
+  entry until a choice is supplied; do not silently reconcile from a matching block. `--force`
+  alone is not baseline evidence. Show the complete-file mismatch and the proposed block diff.
+- After a verified raw match, or explicit accept-new, construct the postimage by replacing only
+  the unique `# ccsop:begin ...` through `# ccsop:end` block with the canonical template. Keep
+  surrounding bytes unchanged. A missing block may be appended only on explicit accept-new;
+  malformed/duplicate blocks need an explicit scoped repair, never a guessed boundary.
+- With canonical ID and verified source/raw hashes and block, repair neutral-field drift by
+  setting `language=en`, `translation_source=none(en)` and removing `translation_source_sha`.
+  Retain the file bytes and all other entry fields; publish this metadata repair in the same
+  transaction below and report `attributes-provenance-normalized`, not `up-to-date`.
+- Stage file + full entry together. On accept-new back up the file first. Publish the file and
+  canonical ID/source SHA/full-file rendered SHA/version and neutral fields only after accepting the postimage;
+  on failure restore both preimages. An identical accepted file may be retained while atomically
+  normalizing only its entry. Matching canonical ID/source/full-file baseline, block and neutral fields is
+  `up-to-date` with zero writes. A successful legacy-ID normalization is `attributes-provenance-normalized`.
+
+After processing a tracked, non-overlay attributes entry, require exit 0 from
+`node "${CLAUDE_PLUGIN_ROOT}/commands/lib/check-gitattributes.mjs" "${CLAUDE_PROJECT_DIR}"`
+before calling this entry current. The checker is read-only; a failure/keep-local remains a
+scoped conflict, not overall success. Continue unrelated entries under normal update rules.
+Do not feed this path through the generic whole-template replacement or Markdown stripping.
+
 ## Step 2 — Per managed entry, detect local edits
+
+**Shared `rendered_sha` definition (also used by `/sop-init` and `/sop-lang`):** SHA-256 of
+LF-normalized pure rendered content, with valid consumer blocks stripped for eligible Markdown;
+LF-normalized raw content for all other files. Step 2.A defines eligibility and stripping.
+
+**Legacy raw-hash compatibility (before classifying an eligible Markdown entry):** old init
+instructions described the written-file hash, so do not assume every old entry already used the
+pure-render rule. After validating/extracting blocks, compute both the effective pure hash and
+the current raw hash, each LF-normalized. If the pure hash equals `rendered_sha`, use the normal
+path. Otherwise, only an exact current raw-hash match proves the whole old file is unchanged:
+use the pure hash as an in-memory comparison baseline for that entry. Never rewrite the manifest
+at detection time. Reconcile `rendered_sha` to the accepted pure render in the SAME successful
+file/entry transaction (including an unchanged accepted render or a branch-setting-only write).
+For a verified legacy raw baseline, stage any anchor-metadata enrichment in that transaction too;
+an earlier separate marker write would invalidate the raw-hash proof. Pure-baseline entries retain
+Step 2.A's independent anchor migration.
+Keep-local, missing/duplicate branch anchor, malformed blocks, failed render or failed write
+preserves both preimages. If neither hash matches, keep the existing conflict path; changed block
+payload alone cannot prove an unknown old raw baseline. No schema/version flag or guessed hash.
+
+| Provenance comparison | Classification | Successful-write baseline |
+|---|---|---|
+| effective SHA equals recorded rendered_sha | existing pure-render baseline | accepted pure-render SHA |
+| effective differs; current raw SHA equals recorded rendered_sha | verified unchanged legacy raw baseline | accepted pure-render SHA |
+| neither SHA equals recorded rendered_sha | local conflict; preserve until resolved | none before accepted resolution |
 
 **Effective comparison content first (shared by all branches, computed BEFORE any owner
 classification)**: for every entry, derive the content that all sha comparisons use:
@@ -178,7 +269,8 @@ classification)**: for every entry, derive the content that all sha comparisons 
 2. For every other file: the raw on-disk content.
 Then LF-normalize (CRLF → LF before hashing, matching how `rendered_sha` was computed — so an
 `autocrlf` re-checkout doesn't false-flag a file as locally-edited, F3) and `sha256`. **All sha
-comparisons below (both `owner=ccsop` and `owner=seed`) use this effective LF-normalized sha.**
+comparisons below (both `owner=ccsop` and `owner=seed`) use this effective LF-normalized sha
+and the verified in-memory baseline from the legacy compatibility rule, when applicable.**
 
 **Path-based seed override**: treat any path in the **seed set** (matched on the normalized
 target-repo path) — `docs/{methodology,design,runbooks,references}/index.md` + `.codex-review/templates/*.tpl`
@@ -205,9 +297,20 @@ For each entry with `owner == "ccsop"` (skip `owner == "overlay"` entirely):
     3. **accept-new**: take the new render (back up `<file>.ccsop-bak` first), update the manifest.
     Wait for the user's choice per file; do not auto-resolve.
 - If the plugin template `source_sha` is unchanged from the manifest AND the file is unchanged
-  locally, there is nothing to do — record `up-to-date`. **Exception — maintained-language entries
-  (translation-aware criterion)**: for an entry with `translation_source=maintained`, `up-to-date`
-  additionally requires the **maintained artifact** to be unchanged:
+  locally, first apply the maintained-language criterion below, when applicable. Once the entry
+  is confirmed current, choose exactly one path:
+  - **Verified legacy raw baseline:** validate/accept the unchanged pure render, keep the file's
+    bytes unchanged, and atomically write this entry's `rendered_sha` to its effective pure SHA.
+    Keep all other entry fields unchanged. Only after that manifest write succeeds, record
+    `up-to-date (legacy baseline reconciled)`. This path performs one baseline write; its next
+    identical invocation performs none. A later valid consumer-block-only edit remains pristine
+    because its stripped content still matches the accepted pure baseline.
+  - **Existing pure baseline:** record `up-to-date`; no baseline or content write is needed.
+  Any pending explicit branch settings or anchor-metadata enrichment instead join the accepted
+  file/entry transaction described above. A validation/write failure preserves both preimages;
+  do not report reconciled. Detecting a legacy baseline alone never authorizes an early write.
+  **Maintained-language criterion:** for an entry with `translation_source=maintained`, either
+  current-template path additionally requires the **maintained artifact** to be unchanged:
   - Resolve the maintained artifact via the language's
     `${CLAUDE_PLUGIN_ROOT}/templates/i18n/<canonical-lang>/i18n-manifest.json`: the entry whose
     `source_path` equals this entry's `template_id`; its `target_rel` is the artifact path. Missing
@@ -222,8 +325,9 @@ For each entry with `owner == "ccsop"` (skip `owner == "overlay"` entirely):
     on mismatch ⇒ update available. Write the new field at the next successful render.
   - **Baseline advancement is atomic and success-only**: `source_sha` / `translation_source_sha` /
     `rendered_sha` / `language` / `translation_source` / `version` advance together, **only after an
-    accepted successful pure render is written** — never on keep-local, preserved, a failed atomic
-    render, or an unresolved conflict (the update resurfaces on every later run until resolved).
+    accepted successful pure render is written (or its identical file bytes are retained during
+    the explicit current-template legacy reconciliation above)** — never on keep-local, preserved,
+    a failed atomic render, or an unresolved conflict (the update resurfaces on every later run until resolved).
     Switching an entry to `en` or `on-the-fly` **deletes** `translation_source_sha`.
 
 ## Step 2.A — Consumer extension blocks (Markdown managed docs only)
@@ -262,8 +366,7 @@ as a plain local edit — never stripped.
   declared `anchor` unchanged** (a later render that regains the heading re-anchors it).
 
 **Algorithm** per eligible file: parse+validate blocks (fail-closed) → extract → strip → run the
-Step 2 pristine/local-edit detection **on the stripped content** vs `rendered_sha` (semantics
-unchanged: sha of the pure render) → re-render → re-insert per anchor rule → **single atomic
+Step 2 pristine/local-edit detection **on the stripped content** vs `rendered_sha` (pure-render semantics, with the verified legacy raw-hash reconciliation from Step 2) → re-render → re-insert per anchor rule → **single atomic
 write**. Edits only *inside* blocks therefore keep a file update-eligible; edits outside blocks are
 local edits as before.
 
@@ -274,6 +377,27 @@ outside-block edit conflict, block preservation, in-block-only edits, malformed 
 (fail-closed), EOF-fallback + later re-anchor, anchor migration, ineligible files, seed with
 blocks-only delta (updatable) vs outside-block edit (preserved), language switch (field deleted),
 per-entry vs all-or-nothing resolution aborts, orphaned-root hard abort.
+
+### Step 2.A.1 — Branch declaration setting transaction
+
+Within the SOP entry's existing strip/render/reinsert transaction, apply a validated Step 0.A
+candidate only when `--branch-profile` was supplied and this SOP entry is accepted/current with
+the current rules and a unique actual §9.A anchor. Compare and replace only explicitly chosen
+fields (or fields answered in the scoped question), preserve other payload bytes and other blocks.
+Build the full postimage, validate it and stage the pure-render hash before publishing the file
+and entry; on write failure restore both preimages. A repeated identical request is a no-op.
+
+keep-local, an unresolved body conflict, malformed blocks, missing/duplicate §9.A, or failed
+candidate validation means no new declaration and no advancement of that conflicted SOP entry.
+Report `unfinished (scoped)`; do not make a new declaration look active by appending it at EOF.
+No setting flags: use the generic preservation algorithm only. Existing unconfigured projects
+may continue new and old tasks on a verified `legacy-existing-route` (SOP §9.A); missing develop
+blocks only the requested topology. Do not rewrite active task routes as part of installation.
+
+For a missing block, print an executable repair using the ACTUAL confirmed role values, e.g.
+`/sop-update --branch-profile github-flow --stable-branch main --integration-branch main --canonical-repo https://github.com/OWNER/REPO --topic-namespace none --merge-method squash`.
+Replace example repo/branches with verified facts; if unknown, explicitly list missing values.
+Never claim success from the example or write a `branching-ready` marker.
 
 ## Step 2.B — permission-baseline merge + backfill (`.claude/settings.json`)
 
@@ -449,6 +573,15 @@ consumer-owned; only a pristine seed entry may be re-rendered).
 - Include Codex host-gate/migration state and config-schema state. If the schema tool was
   unavailable, list the schema stamp under `unfinished (scoped)` with the `/mcp` remedy while
   reporting the rest of the update normally; do not claim the whole update failed.
+- Compute readiness using SOP §9.A: PR rules, declaration, refs, task/entry surfaces and consistent
+  simplify V2 must agree; Claude-only projects use generated inline V2. A modified preserved seed
+  can leave migration incomplete. Report the verified old route and remedy; driver review input
+  still carries the current SOP/task contract even if the prompt seed is old. Complete V1 non-main
+  fallback retains actual-target evidence and its fixed status; mixed/unknown contracts never pass.
+- On rollback, preserve project blocks/task routes/PR-SHAs/code-home facts. A block whose §9.A
+  anchor is absent stays at EOF with its original anchor and is explicitly inactive; future
+  versions re-anchor it. Restore a coherent SOP/skill/JSON/manifest set, never only the JSON.
+- Re-read changed instructions in a fresh/reloaded session before asserting successful activation.
 - If any methodology rule changed, remind the user the change came from the plugin (single source);
   project-specific overrides should live in runbooks / overlay, not by editing owner=ccsop files.
 

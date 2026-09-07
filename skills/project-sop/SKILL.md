@@ -72,3 +72,5 @@ This skill does **not** embed the SOP. Read the source by topic:
 **Collaboration protocol** (modes / roles / review 9.A–9.E / subagent offload §10.A):
 `claude-code-sop-collaboration.md`. **End-to-end flow + failure modes + rollback**:
 `workflow-overview.md`. **Model tiers**: `model-tier-strategy.md`.
+
+Before starting a task or review, read the resolved `project-delivery-sop.md §9.A`: verify the project declaration or existing route, task branch contract and actual PR baseline. Report readiness/missing facts; do not invent a profile. Skills carry entry pointers, not a separate rule copy.

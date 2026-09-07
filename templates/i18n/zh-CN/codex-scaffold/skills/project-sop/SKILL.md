@@ -68,3 +68,5 @@ session 的 reviewer）。桥未注册时 review 为手动传递：用户转发 
 | 模式 / 流程矩阵 / 角色 / 评审框架 9.A–9.E / 输出契约 | `<RULE_ROOT>/claude-code-sop-collaboration.md` |
 | 端到端流程 + 失败模式 + 回滚 | `<RULE_ROOT>/workflow-overview.md` |
 | 模型分级与修改 | `../sop-tier/references/contract.md` |
+
+任务启动或 review 前读取已解析规则根中的 `project-delivery-sop.md §9.A`：核验项目声明或既有路由、任务分支契约及实际 PR 基线；报告就绪状态/缺失事实，不推断 profile。技能只提供入口，不另存规则副本。

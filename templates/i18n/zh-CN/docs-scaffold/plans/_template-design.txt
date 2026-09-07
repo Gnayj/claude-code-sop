@@ -88,7 +88,7 @@ implement commit 顺序：<commit 1> → <commit 2> → ...
 - design review 通过（Go / Go-after-fixes）前不进 implement
 - implement + 自测后跑 code review；Pass / Pass-after-fixes 时报 "ready to test"
 - 用户回 "test passed" 后，driver 做 closeout（单主题 docs commit + 卡归档 + `code-home:` 行）
-- closeout 前不合 main；feature → main 走 §4.6 4 确认点的 ff-only 合并
+- 起点/目标按项目 SOP §9.A 核验，按协作 §4.6 交付 PR 并复用明确动作授权；全部回流后记录目标最终 merge SHA。
 
 ## 11. 锁定决策
 ### Q1: <question>
@@ -114,6 +114,28 @@ implement commit 顺序：<commit 1> → <commit 2> → ...
 - 关键产物: <list>
 - 已知遗留 / backlog: <list>
 
+implement/review 前按项目 SOP §9.A 填写已核验九字段契约。两个标题和字段名不翻译。history 是追加式人读证据；各回流 PR 分别记录目标和证据。
+
+## Branch contract
+
+```branch-contract
+branch-type: <feature|fix|docs|chore|release|hotfix>
+branch: <verified-topic-branch>
+start-ref: <full-start-ref>
+start-sha: <full-start-commit-id>
+target-branch: <verified-target-branch>
+backflow-targets: none
+review-base-ref: refs/remotes/<canonical-remote>/<target-branch>
+review-base-sha: <full-target-tip-id>
+pr: none
+```
+
+## Review baseline history
+
+| Round | Previous target SHA | Target SHA | HEAD SHA | Merge-base | diff_spec | Evidence |
+|---|---|---|---|---|---|---|
+
 ## 15. code-home
-（closeout 时回填；合法值见 SOP §3.4：`merged-to-main@<sha>` / `branch=<name>@<sha>(unmerged)` / `deployed@<sha>` / `doc-only` / `superseded-by@<sha>` / `reverted@<sha>`）
+（closeout 时回填；合法值见 SOP §3.4：`merged-to-main@<sha>` / `merged-to=<branch>@<sha>` / `branch=<name>@<sha>(unmerged)` / `deployed@<sha>` / `doc-only` / `superseded-by@<sha>` / `reverted@<sha>`）
+
 code-home: <value>

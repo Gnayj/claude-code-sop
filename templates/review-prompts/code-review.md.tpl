@@ -64,3 +64,5 @@ single-subject conventional-commit.
 ## Your task
 
 The code diff is delivered per your session's capability: if a `[bridge-provided] Git diff` block appears below, review it byte-for-byte; only when it is absent, read the exact diff range identified by `diff_spec` yourself. Then run §9.A → §9.B → §9.C in order, populate verdict_factors honestly, and produce the reviewer payload JSON now.
+
+For branch-related implementation/review, read project SOP §9.A and the active task branch-contract. Check canonical fetch/push identity, route/PR target, start/base/head SHAs, merge-base/diff_spec/history, required backflows and actual merge evidence. The driver supplies these even when consumer prompt seeds were preserved. Do not infer the target from main or branch naming. Missing/rewritten baseline is a precondition failure, not EXEMPT; legacy fallback retains the same evidence.

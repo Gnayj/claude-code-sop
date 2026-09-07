@@ -1,0 +1,6 @@
+# ccsop:begin — managed block; edit outside this block only. /sop-init appends it once;
+#              /sop-update refreshes ONLY this block. Pins LF on the ccsop-managed surface (F3).
+docs/** text=auto eol=lf
+.codex-review/templates/** text=auto eol=lf
+.ccsop/** text=auto eol=lf
+# ccsop:end

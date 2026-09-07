@@ -8,7 +8,7 @@ Last updated: <YYYY-MM-DD>.
 ## 1. Current state (at a glance)
 
 1. <one-line project summary>
-2. main = canonical branch; new work branches off main and ff-only merges back.
+2. Branch profile/roles: <confirmed SOP §9.A declaration or verified existing route>; use task start-ref and target PR.
 3. **Next step**: <the one concrete next action>.
 4. **Collaboration mode** = <`driver-led + reviewer gate` | `driver-led + auto review` | `reviewer-led closed loop`> (see `docs/methodology/claude-code-sop-collaboration.md §1`).
 
@@ -31,5 +31,7 @@ Last updated: <YYYY-MM-DD>.
 ## 4. Collaboration boundary / locked decisions / key files
 
 - Locked decisions Q1-QN: <one line each, or "none yet">
-- Collaboration mode: <as in §1 bullet 4>; feature → main via the §4.6 4 confirmation points.
+- Collaboration mode: <as in §1 bullet 4>; task → declared target PR per §4.6; reuse explicit per-action authorization.
 - Key files: <paths>
+
+Branch state: report the SOP §9.A declaration or verified legacy route, actual task PR target/base, pending backflows and protection verification. Do not invent a profile or claim readiness from this placeholder.

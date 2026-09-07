@@ -37,13 +37,13 @@ Die Claude-Validierungsphase ist explizit `advisory-only / export-only`.
         Rereview-after-fixes     → fix → re-review
         No-Go                    → stop, report user, redesign
         ↓
-(4) Implement   on a feature branch off main (branch = design-id or custom)
+(4) Implementierung ab geprüftem Aufgaben-start-ref (SOP §9.A); ein Aufgabenbranch
     N=1 single round: no implement card; N≥2: one card per phase
     each commit single-subject
         ↓
-(5) simplify pre-test pre-screen  (Claude /simplify | Codex $simplify; allowlisted code ≥30 add+del vs main)
+(5) simplify (Claude /simplify | Codex $simplify; erlaubter Code ≥30 gegen das Aufgaben-PR-Ziel)
     TRIGGER → run owner skill → self-fix → re-run until clean
-    EXEMPT / unavailable → skip + record reason (non-blocking)
+    EXEMPT / nicht verfügbar: gemäß SOP §5.A + §9.A; ungültige Basis oder gemischter Vertrag → Vorbedingung fehlgeschlagen
         ↓
 (6) Self-test (driver)   build / test / incremental log window / verify scripts (SOP §6.4)
         ↓
@@ -59,8 +59,8 @@ Die Claude-Validierungsphase ist explizit `advisory-only / export-only`.
     N=1: append closeout summary to design.md implementation-record section
     N≥2: archive each phase's implement card to docs/plans/completed/<module>/
         ↓
-(10) Merge to main (collaboration §4.6, 4 confirmation points)
-    push feature → ff-only merge main → push main → delete remote feature; each confirmed separately
+(10) PR-Auslieferung an das deklarierte canonical Ziel (Zusammenarbeit §4.6)
+    freigegebener Topic-Push → Ziel-PR → Pflichtchecks/Review → Plattform-Merge → geprüfte Rückführung/Bereinigung
 ```
 
 ## 3. Artefakte pro Stufe
@@ -69,7 +69,7 @@ Die Claude-Validierungsphase ist explizit `advisory-only / export-only`.
 |---|---|---|
 | (2) Design | `<design-id>-design.md` | `docs/methodology/` (Methodik) / `docs/design/<module>/` (Funktion) |
 | (3) Entwurfsprüfung | Rezensionsumschlag | Brückenzustand; design.md top zeichnet die Überprüfungskette auf (Urteil der Runde N + IDs finden) |
-| (4) Implementieren | Feature-Zweig vom Hauptzweig | `<design-id>` oder benutzerdefiniert |
+| (4) Implementieren | Aufgabenbranch ab geprüftem start-ref | branch-contract (SOP §9.A) |
 | (4) Gerätekarte | eine pro Phase in Mehrrunden | `docs/plans/active/<design-id>-<phase>-implement.txt` (Einzelrunde: keine) |
 | (5) vereinfachen | Selbsttest-Nachweis | Implementieren Sie die Festschreibung/Überprüfung von BeweisaufzeichnungenTRIGGER/EXEMPT+ Grund |
 | (6) Selbsttest | Skripte/Schnittstellenergebnisse überprüfen | `scripts/verify_*.sh` (Laufzeitfunktionen) + inkrementelle Protokolle |
@@ -77,7 +77,7 @@ Die Claude-Validierungsphase ist explizit `advisory-only / export-only`.
 | (8) Benutzerüberprüfung | „Test bestanden“ / „nicht bestanden: X“ | Benutzerantwort |
 | (9) Restposten | Abschluss-Commit + Archiv | N=1: Entwurfsimplementierungsdatensatz; N≥2: Karte + implementieren `completed/<module>/` |
 | (9) `code-home:` | einzelner Schlüssel:Wertzeile | Dokumentende entwerfen oder Kartenende implementieren |
-| (10) Zusammenführen | ff-only merge + main push | `code-home:` hinterfüllt mit Sha |
+| (10) Merge | canonical Ziel-PR + erforderliche Rückführungen | endgültige Ziel-SHA in code-home |
 
 ## 4. Einzelne design.md vs. design+implement-Karten
 
@@ -100,12 +100,13 @@ Entscheidungsmatrix (identisch mit `collaboration §4.1`):
 | Claude `/handoff` / Codex `$handoff` | vor (1) / Sitzungsstart / Wechsel der aktiven Aufgabe | Der Benutzer sagt: „Fahren Sie gemäß SOP fort / wie ist der Status / fahren Sie mit <Aufgabe> fort“ | noch einmal lesen `current.md`; strukturierte Übergabe |
 | Claude `/simplify` / Codex `$simplify` | (5) nach der Implementierung, vor dem Selbsttest | Inline generierte Kriterien unten; Codex liest auch sein kanonisches JSON | Vier-Ecken-Vorsieb; Treiber-Selbstreparaturen; ersetzt nicht den Rezensenten |
 
-Lesbare Triggerkriterien, generiert aus `SIMPLIFY_CONTRACT_V1` (reine Claude-Consumer sind damit
+Lesbare Triggerkriterien, generiert aus `SIMPLIFY_CONTRACT_V2` (reine Claude-Consumer sind damit
 nicht von einem Codex-Gerüstpfad abhängig):
 
 - Allowlist für Codepfade: `.go`, `.vue`, `.ts`, `.tsx`, `.js`, `.py`, `.sh`.
-- Auslösen, sobald die Summe aus hinzugefügten und entfernten Zeilen des erlaubten Codes im Diff aus committed + staged + unstaged + untracked gegen die Basisreferenz `main` insgesamt `30` erreicht.
-- Ausgenommen sind Nicht-Git-Repositories, eine fehlende Basisreferenz `main`, ein detached HEAD, reine Dokumentations-/SOP-/Tippfehleränderungen oder Fälle, in denen der erlaubte Code unterhalb des Schwellenwerts bleibt.
+- Auslösen, sobald die Summe aus hinzugefügten und entfernten Zeilen des erlaubten Codes im Diff aus committed + staged + unstaged + untracked gegen die merge-base des Aufgabenziels `review-base-ref` / `review-base-sha` insgesamt `30` erreicht.
+- `EXEMPT` gilt nur für Dokumentations-/SOP-/Tippfehleränderungen, fehlende erlaubte Suffixe oder Code unter dem Schwellenwert; fehlende/ungültige Basis, Nicht-Git, detached HEAD sowie unbekannte oder gemischte Verträge sind fehlgeschlagene Vorbedingungen.
+- Bestehende Nicht-main-Routen mit V1 verwenden exakt `simplify skipped: V1 does not support the existing target`; vollständige Zielnachweise gemäß SOP §9.A bleiben Pflicht, kein `EXEMPT`.
 
 ## 6. Fehlermodi
 
@@ -119,7 +120,7 @@ nicht von einem Codex-Gerüstpfad abhängig):
 | Build/Test schlägt fehl | normaler In-Implementierungs-Fix; nicht „bereit zum Testen“ melden | SOP §5 |
 | Bridge/Anbieter nicht verfügbar | auf manuelle Weiterleitung umstellen; Grund aufzeichnen; Auto-Kanal nicht automatisch neu starten | Zusammenarbeit §3 |
 | §4.5 Auslöser unklar | Standardmäßig auf Vorüberprüfung | Zusammenarbeit §4.5 |
-| ff-only-Merge schlägt fehl (diverged) | Pause; rebasieren Sie nicht auf eigene Faust; Benutzer melden | Zusammenarbeit §4.6 |
+| PR-Checks fehlgeschlagen / Zielhistorie umgeschrieben | Merge/Basisaktualisierung stoppen; Nachweise behalten, Konflikte auf Aufgabenbranch lösen, betroffene Checks wiederholen | SOP §9.A; Zusammenarbeit §4.6 |
 | Sitzung blockiert (Fix-Schleife bleibt hängen / wartet auf Benutzer) | Starten Sie einen Git-Arbeitsbaum und führen Sie eine weitere Sitzung für andere Arbeiten aus | Zusammenarbeit §4.7 |
 | Übergabe verpasster Schlüsselinformationen | Lesen Sie die vollständige Aufgabenkarte/das Designdokument erneut, nachdem Sie | aufgerufen haben Zusammenarbeit §4 |
 | vereinfachen nicht verfügbar | überspringen + Grund aufzeichnen; nicht blockierend | SOP §5.A |
@@ -133,8 +134,8 @@ nicht von einem Codex-Gerüstpfad abhängig):
 | lokaler Arbeitsbaum, nicht festgeschrieben | `git checkout -- <file>` / erneut bearbeiten | keine – reversibel |
 | verpflichtet, nicht gedrängt | `git reset --hard HEAD~N` | **destruktiv – separate Benutzerbestätigung** (SOP §4.1) |
 | Push-Feature-Zweig (nicht zusammengeführt) | `git revert <sha>` + Push oder Remote-Zweig löschen (vom Benutzer autorisiert) | Nicht-Umschreiben |
-| ff-only merged main, main nicht gepusht | `git reset --hard <pre-merge-sha>` | **destruktiv – separate Benutzerbestätigung** |
-| geschoben main | `git revert <sha>` + einen neuen Commit pushen; **kein gewaltsamer Druck** | Force-Push ist verboten |
+| PR offen, nicht gemergt | mit neuen Commits korrigieren oder freigegeben schließen | Review-Historie erhalten, kein Ziel-Reset |
+| Ziel-PR gemergt | Revert per neuem geprüftem PR mit erforderlicher Rückführung | kein Force-Push; Remote-Aktionen benötigen Freigabe |
 | für die Produktion bereitgestellt | Stellen Sie die alte Binärdatei + bereit `git revert` + neues Commit (siehe `docs/runbooks/`); **Benutzer zuerst melden** | hohes Risiko; nicht automatisch erlaubt |
 | Designfehler nach der Schließung (kein Fehler) | Setzen Sie das Abschluss-Commit zurück + ziehen Sie das Design zurück zum Entwurf + korrigieren Sie es und führen Sie die Designüberprüfung erneut durch | selten; Der Rezensent hätte es verstehen sollen |
 
@@ -147,3 +148,8 @@ nicht von einem Codex-Gerüstpfad abhängig):
 - Feature-Checkliste + Test-SOP + Bug-SOP + Spike + Closeout-Selbstprüfung + Dep-Legitimität: `project-delivery-sop.md §5/§6/§12/§13/§14/§9`
 - Modellstufen: `model-tier-strategy.md`
 - Review Bridge (Envelope Schema / verdict_factors): das ccsop review MCP (`mcp/codex-review`)
+
+Vor Beginn Projekt-SOP §9.A lesen: explizites Profil oder geprüfte bestehende Route,
+Aufgabenvertrag, Basis-/Rückführungsnachweise. Ungültige Basisdaten sind fehlgeschlagene
+Vorbedingungen; EXEMPT gilt nur bei gültigen Änderungen unter der Schwelle. Legacy-skip behält
+vollständige Zielnachweise gemäß §9.A.

@@ -25,3 +25,5 @@ PREVIOUS FINDINGS to address (if any):
 
 Byte limit per file: {{max_file_bytes}}.
 Work in the current directory. It is a git checkout; you may read anything, but write only FILES.
+
+For branch-related implementation/review, read project SOP §9.A and the active task branch-contract. Check canonical fetch/push identity, route/PR target, start/base/head SHAs, merge-base/diff_spec/history, required backflows and actual merge evidence. The driver supplies these even when consumer prompt seeds were preserved. Do not infer the target from main or branch naming. Missing/rewritten baseline is a precondition failure, not EXEMPT; legacy fallback retains the same evidence.

@@ -99,7 +99,7 @@
           "templates/codex-scaffold/skills/simplify/references/contract.json",
           "templates/docs-scaffold/methodology/project-delivery-sop.md"
         ],
-        "machine_constant": "SIMPLIFY_CONTRACT_V1"
+        "machine_constant": "SIMPLIFY_CONTRACT_V2"
       },
       "divergence_residual": "Claude /simplify is host-implemented; consumer edits to SOP §5.A can change only the Claude-side guidance, while the Codex skill always reads its machine JSON."
     },

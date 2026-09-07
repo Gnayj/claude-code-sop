@@ -25,3 +25,5 @@ VORHERIGE ERGEBNISSE, die behandelt werden müssen (falls vorhanden):
 
 Byte-Limit pro Datei: {{max_file_bytes}}.
 Arbeiten Sie im aktuellen Verzeichnis. Es ist ein Git-Checkout; Sie können alles lesen, aber nur DATEIEN schreiben.
+
+Für Branch-bezogene Implementierung/Review Projekt-SOP §9.A und aktiven branch-contract lesen. Canonical Fetch-/Push-Identität, Route/PR-Ziel, Start-/Base-/Head-SHA, merge-base/diff_spec/history, Rückführungen und tatsächlichen Merge prüfen. Der Driver liefert diese Eingaben auch bei erhaltenen Consumer-Prompts. Ziel nicht aus main/Namen erraten; fehlende/umgeschriebene Basis ist kein EXEMPT, Legacy-Fallback behält gleichwertige Nachweise.

@@ -31,6 +31,7 @@
 4. `docs/plans/active/` und `docs/plans/completed/` — aktive und abgeschlossene Aufgabenkarten.
    - Zur Archivierung fügen Sie a bei `code-home:` Zeile, die den aktuellen Sachstand aufzeichnet. Gesetzliche Werte:
      - `code-home: merged-to-main@<sha>` – mit main zusammengeführt.
+     - `code-home: merged-to=<branch>@<sha>` — Per PR in einen anderen Zielbranch (z. B. develop) übernommen.
      - `code-home: branch=<branch>@<sha>(unmerged)` – auf a feature/trunk Zweig, noch nicht im Hauptzweig.
      - `code-home: deployed@<sha>`– Wird in der Produktion bereitgestellt, nicht unbedingt im Hauptbetrieb.
      - `code-home: doc-only` – Aufgabenkarte betrifft nur Dokumente; Kein Code nach Hause.
@@ -140,13 +141,14 @@ bestätigte Befunde; den unabhängigen Reviewer ersetzt er nicht.
 
 **Trigger (Maschinenkriterium):**
 Die folgenden lesbaren Kriterien werden aus der maschinenlesbaren Wahrheit
-`SIMPLIFY_CONTRACT_V1` abgeleitet. Ein Codex-Consumer liest zusätzlich die kanonischen Bytes unter
+`SIMPLIFY_CONTRACT_V2` abgeleitet. Ein Codex-Consumer liest zusätzlich die kanonischen Bytes unter
 `.agents/skills/simplify/references/contract.json`; reine Claude-Consumer verwenden diese
 Inline-Werte und sind nicht vom Codex-Gerüstpfad abhängig.
 
 - Allowlist für Codepfade: `.go`, `.vue`, `.ts`, `.tsx`, `.js`, `.py`, `.sh`.
-- Auslösen, sobald die Summe aus hinzugefügten und entfernten Zeilen des erlaubten Codes im Diff aus committed + staged + unstaged + untracked gegen die Basisreferenz `main` insgesamt `30` erreicht.
-- Ausgenommen sind Nicht-Git-Repositories, eine fehlende Basisreferenz `main`, ein detached HEAD, reine Dokumentations-/SOP-/Tippfehleränderungen oder Fälle, in denen der erlaubte Code unterhalb des Schwellenwerts bleibt.
+- Auslösen, sobald die Summe aus hinzugefügten und entfernten Zeilen des erlaubten Codes im Diff aus committed + staged + unstaged + untracked gegen die merge-base des Aufgabenziels `review-base-ref` / `review-base-sha` insgesamt `30` erreicht.
+- `EXEMPT` gilt nur für Dokumentations-/SOP-/Tippfehleränderungen, fehlende erlaubte Suffixe oder Code unter dem Schwellenwert; fehlende/ungültige Basis, Nicht-Git, detached HEAD sowie unbekannte oder gemischte Verträge sind fehlgeschlagene Vorbedingungen.
+- Bestehende Nicht-main-Routen mit V1 verwenden exakt `simplify skipped: V1 does not support the existing target`; vollständige Zielnachweise gemäß SOP §9.A bleiben Pflicht, kein `EXEMPT`.
 
 **Ablauf bei Auslösung:** Owner-gerechten Skill aufrufen → bei „keine Befunde“ direkt zum
 Selbsttest → andernfalls Befunde im Aufgabenbereich beheben und erneut ausführen, bis keine
@@ -160,6 +162,11 @@ Blockade zum Reviewer-Gate.
 **Beziehung zum Reviewer-Gate:** Vereinfachen ersetzt nicht den Reviewer. Es fängt an
 günstig vor Ort reuse/quality/efficiency Probleme; Der Rezensent befasst sich immer noch mit Architektur-/Umfangsabweichungen
 / Querschnittskonsistenz. Orthogonal und seriell (implementieren → vereinfachen → selbst reparieren → selbst testen → überprüfen).
+
+Der Nichtverfügbarkeits-Fallback entschuldigt keine ungültige/fehlende Basis und keinen
+unbekannten/gemischten Vertrag. Bestehende V1-Nicht-main-Routen verwenden den festen
+`legacy_target_skip_status` aus den generierten Kriterien in §5.A oben; §9.A definiert die
+vollständigen Zielnachweise.
 
 ## 6. Test-SOP (einheitliche Entscheidung)
 
@@ -252,6 +259,182 @@ Immer bestätigende Aktionen erfordern weiterhin den Benutzer** (Zusammenarbeit 
    neu eingeführtes Dep eines Drittanbieters, überprüfen Sie es – offizielle Quelle / korrekte Schreibweise (anti
    typo-squat) / aktive Wartung / die Version existiert wirklich; Bestätigen Sie nicht standardmäßige Abweichungen mit dem
    Benutzer, niemals unbeaufsichtigt installieren.
+
+### 9.A Git-Branch-Regeln
+
+Der Driver liest diesen Abschnitt vor Aufgabenbeginn und Review/Integration. Er ist die einzige
+Regelquelle für beide CLIs; Skills und Review-Prompts verweisen hierher. Dies sind Workflow-Regeln,
+keine neue MCP-Konfigurationsachse und kein Nachweis aktivierter Hosting-Schutzregeln.
+
+#### 9.A.1 Projektdeklaration
+
+Für versionierte Releases eignet sich `git-flow`, für kontinuierliche Auslieferung `github-flow`.
+Der Nutzer wählt ausdrücklich; Stack, Tags oder ein vorhandener develop-Branch bestimmen das Profil
+nicht automatisch. Rollenzuordnung erhält vorhandene Branch-Namen. Eine Projektdeklaration bleibt
+über Updates hinweg erhalten:
+
+```text
+<!-- consumer:begin branching-policy anchor="9.A" -->
+branch-profile: git-flow
+canonical-repo: https://github.com/OWNER/REPO
+stable-branch: main
+integration-branch: develop
+topic-namespace: none
+merge-method: merge
+<!-- consumer:end branching-policy -->
+```
+
+Dies ist ein Beispiel, keine aktive Deklaration. `/sop-init` schreibt bestätigte Werte außerhalb
+des Codeblocks; `/sop-update --branch-profile <git-flow|github-flow>` konfiguriert bestehende Repos.
+Block und sechs Felder müssen jeweils genau einmal vorkommen; unbekannte, fehlende, doppelte oder
+leere Felder ablehnen. `merge-method` ist `merge|squash`: git-flow verlangt `merge` und getrennte
+stabile/Integrationsbranches; github-flow verwendet denselben Branch für beide Rollen.
+`topic-namespace` ist `none` oder besteht aus nichtleeren Pfadsegmenten mit Kleinbuchstaben/Ziffern/
+Bindestrichen und endet auf `/`, etwa `codex/`.
+
+Kurze Branch-Namen mit `git check-ref-format --branch` UND vollständiger `refs/heads/…`-Form prüfen.
+Führendes `-`, `@{-1}` und andere kontextabhängige Kurzformen, Leer-/Steuerzeichen, `..`, leere
+Pfadsegmente und Aufgabenbranches mit dem Namen einer langfristigen Rolle ablehnen. Remote-Refs
+der Rollen müssen im canonical Repo auf Commits zeigen. Git-Argumente getrennt übergeben, keine
+ungeprüften Werte in Shell-Code einsetzen. Standardnamen: `[namespace]<type>/<id>` mit
+`feature|fix|docs|chore|release|hotfix`. Eine ausdrücklich bestehende Namenskonvention darf bleiben;
+`branch-type` muss trotzdem angegeben werden.
+
+`canonical-repo` akzeptiert HTTPS, `ssh://user@host/path` oder `git@host:path`; Passwörter, Query,
+Fragment und Steuerzeichen ablehnen. Host/Pfad nach Entfernen abschließender `/` und `.git`
+vergleichen; HTTPS/SSH können dasselbe Repo bezeichnen. Fetch- UND Push-URL prüfen, nicht nur den
+Remote-Namen. Mehrdeutigkeit mit dem Nutzer klären, SSH-Aliase nicht erraten. Konkretes ungültiges
+Feld oder fehlende Ref melden; niemals still Branches anlegen oder das Profil wechseln.
+
+#### 9.A.2 Routen und gemeinsame Regeln
+
+Eine Aufgabe nutzt einen kurzlebigen Branch, parallele Aufgaben getrennte Worktrees. Stabile und
+Integrationsbranches erhalten Änderungen per PR/MR nach unabhängigem Review, erforderlichen Checks
+und dem geltenden Abnahme-Gate. Lokaler Merge mit anschließendem Push des Ziels ersetzt keinen PR.
+Lokale Synchronisierung nach verifiziertem Plattform-Merge ist zulässig. Aktionsfreigaben regelt
+Zusammenarbeit §4.6; kein Force-Push und kein Umgehen des Branch-Schutzes.
+
+| Profil / Typ | Ausgangspunkt | PR-Ziel und erforderliche Rückführung |
+|---|---|---|
+| git-flow / feature, fix, docs, chore | Integrationsbranch | Integrationsbranch |
+| git-flow / release | ausgewählter Integrationscommit | stabiler Branch; Release-Fixes zurück zur Integration |
+| git-flow / hotfix | tatsächlicher stabiler Produktionscommit/Tag | stabil + Integration + jeder betroffene aktive Release |
+| github-flow / feature, fix, docs, chore | stabiler Branch | derselbe stabile Branch |
+| github-flow / hotfix | tatsächlicher stabiler Produktionscommit/Tag | stabiler Branch; weitere betroffene Wartungslinien ausdrücklich dokumentieren |
+
+Release-Branches nehmen nur Release-Fixes, Metadaten und Release-Dokumentation auf; neue Features
+bleiben auf der Integrationsroute. Normale Fehler nutzen `fix`, nicht `hotfix`. Ausnahmen für
+nicht betroffene oder veraltete Releases begründen. Historische Wartungslinien benötigen ein
+explizites Ziel und eine Produktionsbasis; Reparaturen alter Versionen nicht still in die aktuelle
+stabile Linie übernehmen. github-flow erzeugt keinen develop oder dauerhaften Release-Branch;
+ein gesonderter Release-Branch erfordert eine ausdrückliche Projektregel.
+
+git-flow verwendet Merge-Commits, auch zur Rückführung; bei ausschließlich linearer Plattformhistorie
+den Konfigurationskonflikt melden. github-flow folgt dem deklarierten `merge` oder `squash`.
+Konflikte auf Aufgabenbranches lösen; neue Commits, Konfliktlösungen oder Zielwechsel erfordern einen
+aktuellen Diff und relevante Checks. Vor dem Löschen für JEDES Rückführungsziel PR/SHA festhalten.
+Löscht die Plattform die Quell-Ref automatisch, aus gespeicherter SHA/PR einen prüfbaren Branch herstellen.
+
+Die endgültige Ziel-PR-Merge-SHA festhalten: `merged-to-main@<sha>` nur für main, sonst
+`merged-to=<branch>@<sha>`. Bei squash Plattform-SHA und Ergebnisinhalt prüfen; der ursprüngliche
+Branch-Tip muss kein Vorfahr sein. Nur akzeptierte Release-Commits taggen, veröffentlichte Tags nie
+verschieben. PR-Merge, Tag, Release-Seite und Deployment sind getrennte Zustände/Aktionen. Nicht jeder
+Dokumentations-PR benötigt einen Tag.
+
+#### 9.A.3 Aufgabenvertrag
+
+Vor Implementierung/Review enthält die Karte genau eine unnummerierte, unübersetzte Überschrift
+`## Branch contract` und darunter einen `branch-contract`-Codeblock. Verifizierte Werte einsetzen:
+
+```branch-contract
+branch-type: feature
+branch: feature/<task-id>
+start-ref: refs/remotes/<canonical-remote>/<integration-branch>
+start-sha: <full-commit-id>
+target-branch: <integration-branch>
+backflow-targets: none
+review-base-ref: refs/remotes/<canonical-remote>/<target-branch>
+review-base-sha: <full-target-tip-id>
+pr: none
+```
+
+Genau diese neun `key: value`-Zeilen, jede einmal; keine unbekannten/leeren Felder, mehrfachen oder
+abgeschnittenen Blöcke und keine aus Prosa geratenen Werte. `branch-type` ist
+`feature|fix|docs|chore|release|hotfix`; Rückführung ist `none` oder eine eindeutige Liste kurzer
+Branch-Namen, getrennt durch Komma und Leerzeichen; `pr` ist `none` oder die URL dieses PRs.
+Refs sind vollständig, validiert und ohne Leerzeichen; SHAs sind vollständige Commit-IDs mit
+40/64 hexadezimalen Kleinbuchstaben/Ziffern. `branch` entspricht dem Worktree; `target-branch`
+entspricht dem tatsächlichen PR und der canonical Remote-Basis-Ref. Ausgangspunkt und Review-Ziel
+sind verschieden, besonders bei release/hotfix. Jeder Rückführungs-PR erhält eigene Zielnachweise;
+ein Diff validiert nicht sämtliche Ziele.
+
+#### 9.A.4 Review-Basis und Nachweise
+
+Vor jedem simplify/Review den tatsächlichen canonical Ziel-Tip lesen. Weicht er von der Karte ab,
+muss die alte `review-base-sha` vor Aktualisierung ein Vorfahr des neuen Tips sein. Gelöschte oder
+nicht auflösbare Refs, falsche Identität, fehlender gemeinsamer Vorfahr oder umgeschriebene
+Zielhistorie blockieren abhängige Arbeit. Auch bei gemeinsamem Vorfahren von HEAD und neuem Tip
+blockiert eine Historienumschreibung: beide SHAs melden, Ungültigkeit alter Nachweise dokumentieren
+und eine Entscheidung einholen.
+
+`git merge-base <review-base-sha> HEAD` bestimmen; committed-Diff von dort bis HEAD verwenden,
+ergänzt um staged, unstaged und untracked gemäß §5.A. Base-/Head-SHA, merge-base, diff_spec und
+Nachweise pro Segment festhalten; fremde Änderungen auf der Integration zählen nicht zur Aufgabe.
+Vor Aktualisierung der Karte Runde, alte/neue Ziel-SHA, HEAD, merge-base, diff_spec und Nachweislinks
+im separaten `## Review baseline history` anhängen. Die Überschrift ist festes ASCII; die Tabelle
+dient Menschen und wird nicht maschinell nach Spaltenpositionen geparst. Vorlagen können eine leere
+Tabelle enthalten; bei alten Karten erstellt der Driver sie beim ersten Eintrag. Vor der ersten
+Aktualisierung ist ihr Fehlen kein Neun-Felder-Fehler; jede Aktualisierung erfordert einen Eintrag.
+
+Die Karte muss in `filesInScope` des Drivers stehen. Sachliche SHA-Aktualisierung und History-Anhang
+gehören zur autorisierten Aufgabe, ändern weder Start/Ziel/Profil noch Berechtigungen und benötigen
+keine erneute Zustimmung. Der Reviewer bleibt read-only. Karten außerhalb des Scopes vor dem Schreiben melden.
+
+#### 9.A.5 Installation, Migration und Wiederherstellung
+
+`branching-ready` wird jeweils ermittelt: aktuelle §9.A/PR-Regeln, gültige Deklaration/Rollen-Refs,
+aktualisierte Aufgaben/Einstiegspunkte und konsistente simplify-V2-JSON/Skills/lesbare Kriterien
+müssen vorhanden sein. Claude-only-Projekte nutzen die eingebetteten V2-Kriterien. Eine neue oder
+neu geladene Sitzung prüft tatsächlich geladene Anweisungen; kein Erfolgsflag schreiben und keine
+alte Sitzung als Upgrade-Nachweis verwenden.
+
+| Beobachteter Zustand | Vorgehen |
+|---|---|
+| Kein Block, aber verifizierte bestehende Repo-/Start-/Zielkonvention | `legacy-existing-route`: alte UND neue Aufgaben dürfen diese Route nutzen; Namen erhalten, unvollständige Migration und `/sop-update --branch-profile …` melden; kein Profil erraten |
+| git-flow angefordert, Integrations-Ref fehlt | Alte Deklaration/Route erhalten; nur Aktivierung der neuen Topologie wartet auf autorisiertes Branch-Setup |
+| Vollständiges V1, bestehendes main-Ziel | Bestehende Aufgaben nutzen den alten Vertrag; kein `branching-ready` |
+| Vollständiges V1, verifiziertes bestehendes Nicht-main-Ziel | Exakten §5.A-Status `legacy_target_skip_status` verwenden; unpassenden V1-Vorcheck auslassen, dem Gegenreviewer vollständige tatsächliche Zielnachweise geben; niemals `EXEMPT` |
+| V1 und neu angeforderte Nicht-main/git-flow-Route | Konsistentes V2 vor Aktivierung vervollständigen; bestehende Routen bleiben nutzbar |
+| Fehlende/ungültige Ref/SHA, unbekanntes Schema, gemischtes/beschädigtes V2 | Fehlgeschlagene Vorbedingungen melden und `/sop-update` vervollständigen; kein Fallback auf main oder `EXEMPT` |
+| Nicht-Git oder detached HEAD | Branch-Bereitschaft fehlt; read-only handoff darf dies melden |
+
+Der bestehende Nicht-main-Pfad nutzt den Nichtverfügbarkeits-Fallback aus §5.A mit DENSELBEN
+Base-/Head-/merge-base-/diff_spec-Nachweisen, Vorfahrenprüfungen, History-Einträgen und Blockaden bei
+Historienumschreibung wie V2. Der feste ASCII-Status wird vom simplify-Vertrag verteilt und vor
+Übersetzung geschützt. Nur der alte Vorcheck entfällt; unabhängiges Review bleibt Pflicht.
+Bei unbekannten Routen fehlende Fakten erfragen, kein main erraten.
+
+Normales Update/Sprachwechsel erhält Consumer-Payloads bytegenau. Explizite Profil-/Rollenparameter
+ändern nur gewählte Felder; keep-local, fehlerhafte Blöcke oder fehlendes/doppeltes §9.A erhalten
+Deklaration und Manifest-Eintrag unverändert und melden `unfinished (scoped)`. Angepasste Seeds
+bleiben erhalten; der Driver liefert diesen Abschnitt und Aufgabenvertrag auch bei altem Prompt.
+Rollback stellt per PR einen zusammenpassenden Satz SOP/Skills/JSON/Manifeste wieder her und erhält
+aktive Routen, PR-/SHA-Historie und `merged-to=`-Fakten. Ohne §9.A bleibt der Block samt altem Anchor
+am EOF inaktiv erhalten; erst bei Rückkehr der Regel neu verankern. Keine Refs/Tags löschen.
+
+#### 9.A.6 Hosting-Schutz und Quellen
+
+Im canonical Repo Regeln für stabile und Integrationsbranches einrichten: PRs, projektspezifische
+unabhängige Freigaben und benannte Pflichtchecks verlangen; Force-Push und unbeabsichtigtes Löschen
+blockieren. Branch-Muster, Aktivierungs-/Durchsetzungsstatus und Bypass-Akteure prüfen, bevor
+`protected` gemeldet wird. Ungeprüft ist `unverified`, fehlend `not configured`. Änderungen an
+Hosting-Regeln benötigen Projektfreigabe; Dokumentinstallation ändert keine Plattformregeln.
+
+Grundlage: [Driessens Modell und Hinweis von 2020](https://nvie.com/posts/a-successful-git-branching-model/)
+und [GitHub flow](https://docs.github.com/en/get-started/using-github/github-flow). PR-Auslieferung,
+explizite Profile und Hotfix-Rückführung an drei Ziele sind ccsop-Erweiterungen. Hosting-Durchsetzung:
+[geschützte Branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches).
+
 
 ## 10. Breakpoint-Wiederherstellung (bei Kontextverlust)
 

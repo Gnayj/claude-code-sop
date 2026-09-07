@@ -88,7 +88,7 @@ implement commit order: <commit 1> → <commit 2> → ...
 - no implement before design review passes (Go / Go-after-fixes)
 - after implement + self-test, run code review; report "ready to test" on Pass / Pass-after-fixes
 - after the user's "test passed", the driver closes out (single-subject docs commit + card archive + `code-home:` line)
-- no merge to main before closeout; feature → main ff-only via the §4.6 4 confirmation points
+- Use the verified task start/target under project SOP §9.A and PR delivery under collaboration §4.6; reuse explicit action authorization. Record the final target merge SHA after all backflows.
 
 ## 11. Locked decisions
 ### Q1: <question>
@@ -114,6 +114,28 @@ Template:
 - key deliverables: <list>
 - known leftovers / backlog: <list>
 
+Fill the verified nine-field contract before implement/review (project SOP §9.A). Keep both headings and field names untranslated. History is append-only human evidence; backflow PRs need distinct target/evidence records.
+
+## Branch contract
+
+```branch-contract
+branch-type: <feature|fix|docs|chore|release|hotfix>
+branch: <verified-topic-branch>
+start-ref: <full-start-ref>
+start-sha: <full-start-commit-id>
+target-branch: <verified-target-branch>
+backflow-targets: none
+review-base-ref: refs/remotes/<canonical-remote>/<target-branch>
+review-base-sha: <full-target-tip-id>
+pr: none
+```
+
+## Review baseline history
+
+| Round | Previous target SHA | Target SHA | HEAD SHA | Merge-base | diff_spec | Evidence |
+|---|---|---|---|---|---|---|
+
 ## 15. code-home
-(backfill at closeout; legal values per SOP §3.4: `merged-to-main@<sha>` / `branch=<name>@<sha>(unmerged)` / `deployed@<sha>` / `doc-only` / `superseded-by@<sha>` / `reverted@<sha>`)
+(backfill at closeout; legal values per SOP §3.4: `merged-to-main@<sha>` / `merged-to=<branch>@<sha>` / `branch=<name>@<sha>(unmerged)` / `deployed@<sha>` / `doc-only` / `superseded-by@<sha>` / `reverted@<sha>`)
+
 code-home: <value>

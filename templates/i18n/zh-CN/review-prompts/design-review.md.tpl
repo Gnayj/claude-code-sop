@@ -48,3 +48,5 @@ review 桥会在本 prompt 尾部自动追加 `[bridge-authoritative] Reviewer p
 ## 你的任务
 
 读 design 文档 + 任务卡，对照 §4.5 triggers 评估，如实填充 verdict_factors，现在产出 reviewer payload JSON。
+
+分支相关实施/review 读取项目 SOP §9.A 和活动任务 branch-contract；核验 canonical fetch/push 身份、路由/PR 目标、start/base/head SHA、merge-base/diff_spec/history、必需回流及实际合并证据。即使消费 prompt seed 被保留，driver 仍须提供这些输入。不按 main 或命名猜目标；缺失/改写基线是前置条件失败，不是 EXEMPT；旧版 fallback 保持同等证据。

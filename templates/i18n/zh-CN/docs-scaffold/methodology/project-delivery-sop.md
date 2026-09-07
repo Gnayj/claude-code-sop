@@ -26,6 +26,7 @@
 4. `docs/plans/active/` 与 `docs/plans/completed/` —— 进行中与已完成任务卡。
    - 归档时追加一行 `code-home:` 记录当前事实状态。合法值：
      - `code-home: merged-to-main@<sha>` —— 已合 main。
+     - `code-home: merged-to=<branch>@<sha>` — PR 已合入其他目标分支（如 develop）。
      - `code-home: branch=<branch>@<sha>(unmerged)` —— 在 feature/主干分支，尚未合 main。
      - `code-home: deployed@<sha>` —— 已部署生产，不一定在 main。
      - `code-home: doc-only` —— 任务卡只动文档；无代码归宿。
@@ -120,13 +121,14 @@
 quality / efficiency / coverage 四角并修复确认项，但不替代独立 reviewer。
 
 **触发（机器判据）：**
-以下可读判据由与 Codex JSON 相同的 `SIMPLIFY_CONTRACT_V1` 真源生成。Codex consumer 还会读
+以下可读判据由与 Codex JSON 相同的 `SIMPLIFY_CONTRACT_V2` 真源生成。Codex consumer 还会读
 `.agents/skills/simplify/references/contract.json` 的 canonical bytes；Claude-only consumer
 直接使用以下 inline 值，不依赖该 Codex scaffold 路径。
 
 - code 路径 allowlist：`.go`, `.vue`, `.ts`, `.tsx`, `.js`, `.py`, `.sh`；
-- 相对 base ref `main` 的 committed + staged + unstaged + untracked diff 中，allowlist code 的 add+del 合计达到 `30` 行时触发；
-- 非 git 仓库、缺少 `main`、detached HEAD、纯文档/SOP/typo，或 allowlist code 未达阈值时豁免。
+- 以任务 `review-base-ref` / `review-base-sha` 对应目标的 merge-base 为基线，committed + staged + unstaged + untracked diff 中 allowlist code 的 add+del 合计达到 `30` 行时触发；
+- 仅纯文档/SOP/typo、无允许后缀或 allowlist code 未达阈值时为 `EXEMPT`；缺失/无效基线、非 git、detached HEAD、未知或混装契约须报告前置条件失败。
+- 旧 V1 的既有非 main 路由使用固定标记 `simplify skipped: V1 does not support the existing target`；按 SOP §9.A 保留完整目标证据，不标 `EXEMPT`。
 
 **流程（触发时）：** 调 owner 对应的 skill → 若"无问题"进 build → 若有问题，就地修复并重跑至无问题
 （或剩余项以 inline note 确认为非问题）→ 再自测 → reviewer 闸门。
@@ -136,6 +138,10 @@ quality / efficiency / coverage 四角并修复确认项，但不替代独立 re
 
 **与 reviewer 闸门的关系：** simplify 不替代 reviewer。它抓廉价的本地复用/质量/效率问题；reviewer
 仍覆盖 架构 / scope drift / 跨切面一致性。正交且串行（implement → simplify → 自修 → 自测 → review）。
+
+不可用 fallback 不豁免非法/缺失基线或未知/混装契约；
+旧 V1 非 main 路由使用本节 §5.A 生成判据中的固定 `legacy_target_skip_status`；
+完整目标证据按 §9.A 处理。
 
 ## 6. 测试 SOP（统一判定）
 
@@ -220,6 +226,148 @@ quality / efficiency / coverage 四角并修复确认项，但不替代独立 re
 3. 发版前再加：配置检查（环境、权限、连接信息）+ 回滚路径。
 4. 新外部依赖合法性（GSD slopcheck 思路）：安装 AI 推荐或新引入的第三方依赖前，核验它 —— 官方源 /
    拼写正确（防 typo-squat）/ 活跃维护 / 该版本确实存在；非标准依赖与用户确认，绝不静默安装。
+
+### 9.A Git 分支规则
+
+driver 在任务启动及 review/集成前读取本节。它是两种 CLI 的单一规则真源；技能和 review prompt
+只提供入口。这是工作流规则，不是新增 MCP 配置轴，也不能证明托管平台已开启分支保护。
+
+#### 9.A.1 项目声明
+
+按版本发布可选 `git-flow`，持续交付可选 `github-flow`；由用户明确选择，不按技术栈、tag 或已有
+develop 自动推断。通过角色映射保留现有分支名。项目声明复用可跨升级保留的 consumer block：
+
+```text
+<!-- consumer:begin branching-policy anchor="9.A" -->
+branch-profile: git-flow
+canonical-repo: https://github.com/OWNER/REPO
+stable-branch: main
+integration-branch: develop
+topic-namespace: none
+merge-method: merge
+<!-- consumer:end branching-policy -->
+```
+
+以上只是示例，不是生效声明。`/sop-init` 在代码围栏外写入已确认值；已有项目使用
+`/sop-update --branch-profile <git-flow|github-flow>` 配置或迁移。
+block 及六个字段必须各且仅出现一次；拒绝未知、缺失、重复或空字段。`merge-method` 为
+`merge|squash`：git-flow 要求 `merge` 且稳定线/集成线不同；github-flow 要求两角色同一分支。
+`topic-namespace` 为 `none`，或由小写字母/数字/连字符组成的非空路径段，以 `/` 结尾（如 `codex/`）。
+
+短分支名同时通过 `git check-ref-format --branch` 与完整 `refs/heads/…` 校验；拒绝首字符 `-`、
+`@{-1}` 等上下文简写、空白/控制字符、`..`、空路径段，以及与长期分支相同的任务分支。
+canonical 远端角色 ref 必须能解析为提交。Git 参数逐项传递，不能把未验证输入拼进 shell。
+默认命名为 `[namespace]<type>/<id>`，type 为 `feature|fix|docs|chore|release|hotfix`；可以保留用户
+已明确的项目命名规范，但仍须填写 `branch-type`。
+
+`canonical-repo` 接受 HTTPS、`ssh://user@host/path` 或 `git@host:path`；拒绝密码、query、fragment
+及控制字符。去掉末尾 `/` 和 `.git` 后比较 host/path 身份；HTTPS/SSH 可对应同一仓库。
+同时核验实际 fetch 与 push URL，不能只看 remote 名称。身份有歧义时由用户指明，不能猜测 SSH 别名。
+列出具体非法字段或缺失 ref；不能通过自动建分支或擅换 profile 修复。
+
+#### 9.A.2 路由与共同规则
+
+一个任务一个短期分支，并行任务使用独立 worktree。稳定线和集成线通过 PR/MR 接收已完成独立 review、
+必要检查及适用验收的改动。本地 merge 后 push 目标不能替代 PR；核验平台合并后的本地同步可以执行。
+动作授权见协作 §4.6；禁止强推或绕过分支保护。
+
+| Profile / 类型 | 起点 | PR 目标与必需回流 |
+|---|---|---|
+| git-flow / feature, fix, docs, chore | 集成线 | 集成线 |
+| git-flow / release | 选定的集成线提交 | 稳定线；发布期修复回流集成线 |
+| git-flow / hotfix | 实际生产稳定提交/tag | 稳定线 + 集成线 + 各受影响的活动 release |
+| github-flow / feature, fix, docs, chore | 稳定线 | 同一稳定线 |
+| github-flow / hotfix | 实际生产稳定提交/tag | 稳定线；明确记录受影响的其他维护线 |
+
+release 只接收发布修复、元数据和发布文档，新功能继续走集成线；日常 bug 用 `fix`，不用 `hotfix`。
+不受影响或已失效的 release 必须记录排除原因。历史维护线须先明确目标和生产基线，不能把旧版本修复
+静默合入当前稳定线。github-flow 不自动引入 develop 或常驻 release；独立 release 分支须有明确项目规则。
+
+git-flow 的 PR 及回流使用 merge commit；平台只允许线性历史时报告配置冲突。github-flow 按声明
+使用 `merge` 或 `squash`。冲突在任务分支解决；新提交、冲突修复或目标变更后刷新 diff 并重跑相关检查。
+每个回流目标都记录 PR/SHA 后才清理分支；平台自动删除来源 ref 时，从保留的 SHA/PR 恢复可审查分支。
+
+归宿记录目标 PR 最终合并 SHA：真实 main 用 `merged-to-main@<sha>`，其他目标用
+`merged-to=<branch>@<sha>`。squash 核验平台 SHA 与最终内容，不要求原任务 tip 成为祖先。
+tag 只指向已验收发布提交，公开 tag 不移动。PR 合并、tag、Release 页面和部署分别记录、分别授权；
+不要求每个文档 PR 打 tag。
+
+#### 9.A.3 任务契约
+
+进入 implement/review 前，任务卡须有唯一、不编号、不翻译的 `## Branch contract` 标题，
+其下一个 `branch-contract` fenced block，填写真实核验值：
+
+```branch-contract
+branch-type: feature
+branch: feature/<task-id>
+start-ref: refs/remotes/<canonical-remote>/<integration-branch>
+start-sha: <full-commit-id>
+target-branch: <integration-branch>
+backflow-targets: none
+review-base-ref: refs/remotes/<canonical-remote>/<target-branch>
+review-base-sha: <full-target-tip-id>
+pr: none
+```
+
+必须恰好九个 `key: value` 字段，各出现一次；拒绝未知/空字段、多 block/截断，不从叙述猜值。
+`branch-type` 为 `feature|fix|docs|chore|release|hotfix`；回流为 `none` 或逗号加空格分隔的唯一短分支名；
+`pr` 为 `none` 或本 PR URL。ref 为无空白、已校验的完整 ref；SHA 为 40/64 位小写十六进制完整提交 ID。
+`branch` 须匹配当前工作树，`target-branch` 须匹配实际 PR 和 canonical 远端基线 ref。
+起点与审查目标是不同概念，尤其是 release/hotfix；每个回流 PR 有自己的目标/证据记录，一份 diff 不代表所有目标。
+
+#### 9.A.4 Review 基线与证据
+
+每次 simplify/review 前读取真实 canonical 目标 tip；不同于卡内 SHA 时，先验证旧 `review-base-sha`
+是新 tip 的祖先再刷新。目标删除/无法解析、身份不符、无共同祖先或目标历史改写时，阻止依赖动作。
+即使 HEAD 与新 tip 仍有共同祖先，历史改写也不能自动刷新；报告两份 SHA，保留旧证据失效原因并请用户裁定。
+
+执行 `git merge-base <review-base-sha> HEAD`，committed diff 从所得提交至 HEAD，加上 §5.A 的
+staged、unstaged、untracked 三段。记录 base/head SHA、merge-base、diff_spec 与各段证据；
+集成线上已有的无关改动不计入本任务。刷新卡前，在独立 `## Review baseline history` 段追加
+轮次、旧/新目标 SHA、HEAD、merge-base、diff_spec 和证据链接。标题为固定 ASCII，表格供人阅读，
+不做机器列序解析。模板可预置空表，旧卡由 driver 在首次记录时创建；首次刷新前缺该段不算九字段错误，
+发生刷新后必须有对应追加记录。
+
+任务卡须在 driver 的 `filesInScope` 内。事实 SHA 刷新/历史追加属于当前已授权任务，不改变起点、目标、
+profile 或权限，无须重复授权；reviewer 只读。卡不在 scope 时先报告，不能直接写入。
+
+#### 9.A.5 安装、迁移与恢复
+
+`branching-ready` 每次计算：当前 §9.A/PR 规则、合法声明与角色 refs、已升级任务/入口，以及一致的
+simplify V2 JSON/技能/可读段必须同时满足。Claude-only 项目使用内联 V2 口径。
+重载或新会话核验实际指令；不能写万能成功标记，也不能用缓存中的旧会话证明升级成功。
+
+| 实际状态 | 处理 |
+|---|---|
+| 无 block，但存在已核验的旧仓库/起点/目标约定 | `legacy-existing-route`：新旧任务均可沿原路由，保留命名，报告迁移未完成及 `/sop-update --branch-profile …`；不推断 profile |
+| 申请 git-flow，但集成 ref 不存在 | 保留原声明/路由；仅新拓扑激活等待获授权的分支初始化 |
+| 完整 V1，原目标 main | 原任务按旧契约继续，不标 `branching-ready` |
+| 完整 V1，已核验的旧非 main 路由 | 使用 §5.A 固定 `legacy_target_skip_status`，跳过不适用的 V1 预筛，向 counterpart 提供真实目标完整证据；不能标 `EXEMPT` |
+| V1，本次新申请非 main/git-flow 路由 | 补齐一致 V2 后激活新路由；已有路由仍可用 |
+| ref/SHA 缺失/非法、未知 schema、混装/损坏 V2 | 报前置条件失败并完成 `/sop-update`；不回退 main，不标 `EXEMPT` |
+| 非 Git 或 detached HEAD | 分支就绪失败；只读 handoff 可报告原因 |
+
+旧非 main 路由复用 §5.A 不可用 fallback，但同样保留 base/head/merge-base、diff_spec、祖先校验、
+history 与历史改写阻塞。固定 ASCII 状态由 simplify 契约分发并受翻译保护；仅跳过旧预筛，独立 review 仍必需。
+没有可核验旧路由时补问缺失事实，不能猜一个 main。
+
+普通升级/语言切换保留 consumer payload 原字节。明确 profile/角色设置只修改已选择字段；keep-local、
+malformed block 或缺失/重复 §9.A 时，保留声明及该 manifest entry，报告 `unfinished (scoped)`。
+保留用户修改的 seed；旧 prompt 下 driver 仍须向 review 提供本节和任务契约。
+回退通过 PR 恢复匹配的一组 SOP/技能/JSON/manifests；保留活动任务路由、PR/SHA 历史及 `merged-to=` 事实。
+旧版没有 §9.A 时将 block 连同原 anchor 保留于 EOF，标未激活；恢复规则后再锚定，不删除 refs/tag。
+
+#### 9.A.6 平台保护与来源
+
+在 canonical 仓库为稳定线和集成线配置 ruleset/分支规则：要求 PR、项目规定的独立审批与具名必要检查，
+阻止强推和意外删除。核验分支匹配、启用/执行状态及 bypass actors 后才报告 `protected`；
+未核验为 `unverified`，未配置为 `not configured`。设置保护须取得该项目授权，安装文档不改变平台规则。
+
+依据 [Driessen 模型与 2020 年适用范围补充](https://nvie.com/posts/a-successful-git-branching-model/)
+及 [GitHub flow](https://docs.github.com/en/get-started/using-github/github-flow)。PR 交付、显式 profile
+与 hotfix 三目标回流是 ccsop 扩展；平台强制机制见
+[分支保护](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)。
+
 
 ## 10. 断点恢复（上下文丢失时）
 

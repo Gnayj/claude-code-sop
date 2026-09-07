@@ -37,13 +37,13 @@ Claude validation stage is explicitly `advisory-only / export-only`.
         Rereview-after-fixes     → fix → re-review
         No-Go                    → stop, report user, redesign
         ↓
-(4) Implement   on a feature branch off main (branch = design-id or custom)
+(4) Implement on the verified task start-ref (SOP §9.A); one task branch
     N=1 single round: no implement card; N≥2: one card per phase
     each commit single-subject
         ↓
-(5) simplify pre-test pre-screen  (Claude /simplify | Codex $simplify; allowlisted code ≥30 add+del vs main)
+(5) simplify (Claude /simplify | Codex $simplify; eligible code ≥30 against the task PR target)
     TRIGGER → run owner skill → self-fix → re-run until clean
-    EXEMPT / unavailable → skip + record reason (non-blocking)
+    EXEMPT / unavailable: SOP §5.A + §9.A; invalid baseline or mixed contract → failed precondition
         ↓
 (6) Self-test (driver)   build / test / incremental log window / verify scripts (SOP §6.4)
         ↓
@@ -59,8 +59,8 @@ Claude validation stage is explicitly `advisory-only / export-only`.
     N=1: append closeout summary to design.md implementation-record section
     N≥2: archive each phase's implement card to docs/plans/completed/<module>/
         ↓
-(10) Merge to main (collaboration §4.6, 4 confirmation points)
-    push feature → ff-only merge main → push main → delete remote feature; each confirmed separately
+(10) PR delivery to the declared canonical target (collaboration §4.6)
+    authorized topic push → target PR → required checks/review → platform merge → verified backflow/cleanup
 ```
 
 ## 3. Per-stage artifacts
@@ -69,7 +69,7 @@ Claude validation stage is explicitly `advisory-only / export-only`.
 |---|---|---|
 | (2) Design | `<design-id>-design.md` | `docs/methodology/` (methodology) / `docs/design/<module>/` (feature) |
 | (3) design review | review envelope | bridge state; design.md top records the review chain (Round N verdict + finding ids) |
-| (4) Implement | feature branch off main | `<design-id>` or custom |
+| (4) Implement | task branch from verified start-ref | task branch-contract (SOP §9.A) |
 | (4) Implement card | one per phase in multi-round | `docs/plans/active/<design-id>-<phase>-implement.txt` (single-round: none) |
 | (5) simplify | self-test evidence | implement commit / verify evidence records TRIGGER/EXEMPT + reason |
 | (6) Self-test | verify scripts / interface results | `scripts/verify_*.sh` (runtime features) + incremental logs |
@@ -77,7 +77,7 @@ Claude validation stage is explicitly `advisory-only / export-only`.
 | (8) User verify | "test passed" / "failed: X" | user reply |
 | (9) Closeout | closeout commit + archive | N=1: design implementation-record; N≥2: implement card + `completed/<module>/` |
 | (9) `code-home:` | single key:value line | design doc end, or implement card end |
-| (10) Merge | ff-only merge + main push | `code-home:` backfilled with sha |
+| (10) Merge | canonical target PR + required backflows | final target SHA in code-home |
 
 ## 4. Single design.md vs design+implement cards
 
@@ -100,12 +100,13 @@ Decision matrix (same as `collaboration §4.1`):
 | Claude `/handoff` / Codex `$handoff` | before (1) / session start / switching active task | user says "proceed per SOP / what's the state / continue <task>" | re-read `current.md`; structured handoff |
 | Claude `/simplify` / Codex `$simplify` | (5) after implement, before self-test | inline generated criteria below; Codex also reads its canonical JSON | four-corner pre-screen; driver self-fixes; does not replace reviewer |
 
-Readable trigger criteria, generated from `SIMPLIFY_CONTRACT_V1` (so Claude-only consumers do not
+Readable trigger criteria, generated from `SIMPLIFY_CONTRACT_V2` (so Claude-only consumers do not
 depend on a Codex scaffold path):
 
 - Code-path allowlist: `.go`, `.vue`, `.ts`, `.tsx`, `.js`, `.py`, `.sh`.
-- Trigger when allowlisted code reaches `30` total add+del lines across the committed + staged + unstaged + untracked diff against base ref `main`.
-- Exempt when this is not a git repository, `main` is absent, HEAD is detached, the change is docs/SOP/typo only, or allowlisted code stays below the threshold.
+- Trigger when allowlisted code reaches `30` total add+del lines across the committed + staged + unstaged + untracked diff against the merge-base of the task target `review-base-ref` / `review-base-sha`.
+- `EXEMPT` applies only to docs/SOP/typo changes, no eligible suffix, or code below the threshold; missing/invalid baselines, non-Git, detached HEAD, and unknown or mixed contracts are failed preconditions.
+- Existing non-main routes on V1 use exactly `simplify skipped: V1 does not support the existing target`; retain full target evidence under SOP §9.A, never report `EXEMPT`.
 
 ## 6. Failure modes
 
@@ -119,7 +120,7 @@ depend on a Codex scaffold path):
 | build / test fails | normal in-implement fix; don't report "ready to test" | SOP §5 |
 | bridge / provider unavailable | degrade to manual forwarding; record reason; don't auto-restart auto channel | collaboration §3 |
 | §4.5 trigger unclear | default to pre-review | collaboration §4.5 |
-| ff-only merge fails (diverged) | pause; don't rebase on your own; report user | collaboration §4.6 |
+| PR checks fail / target history rewritten | block merge or baseline refresh; preserve evidence, resolve task-branch conflicts and rerun affected checks | SOP §9.A; collaboration §4.6 |
 | session blocked (fix loop stuck / awaiting user) | start a git worktree, run another session for other work | collaboration §4.7 |
 | handoff missed key info | re-read the full task card / design doc after invoking | collaboration §4 |
 | simplify unavailable | skip + record reason; non-blocking | SOP §5.A |
@@ -133,8 +134,8 @@ depend on a Codex scaffold path):
 | local working tree, uncommitted | `git checkout -- <file>` / re-edit | none — reversible |
 | committed, not pushed | `git reset --hard HEAD~N` | **destructive — separate user confirmation** (SOP §4.1) |
 | pushed feature branch (unmerged) | `git revert <sha>` + push, or delete remote branch (user-authorized) | non-rewriting |
-| ff-only merged main, main not pushed | `git reset --hard <pre-merge-sha>` | **destructive — separate user confirmation** |
-| pushed main | `git revert <sha>` + push a new commit; **no force-push** | force-push is forbidden |
+| PR open, not merged | amend with new commits or close the PR within authorization | preserve review history; no target reset |
+| merged target PR | revert through a new reviewed PR; include required backflow | no force-push; remote actions need authorization |
 | deployed to production | deploy the old binary + `git revert` + new commit (see `docs/runbooks/`); **report user first** | high-risk; not auto-allowed |
 | post-closeout design error (not a bug) | revert the closeout commit + pull design back to draft + fix + re-run design review | rare; the reviewer should have caught it |
 
@@ -147,3 +148,8 @@ depend on a Codex scaffold path):
 - Feature checklist + test SOP + Bug SOP + Spike + closeout self-audit + dep legitimacy: `project-delivery-sop.md §5/§6/§12/§13/§14/§9`
 - Model tiers: `model-tier-strategy.md`
 - Review bridge (envelope schema / verdict_factors): the ccsop review MCP (`mcp/codex-review`)
+
+Read project SOP §9.A before starting: select an explicit profile or verify the existing route, fill
+the branch contract, and retain baseline/backflow evidence. Invalid baseline inputs fail
+preconditions; only eligible below-threshold changes are EXEMPT. Legacy skip follows §9.A with full
+target evidence.

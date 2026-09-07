@@ -88,7 +88,7 @@ Commit-Reihenfolge implementieren: <commit 1> → <commit 2> → ...
 - Keine Implementierung vor bestandener Designprüfung (Go / Go-after-fixes)
 - Führen Sie nach der Implementierung und dem Selbsttest eine Codeüberprüfung durch. Melden Sie „Bereit zum Testen“ bei Pass / Pass-after-fixes
 - Nachdem der „Test bestanden“ des Benutzers abgeschlossen wurde, wird der Treiber geschlossen (Einzelsubjekt-Dokumenten-Commit + Kartenarchiv + `code-home:` Linie)
-- keine Zusammenführung mit der Hauptseite vor der Schließung; Feature → Haupt-FF-nur über die §4.6 4 Bestätigungspunkte
+- Geprüften Aufgabenstart/-ziel gemäß Projekt-SOP §9.A und PR-Auslieferung gemäß Zusammenarbeit §4.6 verwenden; ausdrückliche Aktionsfreigaben wiederverwenden. Endgültige Ziel-Merge-SHA nach allen Rückführungen festhalten.
 
 ## 11. Gesperrte Entscheidungen
 ### F1: <Frage>
@@ -114,6 +114,28 @@ Vorlage:
 - Wichtigste Ergebnisse: <list>
 - bekannte Reste / Rückstand: <list>
 
+Vor Implementierung/Review den geprüften Neun-Felder-Vertrag gemäß Projekt-SOP §9.A ausfüllen. Beide Überschriften/Feldnamen unübersetzt lassen. History ist angehängter menschlicher Nachweis; Rückführungs-PRs benötigen eigene Zielnachweise.
+
+## Branch contract
+
+```branch-contract
+branch-type: <feature|fix|docs|chore|release|hotfix>
+branch: <verified-topic-branch>
+start-ref: <full-start-ref>
+start-sha: <full-start-commit-id>
+target-branch: <verified-target-branch>
+backflow-targets: none
+review-base-ref: refs/remotes/<canonical-remote>/<target-branch>
+review-base-sha: <full-target-tip-id>
+pr: none
+```
+
+## Review baseline history
+
+| Round | Previous target SHA | Target SHA | HEAD SHA | Merge-base | diff_spec | Evidence |
+|---|---|---|---|---|---|---|
+
 ## 15. Code-Home
-(Nachfüllung bei Abschluss; gesetzliche Werte gemäß SOP §3.4: `merged-to-main@<sha>` / `branch=<name>@<sha>(unmerged)` / `deployed@<sha>` / `doc-only` / `superseded-by@<sha>` / `reverted@<sha>`)
+(Nachfüllung bei Abschluss; gesetzliche Werte gemäß SOP §3.4: `merged-to-main@<sha>` / `merged-to=<branch>@<sha>` / `branch=<name>@<sha>(unmerged)` / `deployed@<sha>` / `doc-only` / `superseded-by@<sha>` / `reverted@<sha>`)
+
 code-home: <Wert>
