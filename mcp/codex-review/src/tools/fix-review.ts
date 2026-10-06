@@ -11,7 +11,7 @@ export const fixReviewToolName = "codex_fix_review";
 export const fixReviewToolSchema = {
   name: fixReviewToolName,
   description:
-    "Run a Codex fix-review against previous-round Critical/Important conclusions. " +
+    "Run a fix-review using the configured reviewer against previous-round Critical/Important conclusions. " +
     "Verdict ∈ {All-fixed, Partial, New-issues, Rereview-after-fixes, No-Go}.",
   inputSchema: {
     type: "object" as const,

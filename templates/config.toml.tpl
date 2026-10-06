@@ -27,6 +27,8 @@ allowed_doc_roots = [
 #     [review].provider = codex|claude is then ignored for stage selection.
 #   - [review].provider = manual always forces manual delivery for every stage (flows stay valid;
 #     the user forwards prompts/verdicts by hand).
+#   - [review].provider = deepseek overrides design/code/fix to the official DeepSeek API,
+#     including existing fix sessions. Removing it re-derives the fix reviewer from current code-stage owner/legacy rules.
 #   - Invalid values fail LOUD (bridge starts degraded) — never a silent fallback.
 [collaboration]
 autonomy = "gated"               # gated (default) | full-auto
@@ -47,7 +49,7 @@ archive_dir = ".codex-review/archive"
 
 # Which review backend to use (design §4.7). Default codex (cross-model heterogeneity).
 [review]
-provider = "<REVIEW_PROVIDER>"   # codex | claude | manual
+provider = "<REVIEW_PROVIDER>"   # codex | claude | manual | deepseek
 # Tool-less reviewer diff injection byte limit; exceeding it fails closed and requires a split review.
 max_injected_diff_bytes = 262144
 
@@ -101,6 +103,16 @@ cli_path = ""                    # CLI binary override; "" = find claude on PATH
 max_tokens = 16000               # API-only; CLI has no per-turn output-limit argument
 key_env = "ANTHROPIC_API_KEY"    # API-only; CLI subscription does not need an API key
 context_window = 200000          # API-only; CLI uses its reported context window
+
+# Operator configuration; sop-flow/tier preserve these fields and display them read-only.
+# The key must be in the MCP process environment, never in this TOML or a tracked file.
+[review.deepseek]
+model = "deepseek-flash"
+effort = "high"                  # low | high | max; independent of Codex/Claude tiers
+key_env = "DEEPSEEK_API_KEY"
+max_tokens = 32768               # includes reasoning; truncated responses fail explicitly
+timeout_seconds = 600            # local HTTP deadline; no automatic retry/fallback
+context_window = 828000          # 828K estimation denominator, not an API capacity parameter
 
 [review.manual]
 sessions_dir = ""                # "" = reuse paths.sessions_dir

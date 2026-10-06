@@ -21,6 +21,8 @@ Design principles:
 2. `docs/records/current.md` is the live state breakpoint — read it first, update it at handoffs.
 3. Prioritize not regressing execution.
 
+Reviewer precedence: read the Flow matrix before using any counterpart/default reviewer below. An explicit DeepSeek override selects the reviewer independently of the Codex owners; follow that rule for design/code/fix.
+
 ## Which role is this session? (flow matrix)
 
 Read `.codex-review/config.toml` `[collaboration]` when the file exists; if it is absent, treat both

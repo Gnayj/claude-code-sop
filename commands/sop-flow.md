@@ -72,6 +72,9 @@ Set standing default: /sop-flow claude+claude | /sop-flow claude+codex
 
 If `review.provider=manual` is reported by the bridge, describe delivery as manual without
 pretending an automatic reviewer will run.
+If `review_provider=deepseek`, show DeepSeek for design/code/fix and display `review_deepseek`.
+It overrides counterpart derivation and old fix sessions; removing that override re-derives the
+code reviewer. This command preserves the separate operator reviewer settings.
 
 ## Step 3 — one CAS mutation
 

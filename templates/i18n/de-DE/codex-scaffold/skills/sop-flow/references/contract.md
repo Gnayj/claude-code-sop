@@ -8,4 +8,6 @@
 - Schema 1 erhält Phase 1: `codex+claude` verwendet `manual relay`; Flow- und Codex-Tiers bleiben nutzbar.
 - Mit Schema 2 und `claude_implement` im Bridge-Katalog kann `codex+claude` den Proposal-Adapter verwenden; der Flow aktiviert ihn nie automatisch.
 - Ein Wechsel des Implementierungs-Owners erzwingt atomar `[implement.claude].enabled=false`; nur ein Operator außerhalb der Agent-Session darf ihn wieder aktivieren.
-- Shell-/manuelle-TOML-Fallbacks sind verboten; Schema-Migration und Rollback verwenden ausschließlich serverseitig festgelegte Aktionen.
+- Shell-/manuelle-TOML-Fallbacks für Flow-/Tier-Aktionen sind verboten; Schema-Migration und Rollback verwenden ausschließlich serverseitig festgelegte Aktionen.
+- Reviewer: codex|claude|manual|deepseek. manual/deepseek überschreiben alle Phasen. DeepSeek ersetzt auch bestehende Fix-Reviewer; beim Entfernen wird der Code-Reviewer neu abgeleitet. Das Audit bleibt erhalten.
+- Der separate Operator-TOML-Zugang unterstützt [review].provider und [review.deepseek], nicht als Fallback für Flow-/Tier-/Schema-Aktionen. Status zeigt review_deepseek; Flow-/Tier-Änderungen erhalten diese Werte.

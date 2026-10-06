@@ -11,7 +11,7 @@ export const codeReviewToolName = "codex_code_review";
 export const codeReviewToolSchema = {
   name: codeReviewToolName,
   description:
-    "Run a Codex code review on the implement diff. Verdict ∈ {Pass, Pass-after-fixes, Rereview-after-fixes, No-Go}.",
+    "Run a code review using the configured reviewer on the implement diff. Verdict ∈ {Pass, Pass-after-fixes, Rereview-after-fixes, No-Go}.",
   inputSchema: {
     type: "object" as const,
     properties: {

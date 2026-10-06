@@ -51,3 +51,5 @@ This document and each agent's `model:` (and `effort:`) frontmatter are mutually
 table here states the policy; the agent frontmatter (`agents/*.md`) is where it lands per agent.
 When the policy changes, update both — or, better, keep the per-agent `model:` consistent with the
 tier this document assigns to that agent's role.
+
+DeepSeek review: the Flow matrix in `claude-code-sop-collaboration.md §1.D` defines the explicit all-stage override and fix-session migration. `[review.deepseek]` independently sets model/effort and the `828000` default context estimate; status shows `review_deepseek`. Existing Codex/Claude tiers do not tune it. Provider failure requires explicit recovery, never silent Claude fallback.

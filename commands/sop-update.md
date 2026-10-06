@@ -401,6 +401,13 @@ Never claim success from the example or write a `branching-ready` marker.
 
 ## Step 2.B — permission-baseline merge + backfill (`.claude/settings.json`)
 
+DeepSeek upgrade preservation: retain operator `[review].provider="deepseek"` and every
+`[review.deepseek]` setting, including `context_window`. Never replace them from the seed or
+derive a Claude reviewer while refreshing owner flows, skills or language. `ccsop_configure`
+status must show `review_provider=deepseek` and `review_deepseek` after the compatible bridge
+is restarted. An old bridge rejecting the enum requires a bundle update, not an automatic
+provider fallback. Credentials remain in the launch environment, outside the manifest.
+
 `.claude/settings.json` is `owner=ccsop` but consumers legitimately EXTEND it (project Bash allows,
 etc.), so it must **never** go through the generic whole-file re-render (that would destroy consumer
 rules). It gets a dedicated **merge** path, and — because the census found most adopted repos have a

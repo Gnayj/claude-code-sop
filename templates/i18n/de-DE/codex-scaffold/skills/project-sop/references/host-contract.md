@@ -10,6 +10,8 @@
 
 Bei expliziten ccsop-eigenen Claude-Einstiegen kann der Host die Plugin-Namespace-Form `/ccsop:<name>` anzeigen; sie entspricht der logischen Form `/...` in der Tabelle (einschließlich `/handoff` und `/sop-*`). Das hosteigene Built-in `/simplify` erhält niemals einen Plugin-Namespace.
 
+Codex-Lifecycle-Skills benötigen das installierte native Plugin und Codex CLI >= 0.157.1; sie sind von den fünf Repository-Skills getrennt. Der Host kann $ccsop:sop-init, $ccsop:sop-update und $ccsop:sop-lang anzeigen.
+
 | Funktion | Claude | Codex | Richtlinie |
 |---|---|---|---|
 | `project-sop` | automatisch (`project-sop`) | `$project-sop` | `managed-dual` |
@@ -17,13 +19,10 @@ Bei expliziten ccsop-eigenen Claude-Einstiegen kann der Host die Plugin-Namespac
 | `simplify` | `/simplify` | `$simplify` | `host-native-equivalent` |
 | `sop-flow` | `/sop-flow` | `$sop-flow` | `managed-dual` |
 | `sop-tier` | `/sop-tier` | `$sop-tier` | `managed-dual` |
-| `sop-init` | `/sop-init` | nicht verfügbar | `host-only` |
-| `sop-update` | `/sop-update` | nicht verfügbar | `host-only` |
-| `sop-lang` | `/sop-lang` | nicht verfügbar | `host-only` |
+| `sop-init` | `/sop-init` | `$sop-init` | `managed-dual` |
+| `sop-update` | `/sop-update` | `$sop-update` | `managed-dual` |
+| `sop-lang` | `/sop-lang` | `$sop-lang` | `managed-dual` |
 
 - Verbleibende simplify-Abweichung: Claude `/simplify` wird vom Host implementiert; Consumer-Änderungen an SOP §5.A können nur die Claude-Anleitung ändern, während der Codex-Skill stets das Maschinen-JSON liest.
-- Begründung für host-only `sop-init`: Vor dem Bootstrap existieren keine Repository-lokalen Codex-Skills; die kanonische Quelle liegt im Claude-Plugin-Root. (follow-up: `universal-codex-plugin-design`)
-- Begründung für host-only `sop-update`: Updates benötigen Plugin-Provenance, Manifest-Eigentum und interaktive Konfliktentscheidung. (follow-up: `universal-codex-plugin-design`)
-- Begründung für host-only `sop-lang`: Sprachwechsel benötigen die kanonische englische Plugin-Quelle und die gepflegte Übersetzungspipeline. (follow-up: `universal-codex-plugin-design`)
 
 - Dateisystem-Bereitschaft beweist nicht, dass die aktuelle Codex-Sitzung einen Skill erkannt hat; prüfen Sie dies in einer neuen oder neu geladenen Sitzung.

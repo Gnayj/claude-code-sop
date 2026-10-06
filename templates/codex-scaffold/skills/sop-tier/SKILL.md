@@ -30,3 +30,4 @@ Read `references/contract.md`.
 - Reject every other scope. On schema 1, fail `claude-implement` with `/sop-update` remediation
   while preserving the Phase 1 scopes. On a missing/old/unrestarted tool, make zero writes, give `/mcp`
   reconnect guidance, and never fall back to manual TOML/shell editing.
+- Display `review_deepseek` read-only when selected. DeepSeek operator settings are separate; the existing review scope still controls Codex. See the reference contract.

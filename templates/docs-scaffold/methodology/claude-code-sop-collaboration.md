@@ -2,7 +2,7 @@
 
 > ccsop canonical (English). Pairs with `project-delivery-sop.md` and `workflow-overview.md`.
 > The "driver" is the agent that owns the driving session (see §1.D — its CLI is the designer's
-> CLI); the "reviewer" of each stage is the **counterpart model of that stage's owner** (derived —
+> CLI); the default "reviewer" of each stage is the **counterpart model of that stage's owner** (derived —
 > see §1.D), delivered via the review bridge or manually per §1. This protocol genericizes a
 > battle-tested workflow; it keeps the rules and only swaps project anchors for `${...}`.
 
@@ -15,7 +15,7 @@ how review is delivered, the third is a **reviewer-led** fallback:
    cards, implement, fix, closeout. The reviewer does **code review** (and design pre-review
    when §4.5 triggers). When `review.provider = manual`, review communication is forwarded by
    the user (the driver writes a prompt, a human/external reviewer returns a verdict).
-2. **`driver-led + auto review`.** When `review.provider ∈ {codex, claude}` and the review MCP
+2. **`driver-led + auto review`.** When `review.provider ∈ {codex, claude, deepseek}` and the review MCP
    bridge is wired, the driver invokes `codex_design_review` / `codex_code_review` /
    `codex_fix_review` automatically at the §4.5 / implement / fix nodes — no manual forwarding.
    The driver then executes the verdict mechanically (see §3 verdict matrix). The user is only
@@ -92,10 +92,14 @@ A fourth axis. The "driver" decomposes into two **stage owners** — `design_own
 | `codex+claude` | codex | claude | claude | codex | Codex |
 
 Rules:
-1. **Reviewers are derived, never configured**: the reviewer of a stage is always the **counterpart
-   model of that stage's owner** (design review ← counterpart(design_owner); code review ←
-   counterpart(implement_owner); fix review is re-judged by the reviewer who raised the findings).
-   Self-review is therefore *unrepresentable*, not merely forbidden.
+1. **Default reviewer derivation**: without an explicit manual/DeepSeek override, the table uses
+   counterpart(design_owner) for design and counterpart(implement_owner) for code; fix inherits
+   the existing reviewer. `review.provider=deepseek` overrides every review stage, including old
+   fix sessions, without changing owners. Removing it re-derives a DeepSeek fix reviewer from the
+   current code-stage rule. Switches keep counters, conclusions and `provider_switch` history.
+   DeepSeek gets injected documents/diffs and has no repository tools; missing credentials or API
+   failure never silently falls back to Claude. The preside rule 3.A below describes the default
+   counterpart route; with this override, the independent gate is a separate DeepSeek review.
 2. **The driving session lives in the design_owner's CLI** ("whichever model designs, you drive from
    its CLI"). The designer(-driver) owns clarification, design, task cards, acceptance orchestration,
    and closeout; the implementer owns implement + self-test + fix and returns §6 structured results.

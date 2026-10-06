@@ -117,6 +117,10 @@ export function defaultConfig(overrides: Partial<ResolvedConfig> = {}): Resolved
         context_window: 200000,
       },
       manual: { sessions_dir: "" },
+      deepseek: {
+        model: "deepseek-flash", effort: "high", key_env: "DEEPSEEK_API_KEY",
+        max_tokens: 32768, timeout_seconds: 600, context_window: 828000,
+      },
     },
     codex: { default_model: "", default_effort: "" },
     ...overrides,

@@ -16,6 +16,8 @@ import type { ReviewProvider } from "../review-provider.js";
 import { CodexProvider } from "./codex.js";
 import { ClaudeProvider, type ClaudeCliRunner } from "./claude.js";
 import { ManualProvider } from "./manual.js";
+import { DeepSeekProvider } from "./deepseek.js";
+import { OfficialDeepSeekClient, type DeepSeekClient } from "../deepseek-client.js";
 
 // Strong default claude model when review.claude.model is unset (Q5 "fresh high-effort
 // instance"). Overridable via [review.claude].model.
@@ -31,6 +33,7 @@ export interface ProviderFactoryDeps {
   codexClient?: CodexClient;
   claudeClient?: ClaudeClient;
   claudeCliClient?: ClaudeCliRunner;
+  deepseekClient?: DeepSeekClient;
   /** Construct a specific backend instead of config.review.provider — used by the per-stage
    * flow-matrix derivation (collaboration.md §1.D); the config's provider tuning subtables
    * ([review.codex] / [review.claude] / [review.manual]) still apply. */
@@ -45,7 +48,7 @@ export function counterpartOf(owner: "claude" | "codex"): ProviderKind {
 /**
  * Per-stage reviewer derivation (collaboration.md §1.D, design ccsop-flow-matrix).
  *
- * - `review.provider = manual` short-circuits EVERY stage to manual delivery.
+ * - `review.provider = manual|deepseek` overrides EVERY stage, including existing fix sessions.
  * - Both `[collaboration]` owner keys absent → legacy mode: `review.provider` governs all
  *   stages exactly as before the flow axis existed (c_legacy_owner_presence — presence is
  *   observable because the schema gives the keys no default).
@@ -59,7 +62,9 @@ export function providerKindForStage(
   stage: ReviewStage,
   config: ResolvedConfig,
 ): ProviderKind {
-  if (config.review.provider === "manual") return "manual";
+  if (config.review.provider === "manual" || config.review.provider === "deepseek") {
+    return config.review.provider;
+  }
   const { design_owner, implement_owner } = config.collaboration;
   if (design_owner === undefined && implement_owner === undefined) {
     return config.review.provider; // legacy mode: global reviewer, pre-flow-matrix behavior
@@ -101,6 +106,12 @@ export function createReviewProvider(deps: ProviderFactoryDeps): ReviewProvider 
         keyEnv: c.key_env,
         ...(cliClient ? { cliClient } : {}),
       });
+    }
+    case "deepseek": {
+      const c = deps.config.review.deepseek;
+      return new DeepSeekProvider(
+        deps.deepseekClient ?? new OfficialDeepSeekClient({ keyEnv: c.key_env }), c,
+      );
     }
     case "manual": {
       const override = deps.config.review.manual.sessions_dir;

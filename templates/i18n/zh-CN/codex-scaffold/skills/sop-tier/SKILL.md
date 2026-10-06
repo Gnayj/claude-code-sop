@@ -25,3 +25,4 @@ description: 从 Codex session 查看或显式设置已被消费的 review、Cod
 - `codex-dispatch` 控制 `codex_implement`，不是当前 host session；当前 Codex 用内置 `/model`。
 - 拒绝其他 scope；schema=1 请求 `claude-implement` 时零写并提示 `/sop-update`，其余 Phase 1
   scope 仍可用。tool 缺失/过旧/未重启时零写并提示 `/mcp`，禁止手改 TOML/shell fallback。
+- 选中 DeepSeek 时只读展示 `review_deepseek`。DeepSeek 使用独立 operator 设置；既有 review scope 仍控制 Codex，详见引用契约。

@@ -43,3 +43,5 @@ implement / 深度工作默认用**最强模型 + max effort**。**仅**在成�
 本文档与各 agent 的 `model:`（及 `effort:`）frontmatter 互为印证：这里的表格陈述策略；agent
 frontmatter（`agents/*.md`）是它按 agent 落地之处。策略变化时两边都要更新 —— 更好的是，让每个
 agent 的 `model:` 与本文档赋予该 agent 角色的档位保持一致。
+
+DeepSeek 评审：`claude-code-sop-collaboration.md §1.D` 定义全部阶段覆盖及 fix 会话迁移。`[review.deepseek]` 独立配置 model/effort，默认 context 估算分母为 `828000`；status 展示 `review_deepseek`。既有 Codex/Claude tier 不控制它。Provider 失败需显式恢复，不静默回退 Claude。

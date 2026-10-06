@@ -163,17 +163,13 @@ export async function runReviewFlow(
     const existingState = persistedState?.archived ? null : persistedState;
 
     // ---------- 1.A) Resolve this call's review backend (flow matrix §1.D) ----------
-    // `review.provider = manual` short-circuits EVERY stage — including a fix whose session
-    // was opened under codex/claude (code r1 i_fix_manual_short_circuit): switching the repo
-    // to manual mid-thread goes manual via the provider_switch rebuild, exactly like the
-    // pre-flow-matrix behavior. Otherwise design / code derive from the [collaboration]
-    // owner keys (legacy: review.provider), and fix INHERITS the live session's
-    // provider_kind — the reviewer who raised the findings re-judges the fix — falling back
-    // to the code-stage derivation when no live session.
+    // manual/deepseek override every stage. Otherwise derive design/code from owners
+    // (legacy: review.provider), and inherit existing fix reviewers. Removing DeepSeek
+    // fix session via the normal provider_switch path; older provider inheritance is intact.
     const stageKind: ProviderKind =
-      config.review.provider === "manual"
-        ? "manual"
-        : input.stage === "fix" && existingState && !existingState.archived
+      config.review.provider === "manual" || config.review.provider === "deepseek"
+        ? config.review.provider
+        : input.stage === "fix" && existingState && existingState.provider_kind !== "deepseek"
           ? existingState.provider_kind
           : providerKindForStage(input.stage, config);
     const provider = providerFor(stageKind);
@@ -267,9 +263,8 @@ export async function runReviewFlow(
       // Under the flow matrix (§1.D) this also covers the intended per-stage reviewer change
       // within one design_id (e.g. design reviewed by codex, code reviewed by claude): the
       // stage's derived kind differs from the session's → fresh session + cold-start preface,
-      // with rounds/drift/token counters preserved. Fix inherits the session's kind (stageKind
-      // above) and therefore only rebuilds here on a switch to review.provider=manual (the
-      // manual short-circuit outranks inheritance — i_fix_manual_short_circuit).
+      // with rounds/drift/token counters preserved. Explicit manual/DeepSeek overrides and
+      // removal of a DeepSeek override also rotate existing fix sessions here.
       if (existingState.provider_kind !== stageKind) {
         didRebuildThisCall = true;
         rebuildReason = "provider_switch";

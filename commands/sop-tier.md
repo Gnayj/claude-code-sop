@@ -26,6 +26,10 @@ of this command.
 
 ## Step 1 — scopes and status
 
+Also display status `review_provider` and `review_deepseek` when selected. DeepSeek model,
+effort and context are separate operator `[review.deepseek]` settings; this command has no
+DeepSeek mutation scope. `review` below still means Codex, even when DeepSeek is active.
+
 Expose only scopes with a real runtime consumer:
 
 | Public command scope | Machine scope | Consumer |

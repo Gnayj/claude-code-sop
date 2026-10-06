@@ -250,6 +250,7 @@ export const CONTROL_SURFACE_CONTRACT_V2 = {
 
 export const HOST_SURFACE_SCHEMA_V1 = 1 as const;
 export const HOST_SURFACE_CONTRACT_VERSION_V1 = 1 as const;
+export const MIN_CODEX_PLUGIN_HOST_VERSION = "0.157.1" as const;
 const HOST_SURFACE_SIMPLIFY_DIVERGENCE =
   "Claude /simplify is host-implemented; consumer edits to SOP §5.A can change only the Claude-side guidance, while the Codex skill always reads its machine JSON." as const;
 
@@ -303,6 +304,13 @@ export const HOST_SURFACE_CONTRACT_V1 = {
     legacy_root: LEGACY_CODEX_SKILL_ROOT,
     minimum_codex_cli: MIN_CODEX_SKILL_HOST_VERSION,
     required_entries: [...CONTROL_SURFACE_CONTRACT_V1.skills.names],
+  },
+  codex_plugin: {
+    minimum_codex_cli: MIN_CODEX_PLUGIN_HOST_VERSION,
+    manifest: ".codex-plugin/plugin.json",
+    skills_root: "codex-skills",
+    required_entries: ["sop-init", "sop-update", "sop-lang"],
+    unsupported_status: "native-plugin-host-unsupported",
   },
   claude_plugin_namespace: {
     logical_prefix: "/",
@@ -447,7 +455,7 @@ export const HOST_SURFACE_CONTRACT_V1 = {
     },
     {
       id: "sop-init",
-      policy: "host-only",
+      policy: "managed-dual",
       surfaces: {
         claude: {
           host: "claude",
@@ -456,15 +464,22 @@ export const HOST_SURFACE_CONTRACT_V1 = {
           activation: "explicit",
           artifact: "commands/sop-init.md",
         },
+        codex: {
+          host: "codex",
+          entry_kind: "skill",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "codex-skills/sop-init/SKILL.md",
+        },
       },
-      shared_contract: null,
-      rationale:
-        "Repo-local Codex skills do not exist before bootstrap; the canonical source is the Claude plugin root.",
-      follow_up: "universal-codex-plugin-design",
+      shared_contract: {
+        kind: "artifacts",
+        artifacts: ["commands/sop-init.md", "codex-skills/references/lifecycle.md"],
+      },
     },
     {
       id: "sop-update",
-      policy: "host-only",
+      policy: "managed-dual",
       surfaces: {
         claude: {
           host: "claude",
@@ -473,15 +488,22 @@ export const HOST_SURFACE_CONTRACT_V1 = {
           activation: "explicit",
           artifact: "commands/sop-update.md",
         },
+        codex: {
+          host: "codex",
+          entry_kind: "skill",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "codex-skills/sop-update/SKILL.md",
+        },
       },
-      shared_contract: null,
-      rationale:
-        "Update requires plugin provenance, manifest ownership, and interactive conflict adjudication.",
-      follow_up: "universal-codex-plugin-design",
+      shared_contract: {
+        kind: "artifacts",
+        artifacts: ["commands/sop-update.md", "codex-skills/references/lifecycle.md"],
+      },
     },
     {
       id: "sop-lang",
-      policy: "host-only",
+      policy: "managed-dual",
       surfaces: {
         claude: {
           host: "claude",
@@ -490,11 +512,18 @@ export const HOST_SURFACE_CONTRACT_V1 = {
           activation: "explicit",
           artifact: "commands/sop-lang.md",
         },
+        codex: {
+          host: "codex",
+          entry_kind: "skill",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "codex-skills/sop-lang/SKILL.md",
+        },
       },
-      shared_contract: null,
-      rationale:
-        "Language changes require the plugin's canonical English source and maintained translation pipeline.",
-      follow_up: "universal-codex-plugin-design",
+      shared_contract: {
+        kind: "artifacts",
+        artifacts: ["commands/sop-lang.md", "codex-skills/references/lifecycle.md"],
+      },
     },
   ] satisfies readonly HostSurfaceCapability[],
 } as const;
@@ -741,7 +770,9 @@ export function renderFlowContract(locale: RenderLocale): string {
         "- schema=1 保持 Phase 1：`codex+claude` delivery 为 `manual relay`，flow/Codex tier 仍可用。",
         "- schema=2 且 bridge catalog 含 `claude_implement` 时，`codex+claude` 可使用 proposal adapter；flow 永不自动 enable。",
         "- implement owner 变化会原子强制 `[implement.claude].enabled=false`；重新 enable 只能由 operator 在 agent session 外完成。",
-        "- 禁止 shell 或手改 TOML fallback；schema 迁移/回滚只调用 server-fixed action。",
+        "- flow/tier action 禁止 shell 或手改 TOML fallback；schema 迁移/回滚只调用 server-fixed action。",
+        "- reviewer 可选 codex|claude|manual|deepseek。manual/deepseek 显式覆盖所有阶段；deepseek 覆盖旧 fix，撤销覆盖后按 code 阶段重新派生，切换保留审计。",
+        "- 独立的 operator TOML 入口支持 [review].provider 与 [review.deepseek]；不属于 flow/tier/schema action 的手改回退。status 展示 review_deepseek，flow/tier 写入保留它。",
       ]);
     case "de-DE":
       return renderLines([
@@ -755,7 +786,9 @@ export function renderFlowContract(locale: RenderLocale): string {
         "- Schema 1 erhält Phase 1: `codex+claude` verwendet `manual relay`; Flow- und Codex-Tiers bleiben nutzbar.",
         "- Mit Schema 2 und `claude_implement` im Bridge-Katalog kann `codex+claude` den Proposal-Adapter verwenden; der Flow aktiviert ihn nie automatisch.",
         "- Ein Wechsel des Implementierungs-Owners erzwingt atomar `[implement.claude].enabled=false`; nur ein Operator außerhalb der Agent-Session darf ihn wieder aktivieren.",
-        "- Shell-/manuelle-TOML-Fallbacks sind verboten; Schema-Migration und Rollback verwenden ausschließlich serverseitig festgelegte Aktionen.",
+        "- Shell-/manuelle-TOML-Fallbacks für Flow-/Tier-Aktionen sind verboten; Schema-Migration und Rollback verwenden ausschließlich serverseitig festgelegte Aktionen.",
+        "- Reviewer: codex|claude|manual|deepseek. manual/deepseek überschreiben alle Phasen. DeepSeek ersetzt auch bestehende Fix-Reviewer; beim Entfernen wird der Code-Reviewer neu abgeleitet. Das Audit bleibt erhalten.",
+        "- Der separate Operator-TOML-Zugang unterstützt [review].provider und [review.deepseek], nicht als Fallback für Flow-/Tier-/Schema-Aktionen. Status zeigt review_deepseek; Flow-/Tier-Änderungen erhalten diese Werte.",
       ]);
     case "en":
       return renderLines([
@@ -769,7 +802,9 @@ export function renderFlowContract(locale: RenderLocale): string {
         "- Schema 1 preserves Phase 1: `codex+claude` is manual relay and flow/Codex tiers remain usable.",
         "- With schema 2 and `claude_implement` in the bridge catalog, `codex+claude` can use the proposal adapter; flow never auto-enables it.",
         "- Changing implement owner atomically forces `[implement.claude].enabled=false`; only an operator outside the agent session may re-enable it.",
-        "- Shell/manual-TOML fallbacks are forbidden; schema migration and rollback use server-fixed actions only.",
+        "- Shell/manual-TOML fallbacks for flow/tier actions are forbidden; schema migration and rollback use server-fixed actions only.",
+        "- Reviewers: codex|claude|manual|deepseek. manual/deepseek override every stage. DeepSeek also replaces existing fix reviewers; removing it re-derives the code reviewer and preserves audit history.",
+        "- A separate operator TOML path supports [review].provider and [review.deepseek], not as a fallback for flow/tier/schema actions. Status shows review_deepseek; flow/tier mutations preserve it.",
       ]);
     default:
       return assertNeverLocale(locale);
@@ -782,6 +817,7 @@ export function renderTierContract(locale: RenderLocale): string {
       return renderLines([
         "# ccsop tier contract v2",
         "",
+        "- DeepSeek 通过独立 operator `[review.deepseek]` 配置；status 的 `review_deepseek` 展示 model/effort/context_window/max_tokens/timeout_seconds。没有 deepseek-review set-tier scope；现有 review scope 仍只控制 Codex。",
         "- `claude-review` → `[review.claude] backend/model/effort`。",
         "- `codex-review` → `[review.codex] model/effort`。",
         "- `codex-dispatch` → `[implement] model/effort`（只控制 `codex_implement`）。",
@@ -800,6 +836,7 @@ export function renderTierContract(locale: RenderLocale): string {
       return renderLines([
         "# ccsop tier contract v2",
         "",
+        "- DeepSeek wird separat durch den Operator in `[review.deepseek]` konfiguriert; `review_deepseek` im Status zeigt model/effort/context_window/max_tokens/timeout_seconds. Kein deepseek-review set-tier-Scope; review steuert weiterhin nur Codex.",
         "- `claude-review` → `[review.claude] backend/model/effort`.",
         "- `codex-review` → `[review.codex] model/effort`.",
         "- `codex-dispatch` → `[implement] model/effort` (steuert nur `codex_implement`).",
@@ -818,6 +855,7 @@ export function renderTierContract(locale: RenderLocale): string {
       return renderLines([
         "# ccsop tier contract v2",
         "",
+        "- DeepSeek uses separate operator `[review.deepseek]` settings; status `review_deepseek` shows model/effort/context_window/max_tokens/timeout_seconds. There is no deepseek-review set-tier scope; the existing review scope still controls Codex only.",
         "- `claude-review` → `[review.claude] backend/model/effort`.",
         "- `codex-review` → `[review.codex] model/effort`.",
         "- `codex-dispatch` → `[implement] model/effort` (`codex_implement` only).",
@@ -1012,6 +1050,19 @@ export function renderHostSurfaceContractJson(): string {
   return `${JSON.stringify(HOST_SURFACE_CONTRACT_V1, null, 2)}\n`;
 }
 
+function nativePluginNotice(locale: RenderLocale): string {
+  switch (locale) {
+    case "en":
+      return `Codex lifecycle skills require the installed native plugin and Codex CLI >= ${MIN_CODEX_PLUGIN_HOST_VERSION}; they are separate from the five repo-local skills. The host may display $ccsop:sop-init, $ccsop:sop-update and $ccsop:sop-lang.`;
+    case "zh-CN":
+      return `Codex 生命周期技能要求已安装原生插件且 Codex CLI >= ${MIN_CODEX_PLUGIN_HOST_VERSION}；它们与五个仓库技能独立。宿主可能显示 $ccsop:sop-init、$ccsop:sop-update 和 $ccsop:sop-lang。`;
+    case "de-DE":
+      return `Codex-Lifecycle-Skills benötigen das installierte native Plugin und Codex CLI >= ${MIN_CODEX_PLUGIN_HOST_VERSION}; sie sind von den fünf Repository-Skills getrennt. Der Host kann $ccsop:sop-init, $ccsop:sop-update und $ccsop:sop-lang anzeigen.`;
+    default:
+      return assertNeverLocale(locale);
+  }
+}
+
 export function renderHostSurfaceReadmeBlock(locale: RenderLocale): string {
   const text = hostSurfaceLocaleText(locale);
   return renderLines([
@@ -1019,6 +1070,8 @@ export function renderHostSurfaceReadmeBlock(locale: RenderLocale): string {
     text.readmeHeading,
     "",
     renderHostSurfaceNamespace(text),
+    "",
+    nativePluginNotice(locale),
     "",
     `| ${text.capability} | Claude | Codex | ${text.policy} |`,
     "|---|---|---|---|",
@@ -1049,6 +1102,8 @@ export function renderCodexSkillHostContract(
     text.mapHeading,
     "",
     renderHostSurfaceNamespace(text),
+    "",
+    nativePluginNotice(locale),
     "",
     `| ${text.capability} | Claude | Codex | ${text.policy} |`,
     "|---|---|---|---|",

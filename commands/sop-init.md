@@ -8,7 +8,7 @@ You are scaffolding the **ccsop** delivery workflow into the user's repository. 
 `${CLAUDE_PLUGIN_ROOT}`; the target repo is `${CLAUDE_PROJECT_DIR}` (cwd). Work only in the target repo.
 
 Argument `$ARGUMENTS` may contain flags: `--project-name <name>`, `--lang <en|zh|de|...>`,
-`--provider <codex|claude|manual>`, `--force`, and the branch-policy flags:
+`--provider <codex|claude|manual|deepseek>`, `--force`, and the branch-policy flags:
 `--branch-profile <git-flow|github-flow>`, `--stable-branch <name>`, `--integration-branch <name>`,
 `--canonical-repo <url>`, `--topic-namespace <none|prefix/>`, `--merge-method <merge|squash>`. Resolve absent values in Step 2.
 
@@ -56,6 +56,10 @@ their explicit values. This command does not create refs or change hosting prote
     `ANTHROPIC_API_KEY` set. The CLI backend uses the login subscription and needs no API key;
     the API backend uses API credits and requires the key.
   - `manual`: none.
+  - `deepseek`: Node with native fetch and `DEEPSEEK_API_KEY` available to the MCP server
+    process. Check presence only; never print the value or put it in TOML. No Claude/Codex
+    reviewer login or extra CLI is needed. Document env-file loading at MCP launch and API
+    balance readiness; an unavailable key leaves review pending, not a fake connectivity pass.
 - Codex scaffold host gate (only when the selected flow/config actually uses Codex, or when a
   legacy `.codex/skills/project-sop/SKILL.md` exists): parse `codex --version` with standard semver
   prerelease ordering. Canonical skill materialization requires the host-contract minimum
@@ -91,7 +95,7 @@ decision already supplied by a flag.
      `project-<first-8-hex-of-sha256(abs-target-path)>`.
 2. **language** for materialized docs (`en` canonical; maintained `zh` and `de` aliases; or another
    valid locale translated once via the §4.3 pipeline; see `/sop-lang`).
-3. **review.provider** (`codex` default | `claude` | `manual`) — note the codex heterogeneity
+3. **review.provider** (`codex` default | `claude` | `manual` | `deepseek`) — note the codex heterogeneity
    advantage. For Claude, `backend="cli"` uses the logged-in subscription without an API key;
    `backend="api"` uses API credits and requires `ANTHROPIC_API_KEY`.
 4. **translation.provider** (only if language ≠ en): `claude` | `none` (BYO translated docs). If review.provider=manual, translation defaults to `none` (do NOT borrow the review model).
@@ -104,6 +108,7 @@ decision already supplied by a flag.
    - Any other flow → uncomment + fill `design_owner` / `implement_owner` in the config (Step 5) and
      materialize the **codex-side scaffold** (Step 3.A). Non-default flows pair naturally with
      `review.provider=codex|claude` (auto delivery); `manual` still forces manual delivery per stage.
+     An explicit `deepseek` choice must survive flow selection and overrides all review stages.
    - **Exactly `claude+codex`** (and ONLY that conjunction — not `codex+codex`, not partial-owner
      configs): additionally set `[implement] enabled = true` (Step 5) to activate the
      `codex_implement` preside-mode dispatch tool (collaboration.md §1.D rule 3.A — the tool never
@@ -322,7 +327,7 @@ For every materialized file, append an entry:
   path is what produced the orphan/stale manifest entries this scaffold now fixes):
   - The template is **provider-independent** — the bridge exposes the same three read-only review
     tools (`mcp__plugin_ccsop_ccsop-review__codex_{design,code,fix}_review`) for every provider, so
-    one template serves `codex`/`claude`/`manual`. It is enumerated, **not** a `…__*` wildcard (a
+    one template serves `codex`/`claude`/`manual`/`deepseek`. It is enumerated, **not** a `…__*` wildcard (a
     wildcard would also grant `codex_implement` and `claude_implement`, write-capable proposal
     tools that stay separate opt-ins). Never add destructive prefixes.
     `ccsop_configure` is also intentionally absent from this permission baseline: a host approval

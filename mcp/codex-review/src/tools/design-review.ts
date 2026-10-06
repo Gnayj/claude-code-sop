@@ -10,7 +10,7 @@ export const designReviewToolName = "codex_design_review";
 export const designReviewToolSchema = {
   name: designReviewToolName,
   description:
-    "Run a Codex design pre-review. ONLY call when claude-code-sop-collaboration.md §4.5 trigger conditions are hit.",
+    "Run a design pre-review using the configured reviewer. ONLY call when claude-code-sop-collaboration.md §4.5 trigger conditions are hit.",
   inputSchema: {
     type: "object" as const,
     properties: {

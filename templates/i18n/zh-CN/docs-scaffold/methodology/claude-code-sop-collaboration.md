@@ -2,7 +2,7 @@
 
 > ccsop canonical（英文原版的中文维护版）。与 `project-delivery-sop.md` 和 `workflow-overview.md`
 > 配套。"driver" 是拥有主推 session 的 agent（见 §1.D —— 其 CLI 即 design 方的 CLI）；每个阶段的
-> "reviewer" 是**该阶段 owner 的对侧模型**（派生 —— 见 §1.D），经 review 桥或按 §1 手动传递。
+> 默认 "reviewer" 是**该阶段 owner 的对侧模型**（派生 —— 见 §1.D），经 review 桥或按 §1 手动传递。
 > 本协议把一套久经实战的工作流通用化；它保留规则，只把项目锚点换成 `${...}`。
 
 ## 1. 模式
@@ -13,7 +13,7 @@
 1. **`driver-led + reviewer gate`（默认）。** driver 做澄清、设计、任务卡、implement、fix、closeout。
    reviewer 做 **code review**（以及 §4.5 触发时的 design pre-review）。当 `review.provider = manual`
    时，review 通信由用户转发（driver 写 prompt，人/外部 reviewer 回 verdict）。
-2. **`driver-led + auto review`。** 当 `review.provider ∈ {codex, claude}` 且 review MCP 桥接好时，
+2. **`driver-led + auto review`。** 当 `review.provider ∈ {codex, claude, deepseek}` 且 review MCP 桥接好时，
    driver 在 §4.5 / implement / fix 节点自动调 `codex_design_review` / `codex_code_review` /
    `codex_fix_review` —— 无需手动转发。driver 随后机械执行 verdict（见 §3 verdict 矩阵）。仅在断路器
    或 `No-Go` 时打断用户。
@@ -70,9 +70,12 @@ full-auto 无人值守运行，**除非**以下任一成立 —— 则停下、�
 | `codex+claude` | codex | claude | claude | codex | Codex |
 
 规则：
-1. **reviewer 派生、不可配**：每个阶段的 reviewer 恒为**该阶段 owner 的对侧模型**（design review ←
-   counterpart(design_owner)；code review ← counterpart(implement_owner)；fix review 由提出 findings
-   的 reviewer 复判）。因此 self-review *不可表达*，而不只是被禁止。
+1. **默认 reviewer 派生**：没有 manual/DeepSeek 显式覆盖时，上表 design 用
+   counterpart(design_owner)，code 用 counterpart(implement_owner)，fix 继承原 reviewer。
+   `review.provider=deepseek` 覆盖全部评审阶段，包括旧 fix 会话，owner 不变；撤销覆盖后，
+   已有 DeepSeek fix 按当前 code 阶段规则重新选择 reviewer。切换保留轮次、结论及
+   `provider_switch` 历史。DeepSeek 接收注入文档/diff，无仓库工具；缺 Key 或 API 失败
+   不静默回退 Claude。下文 3.A 主持模式描述默认对侧路径；覆盖时独立闸门由 DeepSeek 评审承担。
 2. **主推 session 落在 design_owner 的 CLI**（"哪个模型 design，就进哪个 CLI 推"）。designer(-driver)
    拥有需求澄清、design、任务卡、验收编排与 closeout；implementer 拥有 implement + 自测 + fix 并回
    §6 结构化结果。两 owner 重合时，即本协议其它地方描述的单 driver 行为。

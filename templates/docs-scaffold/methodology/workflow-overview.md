@@ -153,3 +153,5 @@ Read project SOP §9.A before starting: select an explicit profile or verify the
 the branch contract, and retain baseline/backflow evidence. Invalid baseline inputs fail
 preconditions; only eligible below-threshold changes are EXEMPT. Legacy skip follows §9.A with full
 target evidence.
+
+DeepSeek review: the Flow matrix in `claude-code-sop-collaboration.md §1.D` defines the explicit all-stage override and fix-session migration. `[review.deepseek]` independently sets model/effort and the `828000` default context estimate; status shows `review_deepseek`. Existing Codex/Claude tiers do not tune it. Provider failure requires explicit recovery, never silent Claude fallback.

@@ -21,7 +21,8 @@ Design principles:
 The default is **driver-led** (the driver does design / cards / implement / fix / closeout; the
 reviewer does code review + design pre-review). Review is delivered manually
 (`review.provider=manual`) or automatically via the review MCP bridge (`review.provider ∈
-{codex, claude}`). A reviewer-led fallback also exists. Full definitions + switching:
+{codex, claude, deepseek}`). Explicit DeepSeek reviewer selection overrides counterpart review;
+owners remain unchanged. A reviewer-led fallback also exists. Full definitions + switching:
 `docs/methodology/claude-code-sop-collaboration.md §1`.
 
 ## Execution entry

@@ -440,7 +440,10 @@ describe("Codex control-surface scaffold", () => {
       })
       .sort();
     expect(codexEntries).toEqual(
-      [...HOST_SURFACE_CONTRACT_V1.codex_skills.required_entries].sort(),
+      [
+        ...HOST_SURFACE_CONTRACT_V1.codex_skills.required_entries,
+        ...HOST_SURFACE_CONTRACT_V1.codex_plugin.required_entries,
+      ].sort(),
     );
 
     for (const capabilityId of ["sop-flow", "sop-tier"]) {

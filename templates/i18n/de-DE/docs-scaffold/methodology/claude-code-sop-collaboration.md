@@ -2,7 +2,7 @@
 
 > ccsop canonical (Englisch). Passt zu `project-delivery-sop.md` und `workflow-overview.md`.
 > Der „Fahrer“ ist der Agent, der Eigentümer der Fahrsitzung ist (siehe §1.D – seine CLI gehört dem Designer
-> CLI); Der „Rezensent“ jeder Stufe ist das **Gegenstückmodell des Eigentümers dieser Stufe** (abgeleitet –
+> CLI); Der Standard-Rezensent jeder Stufe ist das **Gegenstückmodell des Eigentümers dieser Stufe** (abgeleitet –
 > siehe §1.D), übermittelt über die Review Bridge oder manuell gemäß §1. Dieses Protokoll generischt a
 > kampferprobter Workflow; Es behält die Regeln bei und tauscht nur Projektanker aus `${...}`.
 
@@ -15,7 +15,7 @@ Wie die Bewertung abgegeben wird, der dritte ist ein **vom Rezensenten geleitete
    Karten, implementieren, reparieren, schließen. Der Prüfer führt eine **Codeüberprüfung** (und eine Design-Vorüberprüfung) durch
    wenn §4.5 auslöst). Wann `review.provider = manual`, Bewertungsmitteilung wird weitergeleitet von
    Der Benutzer (der Fahrer schreibt eine Eingabeaufforderung, a human/external (Rezensent gibt ein Urteil ab).
-2. **`driver-led + auto review`.** Wann `review.provider ∈ {codex, claude}` und die Rezension MCP
+2. **`driver-led + auto review`.** Wann `review.provider ∈ {codex, claude, deepseek}` und die Rezension MCP
    Bridge ist verkabelt, ruft der Treiber auf `codex_design_review` / `codex_code_review` /
    `codex_fix_review` automatisch an den Knoten §4.5 / implementieren / reparieren – keine manuelle Weiterleitung.
    Der Fahrer führt das Urteil dann mechanisch aus (siehe §3 Urteilsmatrix). Der Benutzer ist nur
@@ -92,10 +92,14 @@ Eine vierte Achse. Der „Fahrer“ zerfällt in zwei **Bühnenbesitzer** – `d
 | `codex+claude` | Codex | Claude | Claude | Codex | Codex |
 
 Regeln:
-1. **Prüfer werden abgeleitet, nie konfiguriert**: Der Prüfer einer Phase ist immer das **Gegenstück
-   Modell des Eigentümers dieser Stufe** (Designüberprüfung ← Gegenstück(design_owner); Codeüberprüfung ←
-   Gegenstück(implement_owner); Die Korrekturüberprüfung wird von dem Prüfer, der die Ergebnisse vorgebracht hat, erneut beurteilt.
-Selbstbewertung ist daher *nicht darstellbar*, nicht nur verboten.
+1. **Standardableitung des Reviewers**: Ohne explizite manual-/DeepSeek-Auswahl gilt die Tabelle:
+   Design nutzt counterpart(design_owner), Code nutzt counterpart(implement_owner), Fix übernimmt
+   den bisherigen Reviewer. `review.provider=deepseek` überschreibt jede Review-Phase einschließlich
+   bestehender Fix-Sitzungen; die Owner bleiben gleich. Nach Entfernen der Auswahl wird ein
+   DeepSeek-Fix-Reviewer nach der aktuellen Code-Regel neu bestimmt. Zähler, Ergebnisse und
+   `provider_switch`-Historie bleiben erhalten. DeepSeek erhält injizierte Dokumente/Diffs und keine
+   Repository-Werkzeuge; fehlende Schlüssel/API-Fehler führen nie still zu Claude. Regel 3.A
+   beschreibt den Standardpfad; bei DeepSeek übernimmt ein separates Review diese Prüfschranke.
 2. **Die Fahrsitzung befindet sich in der CLI des design_owners** („von welchem Modelldesign Sie auch immer fahren).
    seine CLI"). Der Designer (Fahrer) ist für die Klärung, das Design, die Aufgabenkarten, die Akzeptanzorchestrierung usw. zuständig.
    und Restposten; Der Implementierer besitzt Implement + Selbsttest + Fix und gibt §6 strukturierte Ergebnisse zurück.

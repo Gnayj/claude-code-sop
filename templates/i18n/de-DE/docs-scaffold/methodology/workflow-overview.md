@@ -153,3 +153,5 @@ Vor Beginn Projekt-SOP §9.A lesen: explizites Profil oder geprüfte bestehende 
 Aufgabenvertrag, Basis-/Rückführungsnachweise. Ungültige Basisdaten sind fehlgeschlagene
 Vorbedingungen; EXEMPT gilt nur bei gültigen Änderungen unter der Schwelle. Legacy-skip behält
 vollständige Zielnachweise gemäß §9.A.
+
+DeepSeek-Review: Die Flow-Matrix in `claude-code-sop-collaboration.md §1.D` definiert den Override aller Phasen und die Fix-Sitzungsmigration. `[review.deepseek]` setzt model/effort separat sowie den Standard-Kontextnenner `828000`; Status zeigt `review_deepseek`. Codex-/Claude-Tiers steuern diese Werte nicht. Provider-Fehler verlangen explizite Wiederherstellung, keinen stillen Claude-Fallback.

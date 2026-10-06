@@ -13,7 +13,7 @@ export type ReviewStage = z.infer<typeof ReviewStage>;
 
 // Review backend kind (design §4.7 provider abstraction). Single source reused by
 // config.ts (config.review.provider) and review-provider.ts (ReviewProvider.kind).
-export const ProviderKindSchema = z.enum(["codex", "claude", "manual"]);
+export const ProviderKindSchema = z.enum(["codex", "claude", "manual", "deepseek"]);
 export type ProviderKind = z.infer<typeof ProviderKindSchema>;
 
 // New verdict enums (post round-2/3 protocol patch). Old enums are explicitly rejected.

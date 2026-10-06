@@ -151,3 +151,5 @@ scaffold 路径）：
 启动前读项目 SOP §9.A：显式 profile 或已核验旧路由、任务分支契约、基线与回流证据。
 非法基线须报前置条件失败，只有合法且低于阈值的改动可 EXEMPT；
 旧版 skipped 按 §9.A 保留完整目标证据。
+
+DeepSeek 评审：`claude-code-sop-collaboration.md §1.D` 定义全部阶段覆盖及 fix 会话迁移。`[review.deepseek]` 独立配置 model/effort，默认 context 估算分母为 `828000`；status 展示 `review_deepseek`。既有 Codex/Claude tier 不控制它。Provider 失败需显式恢复，不静默回退 Claude。

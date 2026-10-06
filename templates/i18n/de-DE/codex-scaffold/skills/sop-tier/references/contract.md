@@ -1,5 +1,6 @@
 # ccsop tier contract v2
 
+- DeepSeek wird separat durch den Operator in `[review.deepseek]` konfiguriert; `review_deepseek` im Status zeigt model/effort/context_window/max_tokens/timeout_seconds. Kein deepseek-review set-tier-Scope; review steuert weiterhin nur Codex.
 - `claude-review` → `[review.claude] backend/model/effort`.
 - `codex-review` → `[review.codex] model/effort`.
 - `codex-dispatch` → `[implement] model/effort` (steuert nur `codex_implement`).

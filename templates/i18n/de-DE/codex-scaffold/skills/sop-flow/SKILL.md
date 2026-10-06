@@ -27,3 +27,4 @@ Lesen `references/contract.md`.
   `[implement.claude].enabled=false`.
 - Wenn das Tool fehlt, alt ist oder die Bridge nicht neu gestartet wurde, führen Sie keine Schreibvorgänge durch und informieren Sie den Benutzer
 zu reconnect/restart `/mcp`. Bearbeiten Sie niemals TOML und verwenden Sie niemals ein Shell-Fallback.
+- `review_provider` und `review_deepseek` aus dem Status anzeigen; DeepSeek-Overrides nach dem Referenzvertrag statt immer als Gegenmodell darstellen.

@@ -1,9 +1,9 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "ccsop",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "displayName": "ccsop — Claude Code SOP framework",
-  "description": "Installable Claude Code plugin packaging a document-driven delivery SOP, dual-model collaboration protocol, pluggable review MCP bridge (codex | claude | manual), tiered subagents, skills, and doc scaffolding. Install, then run /sop-init to adopt the workflow in any repo.",
+  "description": "Document-driven delivery SOP for Claude Code and Codex, with independent review (codex | claude | manual | deepseek), skills, and project scaffolding.",
   "author": {
     "name": "Gnayj"
   },

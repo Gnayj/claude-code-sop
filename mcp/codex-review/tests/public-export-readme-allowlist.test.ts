@@ -52,6 +52,8 @@ describe.skipIf(!syncPublicAvailable)("public export README allowlist", () => {
       /^EXPECTED="\$\(printf '%s\\n'[\s\S]*?\| sort\)"$/m,
     )?.[0];
     expect(expectedAssignment).toMatch(/(?:^|\s)agents(?:\s|$)/);
+    expect(expectedAssignment).toMatch(/(?:^|\s)\.codex-plugin(?:\s|$)/);
+    expect(expectedAssignment).toMatch(/(?:^|\s)codex-skills(?:\s|$)/);
     expect(expectedAssignment).not.toMatch(/(?:^|\s)\.agents(?:\s|$)/);
   });
 

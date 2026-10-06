@@ -1,0 +1,9 @@
+{
+  "name": "ccsop",
+  "version": "0.4.0",
+  "description": "Document-driven delivery for Codex, with native install/update/language skills and independent DeepSeek review.",
+  "author": { "name": "Gnayj" },
+  "license": "MIT",
+  "skills": "./codex-skills/",
+  "mcpServers": {}
+}

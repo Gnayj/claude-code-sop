@@ -2,14 +2,14 @@
 
 [English](README.md) · **简体中文** · [Deutsch](README.de-DE.md)
 
-> **Claude Code SOP 框架** —— 一个可安装的 Claude Code 插件，把文档驱动的交付工作流打包，使任何
+> **ccsop 交付框架** —— 一个可安装到 Claude Code 和 Codex 的插件，把文档驱动的交付工作流打包，使任何
 > 仓库一步即可采用。
 
 ccsop 把在真实项目上打磨出的七大构件捆进单个插件：
 
 1. **交付 SOP**（契约先行、小步推进、未验收不算完成、文档即断点）；
 2. **协作协议**（driver + 可插拔 reviewer；design/code/fix 评审框架 9.A–9.E）；
-3. **可插拔 review MCP 桥** —— `codex` | `claude` | `manual`；
+3. **可插拔 review MCP 桥** —— `codex` | `claude` | `manual` | `deepseek`；
 4. **分级 subagent**（`verify-runner` / `doc-sync` / `deploy-runner`，机械活 = 更省的模型）；
 5. **skills**（Claude `/handoff` / Codex `$handoff` 启动摘要、`project-sop` 执行地图）；
 6. **文档脚手架**（`docs/{records,methodology,plans,design,runbooks,references}` + 任务卡模板）；
@@ -18,6 +18,8 @@ ccsop 把在真实项目上打磨出的七大构件捆进单个插件：
 装上插件、跑 `/ccsop:sop-init`、选一个 review provider，就在工作流下开始交付。
 
 ## 快速开始
+
+Codex 主推项目请使用[直接从 Codex 安装](#直接从-codex-安装)。下列命令是 Claude Code 入口。
 
 ```text
 1. 安装 ccsop             → /plugin marketplace add Gnayj/claude-code-sop ; /plugin install ccsop@gnayj
@@ -38,25 +40,34 @@ session 启动时，调 Claude `/handoff` 或 Codex `$handoff` 拿 ~150 行状�
 
 ## 安装、升级与首次运行
 
-### 从哪里安装
+### 直接从 Codex 安装
 
-当前 ccsop 发布版的受支持安装入口是 **Claude Code plugin marketplace**。一次安装同时服务两个
-宿主：
+从 v0.4.0 起，Codex CLI >=0.157.1 可以安装 ccsop 并运行生命周期技能，无需启动 Claude
+会话。同一发布包保留 Claude Code 插件入口。
 
-- Claude Code 加载插件命令及其 `ccsop-review` MCP server；
-- `/ccsop:sop-init` 或 `/ccsop:sop-update` 物化项目文件。所选 flow 涉及 Codex 或明确请求
-  Codex scaffold 时，`/ccsop:sop-init` 才会在 host/migration gate 通过后物化
-  `.agents/skills/` 下的五个 repo-local Codex skills；`/ccsop:sop-update` 只在 Codex-owner
-  flow、存在 legacy tree 或 canonical tree 已物化时维护/迁移这些 skills；最后一种条件绝不
-  新建缺失的 tree；
-- Codex CLI 在新 session 中消费这些项目 skills。当前发布版并未打包成 universal
-  `.codex-plugin`，因此不要再用 `codex plugin add` 安装第二份。
+```bash
+codex plugin marketplace add Gnayj/claude-code-sop --ref v0.4.0
+codex plugin add ccsop@gnayj
+```
+
+在目标仓库新开 Codex 会话，调用 `$ccsop:sop-init`。选择 `codex+codex` 和 `deepseek`，
+由 Codex 主推与实现，DeepSeek 独立评审。初始化生成五个项目技能和项目级 MCP 注册。
+API Key 放在被 Git 忽略的本机 env 文件中；完成凭据接线后重连 MCP。完整步骤见
+[Codex 安装、升级与验证指南](mcp/codex-review/CODEX.md)。
+
+安装包提供的 `$ccsop:sop-update` 和 `$ccsop:sop-lang` 复用既有来源记录和内容保护规则。
+它们与 `.agents/skills/` 下的五个仓库技能独立。须用新会话核验技能发现。
+
+### 从 Claude Code 安装
+
+Claude Code marketplace 继续受支持。其 `/ccsop:sop-init` 和 `/ccsop:sop-update` 物化相同
+脚手架，并在 flow 涉及 Codex 时生成项目技能。按主推宿主选择安装入口，两者使用相同模板和评审桥。
 
 发布版 review 桥是**预 build 的自包含 JavaScript bundle**。无需 TypeScript build；已有兼容且已登录
 的 Codex CLI 时，也无需 `npm install`。只有完全找不到 Codex binary 时，setup/update 命令才会提供
 package fallback。运行 bundled MCP server 仍需要 Node.js。
 
-### 全新安装
+### Claude Code 全新安装
 
 在 Claude Code 内：
 
@@ -76,7 +87,7 @@ reload 让插件 MCP server 读取新建的项目 config。
 
 ccsop release 同时带插件版本与不可变 Git tag；marketplace 解析当前 release commit。
 
-### 升级已有安装
+### 升级已有 Claude Code 安装
 
 用户级安装可在 shell 中运行：
 
@@ -159,9 +170,13 @@ cd /your/repo && claude --plugin-dir /path/to/ccsop
 | `codex`（默认） | 经 bundled Codex provider review | **跨模型异构** —— 独立模型抓到 driver 自己模型看不见的盲区；这是已验证路径 | 需 Node + 兼容且已登录的 Codex CLI，或可选 package fallback |
 | `claude` | 经 Claude CLI 或 Anthropic API review | 支持已登录的 CLI subscription 或 API backend | **丢失跨模型异构** —— fresh 对抗实例部分补偿但不等价；需已认证的兼容 CLI 或 API key |
 | `manual` | 写 prompt、贴回 verdict | 零依赖；人 / 外部 reviewer | 两阶段（prepare → submit）；你提供 verdict |
+| `deepseek` | DeepSeek 官方 API | Codex 主推时使用独立 reviewer；无需 Claude CLI | 需要 API Key/余额；只评审注入文档和 diff，无仓库工具 |
 
-切 provider 是 `.codex-review/config.toml` 里 `review.provider` 一行改动（切换作废旧 session ——
-无跨 provider thread 复用）。
+通过 operator `review.provider="deepseek"` 和 `[review.deepseek]` 选择 DeepSeek；默认
+`deepseek-flash`、effort=`high`、context 估算分母 `828000` tokens。启动 MCP 时加载
+`DEEPSEEK_API_KEY`，不把密钥放进 Git 或 TOML。[配置、验证与回退](mcp/codex-review/DEEPSEEK.md)。
+DeepSeek/manual 覆盖所有阶段，包括旧 fix；撤销 DeepSeek 后重新派生其 fix reviewer。
+其他 codex/claude 值在 owner 存在时按流程矩阵派生。切换保留审计，不跨后端复用会话。
 
 ## 协作流程（谁 design × 谁 implement）
 
@@ -176,8 +191,8 @@ cd /your/repo && claude --plugin-dir /path/to/ccsop
 | `codex+codex` | codex | claude | codex | claude | Codex CLI |
 | `codex+claude` | codex | claude | claude | codex | Codex CLI |
 
-- **reviewer 派生、不可配** —— 每个阶段由该阶段 owner 的对侧模型 review，因此每个流程都保住跨模型
-  review，self-review 不可表达。
+- **上表展示默认 reviewer。** 显式 DeepSeek 覆盖所有评审列，owner 不变；manual 强制手动传递。
+  下述 proposal/主持模式启用 DeepSeek 时，也由它承担独立评审闸门。
 - **你从 design owner 的 CLI 主推。** 拆分流程（`claude+codex` / `codex+claude`）下 implement 段
   （implement → code review → fix → ready-to-test）在 implementer 的 CLI 里对着一张必出的
   implement 任务卡跑完；交接靠 `current.md` + 任务卡。
@@ -236,13 +251,13 @@ flowchart TD
 
 - **契约先行、小步推进**：编码前锁定行为契约 + 验收；每轮一个可验证子项（未验收不算完成）。
 - **独立、可插拔的 review**：design/code/fix review 由独立模型做 —— `codex`（默认）给跨模型异构、抓你自己
-  模型的盲区；`claude` / `manual` 也行。
+  模型的盲区；`claude` / `manual` / `deepseek` 也行。
 - **文档即断点**：`current.md` + 任务卡 + `code-home:` 留下几个月后可恢复的痕迹。
 - **模型分级**：判断用强模型，机械 agent 用更省的档（`model-tier-strategy.md`）。
 - **自治档位**（config 里 `[collaboration] autonomy`）：跑 **`gated`**（你确认每道闸）或 **`full-auto`** ——
   driver 跑完整循环、只在某个决定确实该你拍时才停，最后出一份 run 报告。
 - **流程矩阵**（config 里 `[collaboration] design_owner / implement_owner`）：把 design 和 implement 在两个
-  模型间拆分（4 个流程，见上文"协作流程"）—— 对侧恒 review，你从 design owner 的 CLI 主推。
+  模型间拆分（4 个流程，见上文"协作流程"）—— 默认由对侧 review，你从 design owner 的 CLI 主推。
 - **消费者扩展块**：把项目自有内容放进 ccsop 托管的 Markdown 文档里
   （`<!-- consumer:begin <slug> anchor="<章节号>" -->` … `<!-- consumer:end <slug> -->`）——`/sop-update`
   绕着它重渲染，框架更新与你的扩展共存；纯译文修订现在也能送达翻译仓（`translation_source_sha`）。
@@ -272,6 +287,8 @@ flowchart TD
 
 对 ccsop-owned Claude 显式入口，宿主做 namespace 或消歧时可能显示 plugin 形式 `/ccsop:<name>`；它与表中的逻辑 `/...` 形式等价（包括 `/handoff` 与 `/sop-*`）。host-owned built-in `/simplify` 永不加 plugin namespace。
 
+Codex 生命周期技能要求已安装原生插件且 Codex CLI >= 0.157.1；它们与五个仓库技能独立。宿主可能显示 $ccsop:sop-init、$ccsop:sop-update 和 $ccsop:sop-lang。
+
 | 能力 | Claude | Codex | 策略 |
 |---|---|---|---|
 | `project-sop` | 自动触发 (`project-sop`) | `$project-sop` | `managed-dual` |
@@ -279,9 +296,9 @@ flowchart TD
 | `simplify` | `/simplify` | `$simplify` | `host-native-equivalent` |
 | `sop-flow` | `/sop-flow` | `$sop-flow` | `managed-dual` |
 | `sop-tier` | `/sop-tier` | `$sop-tier` | `managed-dual` |
-| `sop-init` | `/sop-init` | 不可用 | `host-only` |
-| `sop-update` | `/sop-update` | 不可用 | `host-only` |
-| `sop-lang` | `/sop-lang` | 不可用 | `host-only` |
+| `sop-init` | `/sop-init` | `$sop-init` | `managed-dual` |
+| `sop-update` | `/sop-update` | `$sop-update` | `managed-dual` |
+| `sop-lang` | `/sop-lang` | `$sop-lang` | `managed-dual` |
 
 - simplify 残余差异: Claude `/simplify` 由宿主实现；consumer 修改 SOP §5.A 可能只改变 Claude 侧指导，而 Codex skill 始终读取 machine JSON。
 - filesystem ready 不证明当前 Codex session 已发现 skill；必须在新开或 reload 后的 session 验证。

@@ -36,7 +36,7 @@ import { defaultConfig, makeEnvelope, makeTempDir, rmDir } from "./test-helpers.
 function fakeProvider(kind: ProviderKind, replyText: string): ReviewProvider {
   return {
     kind,
-    can_read_repo: kind !== "claude",
+    can_read_repo: kind === "codex",
     async openSession(stage: ReviewStage, designId: string, prior?): Promise<ProviderSession> {
       return {
         kind,
@@ -183,6 +183,19 @@ describe("providerKindForStage (§1.D derivation)", () => {
     config.collaboration = { design_owner: "codex", implement_owner: "codex" };
     for (const stage of ["design", "code", "fix"] as const) {
       expect(providerKindForStage(stage, config)).toBe("manual");
+    }
+  });
+
+  it("DeepSeek overrides all stages in all owner flows and legacy mode", () => {
+    for (const design_owner of [undefined, "codex", "claude"] as const) {
+      for (const implement_owner of [undefined, "codex", "claude"] as const) {
+        const config = defaultConfig();
+        config.review.provider = "deepseek";
+        config.collaboration = { design_owner, implement_owner };
+        for (const stage of ["design", "code", "fix"] as const) {
+          expect(providerKindForStage(stage, config)).toBe("deepseek");
+        }
+      }
     }
   });
 });
@@ -360,5 +373,56 @@ describe("per-stage providers within one design_id (§1.D)", () => {
     } finally {
       cleanup();
     }
+  });
+
+  it.each(["codex", "claude", "manual"] as const)("switches an old %s fix to DeepSeek, then retires the override with audit intact", async oldKind => {
+    const { root, config, tm, renderer, breakers, cleanup } = setupTempProject();
+    try {
+      config.review.provider = oldKind;
+      const deps = {
+        config, configBaseDir: root, threadManager: tm, promptRenderer: renderer,
+        breakers, breakerState: initialBreakerState(),
+        providerFor: spyRegistry({ [oldKind]: codeReply }).providerFor,
+      };
+      expect((await runReviewFlow(deps, flowInput("code", "ds-switch"))).ok).toBe(true);
+      config.review.provider = "deepseek";
+      config.collaboration = { design_owner: "codex", implement_owner: "codex" };
+      const deepseek = spyRegistry({ deepseek: fixReply });
+      deps.providerFor = deepseek.providerFor;
+      expect((await runReviewFlow(deps, flowInput("fix", "ds-switch"))).ok).toBe(true);
+      expect(deepseek.requested).toEqual(["deepseek"]);
+      let state = tm.read("ds-switch")!;
+      expect(state.provider_kind).toBe("deepseek");
+      expect(state.thread_id).toBe("sess-deepseek");
+      expect(state.thread_history).toHaveLength(1);
+      expect(state.thread_history[0]).toMatchObject({ thread_id: `sess-${oldKind}`, reason: "provider_switch" });
+      // Removing the override re-derives code/fix from the current owner (Codex -> Claude).
+      config.review.provider = "codex";
+      const rollback = spyRegistry({ claude: fixReply });
+      deps.providerFor = rollback.providerFor;
+      expect((await runReviewFlow(deps, flowInput("fix", "ds-switch"))).ok).toBe(true);
+      expect(rollback.requested).toEqual(["claude"]);
+      state = tm.read("ds-switch")!;
+      expect(state.rounds.code_review).toBe(1);
+      expect(state.rounds.fix_review).toBe(2);
+      expect(state.tokens_used_estimate_total).toBe(60);
+      expect(state.thread_history[1]).toMatchObject({ thread_id: "sess-deepseek", reason: "provider_switch" });
+    } finally { cleanup(); }
+  });
+
+  it("DeepSeek remains selected on failure; bad reports do not create successful state", async () => {
+    const { root, config, tm, renderer, breakers, cleanup } = setupTempProject();
+    try {
+      config.review.provider = "deepseek";
+      config.collaboration = { design_owner: "codex", implement_owner: "codex" };
+      const registry = spyRegistry({ deepseek: "not a reviewer JSON payload" });
+      const result = await runReviewFlow({
+        config, configBaseDir: root, threadManager: tm, promptRenderer: renderer,
+        breakers, breakerState: initialBreakerState(), providerFor: registry.providerFor,
+      }, flowInput("design", "ds-invalid"));
+      expect(result.ok).toBe(false);
+      expect(registry.requested.every(k => k === "deepseek")).toBe(true);
+      expect(tm.read("ds-invalid")).toBeNull();
+    } finally { cleanup(); }
   });
 });

@@ -135,6 +135,30 @@ afterEach(() => {
 });
 
 describe("ccsop_configure Phase 1 contract", () => {
+  it("displays and preserves operator DeepSeek settings across flow/tier writes and invalid status", () => {
+    const { path } = fixture(2);
+    const deepseek = '\n[review.deepseek]\nmodel = "deepseek-flash"\neffort = "max"\ncontext_window = 828000\nmax_tokens = 32768\ntimeout_seconds = 600\nkey_env = "PRIVATE_KEY_VARIABLE"\n';
+    const original = configText(2).replace('provider = "codex"', 'provider = "deepseek"') + deepseek;
+    writeFileSync(path, original);
+    const initial = handleCcsopConfigure(path, { action: "status" });
+    expect(initial.status?.review_provider).toBe("deepseek");
+    expect(initial.status?.review_deepseek).toEqual({ model: "deepseek-flash", effort: "max", context_window: 828000, max_tokens: 32768, timeout_seconds: 600 });
+    expect(JSON.stringify(initial)).not.toContain("PRIVATE_KEY_VARIABLE");
+    expect(readFileSync(path, "utf8")).toBe(original);
+    for (const mutation of [
+      { action: "set-flow", flow: "codex+codex" },
+      { action: "set-tier", scope: "codex-review", effort: "high" },
+    ]) {
+      handleCcsopConfigure(path, { ...mutation, expected_config_sha256: new RuntimeConfigStore(path).inspect().sha256 });
+      expect(readFileSync(path, "utf8")).toContain(deepseek);
+      expect(handleCcsopConfigure(path, { action: "status" }).status?.review_provider).toBe("deepseek");
+    }
+    writeFileSync(path, readFileSync(path, "utf8").replace('effort = "max"', 'effort = "invalid"'));
+    const invalid = handleCcsopConfigure(path, { action: "status" });
+    expect(invalid.status?.config_valid).toBe(false);
+    expect(invalid.status?.review_deepseek).toMatchObject({ effort: "invalid", context_window: 828000 });
+  });
+
   it("stamps an absent schema atomically and preserves every unrelated byte", () => {
     const { path } = fixture();
     const store = new RuntimeConfigStore(path);

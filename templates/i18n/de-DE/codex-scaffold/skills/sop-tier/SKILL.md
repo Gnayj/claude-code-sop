@@ -30,3 +30,4 @@ Lesen `references/contract.md`.
 - Lehnen Sie jeden anderen Bereich ab. Bei Schema 1 schlägt fehl `claude-implement` mit`/sop-update`Sanierung
   unter Beibehaltung der Phase-1-Umfänge. Auf einem missing/old/unrestarted Werkzeug, null Schreibvorgänge durchführen, geben `/mcp`
   Stellen Sie die Führung wieder her und greifen Sie nie wieder auf die manuelle Steuerung zurück TOML/shell Bearbeiten.
+- Bei DeepSeek `review_deepseek` schreibgeschützt anzeigen. Separate Operator-Einstellungen; der bisherige Review-Scope steuert weiterhin Codex. Siehe Referenzvertrag.

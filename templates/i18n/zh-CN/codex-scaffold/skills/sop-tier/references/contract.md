@@ -1,5 +1,6 @@
 # ccsop tier contract v2
 
+- DeepSeek 通过独立 operator `[review.deepseek]` 配置；status 的 `review_deepseek` 展示 model/effort/context_window/max_tokens/timeout_seconds。没有 deepseek-review set-tier scope；现有 review scope 仍只控制 Codex。
 - `claude-review` → `[review.claude] backend/model/effort`。
 - `codex-review` → `[review.codex] model/effort`。
 - `codex-dispatch` → `[implement] model/effort`（只控制 `codex_implement`）。

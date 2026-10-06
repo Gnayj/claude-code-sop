@@ -2,14 +2,14 @@
 
 **English** · [简体中文](README.zh-CN.md) · [Deutsch](README.de-DE.md)
 
-> **Claude Code SOP framework** — an installable Claude Code plugin that packages a
+> **ccsop delivery framework** — an installable Claude Code and Codex plugin that packages a
 > document-driven delivery workflow so any repository can adopt it in one step.
 
 ccsop bundles seven building blocks refined on a real project into a single plugin:
 
 1. a **delivery SOP** (contract-first, small steps, not-done-until-accepted, docs-as-breakpoint);
 2. a **collaboration protocol** (driver + pluggable reviewer; design/code/fix review framework 9.A–9.E);
-3. a **pluggable review MCP bridge** — `codex` | `claude` | `manual`;
+3. a **pluggable review MCP bridge** — `codex` | `claude` | `manual` | `deepseek`;
 4. **tiered subagents** (`verify-runner` / `doc-sync` / `deploy-runner`, mechanical = cheaper model);
 5. **skills** (Claude `/handoff` / Codex `$handoff` startup summary, `project-sop` execution map);
 6. **doc scaffolding** (`docs/{records,methodology,plans,design,runbooks,references}` + task templates);
@@ -18,6 +18,9 @@ ccsop bundles seven building blocks refined on a real project into a single plug
 Install the plugin, run `/ccsop:sop-init`, pick a review provider, and start shipping under the workflow.
 
 ## Quickstart
+
+For a Codex-driven setup, use [Install directly from Codex](#install-directly-from-codex).
+The command sequence below is the Claude Code entry.
 
 ```text
 1. install ccsop             → /plugin marketplace add Gnayj/claude-code-sop ; /plugin install ccsop@gnayj
@@ -38,26 +41,38 @@ At session start, invoke Claude `/handoff` or Codex `$handoff` for a ~150-line s
 
 ## Installing, upgrading & first run
 
-### Where to install it
+### Install directly from Codex
 
-The supported installer for current ccsop releases is the **Claude Code plugin marketplace**. One
-plugin install serves both hosts:
+From v0.4.0, Codex CLI >=0.157.1 can install ccsop and run the lifecycle skills without a
+Claude session. The same release retains the Claude Code plugin entry.
 
-- Claude Code loads the plugin commands and its `ccsop-review` MCP server.
-- `/ccsop:sop-init` or `/ccsop:sop-update` materializes project files. `/ccsop:sop-init` also
-  materializes five repo-local Codex skills under `.agents/skills/` when the selected flow
-  involves Codex or the scaffold is explicitly requested, subject to the Codex host/migration
-  gate. `/ccsop:sop-update` maintains/migrates them for a Codex-owner flow, a legacy tree, or an
-  already-materialized canonical tree; the last condition never creates a missing tree.
-- Codex CLI consumes those project skills in a new session. Current releases are not packaged as a
-  universal `.codex-plugin`, so do not install a second copy with `codex plugin add`.
+```bash
+codex plugin marketplace add Gnayj/claude-code-sop --ref v0.4.0
+codex plugin add ccsop@gnayj
+```
+
+Start a new Codex session in the target repository and invoke `$ccsop:sop-init`. Select
+`codex+codex` and `deepseek` for Codex ownership with independent DeepSeek review. Initialization
+creates the five project skills and project-local MCP registration. Put the API key in the
+ignored local env file; restart the MCP connection after wiring it. See the complete
+[Codex installation, upgrade and verification guide](mcp/codex-review/CODEX.md).
+
+The installed lifecycle skills `$ccsop:sop-update` and `$ccsop:sop-lang` reuse the existing
+provenance and content-preservation rules. They are separate from the five repo-local skills
+under `.agents/skills/`. A new session is required to prove discovery.
+
+### Install from Claude Code
+
+The Claude Code marketplace remains supported. Its `/ccsop:sop-init` and `/ccsop:sop-update`
+commands materialize the same project scaffold and, when Codex is involved, its project skills.
+Choose the installer for your driving host; each uses the same templates and review bridge.
 
 Released installs ship the review bridge as a **prebuilt, self-contained JavaScript bundle**. There
 is no TypeScript build and, when a compatible authenticated Codex CLI is already available, no
 `npm install`. The setup/update command offers the package fallback only when it cannot resolve any
 Codex binary. Node.js is still required to run the bundled MCP server.
 
-### Fresh install
+### Fresh install in Claude Code
 
 Inside Claude Code:
 
@@ -79,7 +94,7 @@ the new project config.
 ccsop releases carry a plugin version and immutable Git tag; the marketplace resolves the current
 release commit.
 
-### Upgrade an existing installation
+### Upgrade an existing Claude Code installation
 
 For a user-scope install, run from the shell:
 
@@ -165,9 +180,15 @@ Claude CLI login for the CLI backend, or `ANTHROPIC_API_KEY` for the API backend
 | `codex` (default) | review through the bundled Codex provider | **cross-model heterogeneity** — an independent model catches blind spots the driver's own model misses; this is the verified path | needs Node plus a compatible authenticated Codex CLI, or the optional package fallback |
 | `claude` | review through Claude CLI or the Anthropic API | supports a logged-in CLI subscription or API-backed execution | **loses cross-model heterogeneity** — a fresh adversarial instance partially compensates but is not equivalent; needs an authenticated compatible CLI or API key |
 | `manual` | write a prompt, paste back a verdict | zero dependencies; human / external reviewer | two-phase (prepare → submit); you supply the verdict |
+| `deepseek` | official DeepSeek API | independent reviewer for Codex-driven work; no Claude CLI | API key/balance required; reviews injected docs and diffs without repo tools |
 
-Switching providers is a one-line `review.provider` change in `.codex-review/config.toml`
-(switching invalidates the prior session — no cross-provider thread reuse).
+Choose DeepSeek with operator `review.provider="deepseek"` and `[review.deepseek]` settings.
+The default is `deepseek-flash`, effort `high`, context estimate `828000` tokens.
+Load `DEEPSEEK_API_KEY` into the MCP process at launch; keep it out of Git and TOML.
+[Setup, verification and rollback](mcp/codex-review/DEEPSEEK.md).
+DeepSeek/manual override every stage, including existing fix sessions; removing DeepSeek
+re-derives that fix reviewer. Other codex/claude values follow the owner matrix when owners are
+present. Provider switches preserve the audit trail and never reuse another backend's session.
 
 ## Collaboration flows (who designs × who implements)
 
@@ -182,9 +203,9 @@ Beyond picking a reviewer, you can split the **work itself** between the two mod
 | `codex+codex` | codex | claude | codex | claude | Codex CLI |
 | `codex+claude` | codex | claude | claude | codex | Codex CLI |
 
-- **Reviewers are derived, not configured** — each stage is reviewed by the counterpart of that
-  stage's owner, so cross-model review is preserved in every flow and self-review is
-  unrepresentable.
+- **The table shows default reviewers.** An explicit DeepSeek override replaces all reviewer
+  columns while preserving owners; manual forces manual delivery. DeepSeek also supplies the
+  independent review gate for proposal/preside work below.
 - **You drive from the design owner's CLI.** In split flows (`claude+codex` / `codex+claude`) the
   implement segment (implement → code review → fix → ready-to-test) runs in the implementer's CLI
   against a mandatory implement task card; `current.md` + the card carry the handoff.
@@ -251,14 +272,14 @@ merge* — where every step lands in docs, so work resumes cold and nothing is r
 - **Contract-first, small steps**: a behavior contract + acceptance is locked before code; one verifiable
   sub-item per round (not-done-until-accepted).
 - **Independent, pluggable review**: design/code/fix review by an independent model — `codex` (default) gives
-  cross-model heterogeneity that catches your own model's blind spots; `claude` / `manual` also work.
+  cross-model heterogeneity that catches your own model's blind spots; `claude` / `manual` / `deepseek` also work.
 - **Docs as the breakpoint**: `current.md` + task cards + `code-home:` keep a months-later-recoverable trail.
 - **Model tiering**: a strong model for judgment, a cheaper tier for mechanical agents (`model-tier-strategy.md`).
 - **Autonomy dial** (`[collaboration] autonomy` in config): run **`gated`** (you confirm each gate) or
   **`full-auto`** — the driver runs the whole loop and only stops to escalate when a decision is genuinely
   yours, ending in a single run report.
 - **Flow matrix** (`[collaboration] design_owner / implement_owner`): split design and implementation
-  between the two models (4 flows, "Collaboration flows" above) — the counterpart always reviews, and you
+  between the two models (4 flows, "Collaboration flows" above) — the counterpart reviews by default, and you
   drive from the design owner's CLI.
 - **Consumer extension blocks**: keep project-owned content inside ccsop-managed Markdown docs
   (`<!-- consumer:begin <slug> anchor="<section>" -->` … `<!-- consumer:end <slug> -->`) — `/sop-update`
@@ -291,6 +312,8 @@ self-verify boundary) and `workflow-overview.md` for the full flow.
 
 For explicit ccsop-owned Claude entries, the host may display the plugin-namespaced form `/ccsop:<name>`; it is equivalent to the table's logical `/...` form (including `/handoff` and `/sop-*`). The host-owned built-in `/simplify` is never plugin-namespaced.
 
+Codex lifecycle skills require the installed native plugin and Codex CLI >= 0.157.1; they are separate from the five repo-local skills. The host may display $ccsop:sop-init, $ccsop:sop-update and $ccsop:sop-lang.
+
 | Capability | Claude | Codex | Policy |
 |---|---|---|---|
 | `project-sop` | automatic (`project-sop`) | `$project-sop` | `managed-dual` |
@@ -298,9 +321,9 @@ For explicit ccsop-owned Claude entries, the host may display the plugin-namespa
 | `simplify` | `/simplify` | `$simplify` | `host-native-equivalent` |
 | `sop-flow` | `/sop-flow` | `$sop-flow` | `managed-dual` |
 | `sop-tier` | `/sop-tier` | `$sop-tier` | `managed-dual` |
-| `sop-init` | `/sop-init` | not available | `host-only` |
-| `sop-update` | `/sop-update` | not available | `host-only` |
-| `sop-lang` | `/sop-lang` | not available | `host-only` |
+| `sop-init` | `/sop-init` | `$sop-init` | `managed-dual` |
+| `sop-update` | `/sop-update` | `$sop-update` | `managed-dual` |
+| `sop-lang` | `/sop-lang` | `$sop-lang` | `managed-dual` |
 
 - Residual simplify divergence: Claude /simplify is host-implemented; consumer edits to SOP §5.A can change only the Claude-side guidance, while the Codex skill always reads its machine JSON.
 - Filesystem readiness does not prove that the current Codex session discovered a skill; verify from a new or reloaded session.

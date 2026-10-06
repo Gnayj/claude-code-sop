@@ -51,3 +51,5 @@ Dieses Dokument und das jedes Agenten `model:` (und `effort:`) Frontmatter verst
 Die Tabelle hier gibt die Richtlinie an; der Agent Frontmatter (`agents/*.md`) ist dort, wo es pro Agent landet.
 Wenn sich die Richtlinie ändert, aktualisieren Sie beide – oder, noch besser, behalten Sie die Richtlinie pro Agent bei `model:` im Einklang mit dem
 Die Stufe, die dieses Dokument der Rolle dieses Agenten zuordnet.
+
+DeepSeek-Review: Die Flow-Matrix in `claude-code-sop-collaboration.md §1.D` definiert den Override aller Phasen und die Fix-Sitzungsmigration. `[review.deepseek]` setzt model/effort separat sowie den Standard-Kontextnenner `828000`; Status zeigt `review_deepseek`. Codex-/Claude-Tiers steuern diese Werte nicht. Provider-Fehler verlangen explizite Wiederherstellung, keinen stillen Claude-Fallback.

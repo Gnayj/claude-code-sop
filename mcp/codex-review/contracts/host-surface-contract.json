@@ -14,6 +14,17 @@
       "sop-tier"
     ]
   },
+  "codex_plugin": {
+    "minimum_codex_cli": "0.157.1",
+    "manifest": ".codex-plugin/plugin.json",
+    "skills_root": "codex-skills",
+    "required_entries": [
+      "sop-init",
+      "sop-update",
+      "sop-lang"
+    ],
+    "unsupported_status": "native-plugin-host-unsupported"
+  },
   "claude_plugin_namespace": {
     "logical_prefix": "/",
     "installed_prefix": "/ccsop:",
@@ -161,7 +172,7 @@
     },
     {
       "id": "sop-init",
-      "policy": "host-only",
+      "policy": "managed-dual",
       "surfaces": {
         "claude": {
           "host": "claude",
@@ -169,15 +180,26 @@
           "artifact_ownership": "ccsop",
           "activation": "explicit",
           "artifact": "commands/sop-init.md"
+        },
+        "codex": {
+          "host": "codex",
+          "entry_kind": "skill",
+          "artifact_ownership": "ccsop",
+          "activation": "explicit",
+          "artifact": "codex-skills/sop-init/SKILL.md"
         }
       },
-      "shared_contract": null,
-      "rationale": "Repo-local Codex skills do not exist before bootstrap; the canonical source is the Claude plugin root.",
-      "follow_up": "universal-codex-plugin-design"
+      "shared_contract": {
+        "kind": "artifacts",
+        "artifacts": [
+          "commands/sop-init.md",
+          "codex-skills/references/lifecycle.md"
+        ]
+      }
     },
     {
       "id": "sop-update",
-      "policy": "host-only",
+      "policy": "managed-dual",
       "surfaces": {
         "claude": {
           "host": "claude",
@@ -185,15 +207,26 @@
           "artifact_ownership": "ccsop",
           "activation": "explicit",
           "artifact": "commands/sop-update.md"
+        },
+        "codex": {
+          "host": "codex",
+          "entry_kind": "skill",
+          "artifact_ownership": "ccsop",
+          "activation": "explicit",
+          "artifact": "codex-skills/sop-update/SKILL.md"
         }
       },
-      "shared_contract": null,
-      "rationale": "Update requires plugin provenance, manifest ownership, and interactive conflict adjudication.",
-      "follow_up": "universal-codex-plugin-design"
+      "shared_contract": {
+        "kind": "artifacts",
+        "artifacts": [
+          "commands/sop-update.md",
+          "codex-skills/references/lifecycle.md"
+        ]
+      }
     },
     {
       "id": "sop-lang",
-      "policy": "host-only",
+      "policy": "managed-dual",
       "surfaces": {
         "claude": {
           "host": "claude",
@@ -201,11 +234,22 @@
           "artifact_ownership": "ccsop",
           "activation": "explicit",
           "artifact": "commands/sop-lang.md"
+        },
+        "codex": {
+          "host": "codex",
+          "entry_kind": "skill",
+          "artifact_ownership": "ccsop",
+          "activation": "explicit",
+          "artifact": "codex-skills/sop-lang/SKILL.md"
         }
       },
-      "shared_contract": null,
-      "rationale": "Language changes require the plugin's canonical English source and maintained translation pipeline.",
-      "follow_up": "universal-codex-plugin-design"
+      "shared_contract": {
+        "kind": "artifacts",
+        "artifacts": [
+          "commands/sop-lang.md",
+          "codex-skills/references/lifecycle.md"
+        ]
+      }
     }
   ]
 }

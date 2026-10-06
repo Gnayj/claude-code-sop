@@ -127,6 +127,18 @@ const ManualProviderConfig = z.object({
   sessions_dir: z.string().default(""),
 }).default({ sessions_dir: "" });
 
+export const DeepSeekEffortSchema = z.enum(["low", "high", "max"]);
+export type DeepSeekEffort = z.infer<typeof DeepSeekEffortSchema>;
+const DeepSeekProviderConfig = z.object({
+  model: z.string().trim().min(1).max(200).default("deepseek-flash"),
+  effort: DeepSeekEffortSchema.default("high"),
+  key_env: z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/).default("DEEPSEEK_API_KEY"),
+  max_tokens: z.number().int().positive().max(393216).default(32768),
+  timeout_seconds: z.number().int().positive().max(3600).default(600),
+  // Operator-selected denominator for single-request context estimation, not an API limit.
+  context_window: z.number().int().positive().safe().default(828000),
+}).default({});
+
 // ---------- Flow matrix config (collaboration.md §1.D, design ccsop-flow-matrix) ----------
 // The two owner keys are OPTIONAL WITH NO DEFAULT — presence is load-bearing
 // (c_legacy_owner_presence): with BOTH absent the bridge stays in legacy mode and
@@ -253,6 +265,7 @@ export const ConfigSchema = z.object({
     codex: CodexProviderConfig,
     claude: ClaudeProviderConfig,
     manual: ManualProviderConfig,
+    deepseek: DeepSeekProviderConfig,
   }),
   codex: CodexConfig,
 });

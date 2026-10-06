@@ -2,14 +2,14 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **Deutsch**
 
-> **Claude Code SOP-Framework** – ein installierbares Claude-Code-Plugin, das einen
+> **ccsop-Auslieferungsframework** – ein installierbares Plugin für Claude Code und Codex, das einen
 > dokumentengesteuerten Auslieferungsworkflow bündelt, damit jedes Repository ihn in einem Schritt übernehmen kann.
 
 ccsop bündelt sieben an einem realen Projekt verfeinerte Bausteine in einem einzigen Plugin:
 
 1. eine **Auslieferungs-SOP** (Vertrag zuerst, kleine Schritte, erst nach Abnahme erledigt, Dokumente als Haltepunkt);
 2. ein **Zusammenarbeitsprotokoll** (Treiber + austauschbarer Reviewer; Review-Rahmen 9.A–9.E für design/code/fix);
-3. eine **austauschbare Review-MCP-Bridge** – `codex` | `claude` | `manual`;
+3. eine **austauschbare Review-MCP-Bridge** – `codex` | `claude` | `manual` | `deepseek`;
 4. **abgestufte Subagenten** (`verify-runner` / `doc-sync` / `deploy-runner`; mechanische Aufgaben nutzen ein günstigeres Modell);
 5. **Skills** (Claude `/handoff` / Codex `$handoff` als Startzusammenfassung, `project-sop` als Ausführungskarte);
 6. **Dokumentgerüste** (`docs/{records,methodology,plans,design,runbooks,references}` + Aufgabenvorlagen);
@@ -18,6 +18,9 @@ ccsop bündelt sieben an einem realen Projekt verfeinerte Bausteine in einem ein
 Installiere das Plugin, führe `/ccsop:sop-init` aus, wähle einen Review-Provider und liefere unter diesem Workflow aus.
 
 ## Schnellstart
+
+Für Codex-geführte Projekte siehe [Direkt aus Codex installieren](#direkt-aus-codex-installieren).
+Die folgende Befehlsfolge ist der Claude-Code-Einstieg.
 
 ```text
 1. ccsop installieren        → /plugin marketplace add Gnayj/claude-code-sop ; /plugin install ccsop@gnayj
@@ -40,21 +43,32 @@ ohne dafür die gesamte Projektdokumentation neu lesen zu müssen.
 
 ## Installation, Upgrade und Erstausführung
 
-### Wo soll es installiert werden?
+### Direkt aus Codex installieren
 
-Der unterstützte Installationsweg für aktuelle ccsop-Versionen ist der
-**Claude-Code-Plugin-Marktplatz**. Eine Plugin-Installation versorgt beide Hosts:
+Ab v0.4.0 kann Codex CLI >=0.157.1 ccsop installieren und die Lifecycle-Skills ohne eine
+Claude-Sitzung ausführen. Dasselbe Release behält den Claude-Code-Plugin-Einstieg.
 
-- Claude Code lädt die Plugin-Befehle und den MCP-Server `ccsop-review`.
-- `/ccsop:sop-init` und `/ccsop:sop-update` materialisieren die Projektdateien.
-  `/ccsop:sop-init` legt zusätzlich fünf Repository-lokale Codex-Skills unter `.agents/skills/`
-  an, wenn Codex am gewählten Ablauf beteiligt ist oder das Gerüst ausdrücklich angefordert
-  wurde; zuvor muss das Codex-Host-/Migrationstor bestanden sein. `/ccsop:sop-update` pflegt oder
-  migriert diese Skills bei einem Codex-Ablauf, einem Legacy-Baum oder einem bereits vorhandenen
-  kanonischen Baum. Ein fehlender Baum wird durch die letzte Bedingung allein nie neu erzeugt.
-- Die Codex CLI übernimmt dieses Projektwissen in einer neuen Sitzung. Aktuelle Versionen werden
-  nicht als universelles `.codex-plugin` ausgeliefert; installieren Sie daher keine zweite Kopie
-  mit `codex plugin add`.
+```bash
+codex plugin marketplace add Gnayj/claude-code-sop --ref v0.4.0
+codex plugin add ccsop@gnayj
+```
+
+Starten Sie im Ziel-Repository eine neue Codex-Sitzung und rufen Sie `$ccsop:sop-init` auf.
+Wählen Sie `codex+codex` und `deepseek`: Codex übernimmt Entwurf und Implementierung, DeepSeek
+prüft unabhängig. Die Initialisierung erzeugt fünf Projekt-Skills und die projektbezogene
+MCP-Registrierung. Speichern Sie den API-Schlüssel in der ignorierten lokalen env-Datei und
+starten Sie die MCP-Verbindung nach der Einrichtung neu. Details stehen in der
+[Codex-Anleitung für Installation, Upgrade und Prüfung](mcp/codex-review/CODEX.md).
+
+Die installierten Skills `$ccsop:sop-update` und `$ccsop:sop-lang` verwenden die bisherigen
+Provenance- und Inhaltsschutzregeln. Sie sind von den fünf Repository-Skills unter
+`.agents/skills/` getrennt. Prüfen Sie die Erkennung in einer neuen Sitzung.
+
+### Aus Claude Code installieren
+
+Der Claude-Code-Marktplatz bleibt unterstützt. `/ccsop:sop-init` und `/ccsop:sop-update`
+erzeugen dasselbe Projektgerüst und bei Codex-Beteiligung die Projekt-Skills. Wählen Sie den
+Installer für Ihren führenden Host; beide verwenden dieselben Vorlagen und dieselbe Bridge.
 
 Veröffentlichte Installationen enthalten die Review-Bridge als **vorgefertigtes, eigenständiges
 JavaScript-Bundle**. Es ist kein TypeScript-Build nötig; wenn bereits eine kompatible und
@@ -62,7 +76,7 @@ authentifizierte Codex CLI verfügbar ist, entfällt auch `npm install`. Der Ein
 Aktualisierungsbefehl bietet den Paket-Fallback nur an, wenn keine Codex-Binärdatei gefunden wird.
 Node.js bleibt zum Ausführen des gebündelten MCP-Servers erforderlich.
 
-### Neuinstallation
+### Neuinstallation in Claude Code
 
 Im Claude-Code:
 
@@ -85,7 +99,7 @@ neue Projektkonfiguration lesen.
 Jedes ccsop-Release besitzt eine Plugin-Version und einen unveränderlichen Git-Tag; der Marktplatz
 verweist auf den aktuellen Release-Commit.
 
-### Aktualisieren Sie eine vorhandene Installation
+### Vorhandene Claude-Code-Installation aktualisieren
 
 Führen Sie für eine Installation im Benutzerbereich Folgendes über die Shell aus:
 
@@ -178,9 +192,15 @@ im Namensraum, beispielsweise `/ccsop:sop-init`.
 | `codex` (Standard) | Prüfung durch den gebündelten Codex-Anbieter | **modellübergreifende Heterogenität** – ein unabhängiges Modell erkennt blinde Flecken des Fahrermodells; dies ist der verifizierte Pfad | benötigt Node sowie eine kompatible, authentifizierte Codex CLI oder den optionalen Paket-Fallback |
 | `claude` | Prüfung über Claude CLI oder Anthropic API | unterstützt ein angemeldetes CLI-Abonnement oder API-basierte Ausführung | **keine modellübergreifende Heterogenität** – eine neue adversarielle Instanz hilft, ist aber nicht gleichwertig; benötigt kompatible authentifizierte CLI oder API-Schlüssel |
 | `manual` | erzeugt einen Prompt, in den ein Urteil zurückgegeben wird | keine Abhängigkeiten; menschlicher oder externer Reviewer | zweiphasig (vorbereiten → einreichen); Sie liefern das Urteil |
+| `deepseek` | offizielle DeepSeek-API | unabhängiges Review bei Codex als Treiber; keine Claude CLI | API-Schlüssel/Guthaben erforderlich; injizierte Dokumente/Diffs ohne Repository-Werkzeuge |
 
-Zum Wechseln des Anbieters ändern Sie `review.provider` in `.codex-review/config.toml`. Der Wechsel
-macht die vorherige Sitzung ungültig; Threads werden nicht anbieterübergreifend wiederverwendet.
+DeepSeek wird per Operator-Einstellung `review.provider="deepseek"` und `[review.deepseek]`
+gewählt. Standard: `deepseek-flash`, Aufwand `high`, Kontextnenner `828000` Tokens.
+`DEEPSEEK_API_KEY` beim MCP-Start laden; niemals in Git oder TOML speichern.
+[Einrichtung, Prüfung und Rückkehr](mcp/codex-review/DEEPSEEK.md).
+DeepSeek/manual überschreiben alle Phasen einschließlich bestehender Fix-Sitzungen. Nach Entfernen
+von DeepSeek wird der Fix-Reviewer neu abgeleitet. Sonst gilt bei vorhandenen Ownern die Matrix.
+Anbieterwechsel erhalten das Audit und verwenden keine fremden Backend-Sitzungen wieder.
 
 ## Kollaborationsabläufe (wer entwirft × wer implementiert)
 
@@ -195,9 +215,9 @@ aufteilen (`claude-code-sop-collaboration.md §1.D`). Es gibt vier umschaltbare 
 | `codex+codex` | Codex | Claude | Codex | Claude | Codex CLI |
 | `codex+claude` | Codex | Claude | Claude | Codex | Codex CLI |
 
-- **Reviewer werden abgeleitet, nicht konfiguriert.** Jede Phase wird vom Gegenmodell des jeweiligen
-  Owners geprüft. Damit bleibt die modellübergreifende Prüfung in jedem Ablauf erhalten und
-  Selbstprüfung ist nicht darstellbar.
+- **Die Tabelle zeigt Standard-Reviewer.** DeepSeek ersetzt bei expliziter Auswahl alle Reviewer,
+  ohne die Owner zu ändern; manual erzwingt manuelle Zustellung. DeepSeek übernimmt auch die
+  unabhängige Prüfschranke der nachfolgend beschriebenen Proposal-/Preside-Abläufe.
 - **Gesteuert wird über die CLI des Design-Owners.** In geteilten Abläufen (`claude+codex` /
   `codex+claude`) läuft der Abschnitt Implementierung → Codereview → Fix → testbereit in der CLI
   des Implementierers. Grundlage ist eine verpflichtende Implementierungs-Aufgabenkarte;
@@ -271,7 +291,7 @@ Arbeit auch nach längerer Pause fortgesetzt werden kann, ohne Entscheidungen ne
   pro Runde wird genau ein nachweisbarer Teilpunkt umgesetzt und erst nach Abnahme abgeschlossen.
 - **Unabhängige, austauschbare Reviews:** Design-, Code- und Fix-Reviews kommen von einem
   unabhängigen Modell. `codex` als Standard schafft modellübergreifende Heterogenität und erkennt
-  blinde Flecken des Fahrermodells; `claude` und `manual` werden ebenfalls unterstützt.
+  blinde Flecken des Fahrermodells; `claude`, `manual` und `deepseek` werden ebenfalls unterstützt.
 - **Dokumente als Haltepunkt:** `current.md`, Aufgabenkarten und `code-home:` halten eine auch Monate
   später wiederherstellbare Spur.
 - **Modellstufen:** Ein starkes Modell übernimmt Beurteilungen, günstigere Stufen erledigen
@@ -280,7 +300,7 @@ Arbeit auch nach längerer Pause fortgesetzt werden kann, ohne Entscheidungen ne
   zu bestätigen, oder **`full-auto`**. Dann durchläuft der Treiber den gesamten Zyklus und stoppt
   nur bei Entscheidungen, die tatsächlich Ihnen gehören; am Ende steht ein einziger Laufbericht.
 - **Ablaufmatrix** (`[collaboration] design_owner / implement_owner`): Design und Implementierung
-  lassen sich in vier Abläufen zwischen den Modellen aufteilen. Das Gegenmodell prüft immer;
+  lassen sich in vier Abläufen zwischen den Modellen aufteilen. Standardmäßig prüft das Gegenmodell;
   gesteuert wird über die CLI des Design-Owners.
 - **Consumer-Erweiterungsblöcke:** Bewahren Sie projekteigene Inhalte in von ccsop verwalteten Markdown-Dokumenten auf
   (`<!-- consumer:begin <slug> anchor="<section>" -->` … `<!-- consumer:end <slug> -->`) — `/sop-update`
@@ -321,6 +341,8 @@ Ablauf.
 
 Bei expliziten ccsop-eigenen Claude-Einstiegen kann der Host die Plugin-Namespace-Form `/ccsop:<name>` anzeigen; sie entspricht der logischen Form `/...` in der Tabelle (einschließlich `/handoff` und `/sop-*`). Das hosteigene Built-in `/simplify` erhält niemals einen Plugin-Namespace.
 
+Codex-Lifecycle-Skills benötigen das installierte native Plugin und Codex CLI >= 0.157.1; sie sind von den fünf Repository-Skills getrennt. Der Host kann $ccsop:sop-init, $ccsop:sop-update und $ccsop:sop-lang anzeigen.
+
 | Funktion | Claude | Codex | Richtlinie |
 |---|---|---|---|
 | `project-sop` | automatisch (`project-sop`) | `$project-sop` | `managed-dual` |
@@ -328,9 +350,9 @@ Bei expliziten ccsop-eigenen Claude-Einstiegen kann der Host die Plugin-Namespac
 | `simplify` | `/simplify` | `$simplify` | `host-native-equivalent` |
 | `sop-flow` | `/sop-flow` | `$sop-flow` | `managed-dual` |
 | `sop-tier` | `/sop-tier` | `$sop-tier` | `managed-dual` |
-| `sop-init` | `/sop-init` | nicht verfügbar | `host-only` |
-| `sop-update` | `/sop-update` | nicht verfügbar | `host-only` |
-| `sop-lang` | `/sop-lang` | nicht verfügbar | `host-only` |
+| `sop-init` | `/sop-init` | `$sop-init` | `managed-dual` |
+| `sop-update` | `/sop-update` | `$sop-update` | `managed-dual` |
+| `sop-lang` | `/sop-lang` | `$sop-lang` | `managed-dual` |
 
 - Verbleibende simplify-Abweichung: Claude `/simplify` wird vom Host implementiert; Consumer-Änderungen an SOP §5.A können nur die Claude-Anleitung ändern, während der Codex-Skill stets das Maschinen-JSON liest.
 - Dateisystem-Bereitschaft beweist nicht, dass die aktuelle Codex-Sitzung einen Skill erkannt hat; prüfen Sie dies in einer neuen oder neu geladenen Sitzung.

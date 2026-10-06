@@ -33147,6 +33147,7 @@ var CONTROL_SURFACE_CONTRACT_V2 = {
 };
 var HOST_SURFACE_SCHEMA_V1 = 1;
 var HOST_SURFACE_CONTRACT_VERSION_V1 = 1;
+var MIN_CODEX_PLUGIN_HOST_VERSION = "0.157.1";
 var HOST_SURFACE_SIMPLIFY_DIVERGENCE = "Claude /simplify is host-implemented; consumer edits to SOP \xA75.A can change only the Claude-side guidance, while the Codex skill always reads its machine JSON.";
 var HOST_SURFACE_CONTRACT_V1 = {
   schema_version: HOST_SURFACE_SCHEMA_V1,
@@ -33157,6 +33158,13 @@ var HOST_SURFACE_CONTRACT_V1 = {
     legacy_root: LEGACY_CODEX_SKILL_ROOT,
     minimum_codex_cli: MIN_CODEX_SKILL_HOST_VERSION,
     required_entries: [...CONTROL_SURFACE_CONTRACT_V1.skills.names]
+  },
+  codex_plugin: {
+    minimum_codex_cli: MIN_CODEX_PLUGIN_HOST_VERSION,
+    manifest: ".codex-plugin/plugin.json",
+    skills_root: "codex-skills",
+    required_entries: ["sop-init", "sop-update", "sop-lang"],
+    unsupported_status: "native-plugin-host-unsupported"
   },
   claude_plugin_namespace: {
     logical_prefix: "/",
@@ -33299,7 +33307,7 @@ var HOST_SURFACE_CONTRACT_V1 = {
     },
     {
       id: "sop-init",
-      policy: "host-only",
+      policy: "managed-dual",
       surfaces: {
         claude: {
           host: "claude",
@@ -33307,15 +33315,23 @@ var HOST_SURFACE_CONTRACT_V1 = {
           artifact_ownership: "ccsop",
           activation: "explicit",
           artifact: "commands/sop-init.md"
+        },
+        codex: {
+          host: "codex",
+          entry_kind: "skill",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "codex-skills/sop-init/SKILL.md"
         }
       },
-      shared_contract: null,
-      rationale: "Repo-local Codex skills do not exist before bootstrap; the canonical source is the Claude plugin root.",
-      follow_up: "universal-codex-plugin-design"
+      shared_contract: {
+        kind: "artifacts",
+        artifacts: ["commands/sop-init.md", "codex-skills/references/lifecycle.md"]
+      }
     },
     {
       id: "sop-update",
-      policy: "host-only",
+      policy: "managed-dual",
       surfaces: {
         claude: {
           host: "claude",
@@ -33323,15 +33339,23 @@ var HOST_SURFACE_CONTRACT_V1 = {
           artifact_ownership: "ccsop",
           activation: "explicit",
           artifact: "commands/sop-update.md"
+        },
+        codex: {
+          host: "codex",
+          entry_kind: "skill",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "codex-skills/sop-update/SKILL.md"
         }
       },
-      shared_contract: null,
-      rationale: "Update requires plugin provenance, manifest ownership, and interactive conflict adjudication.",
-      follow_up: "universal-codex-plugin-design"
+      shared_contract: {
+        kind: "artifacts",
+        artifacts: ["commands/sop-update.md", "codex-skills/references/lifecycle.md"]
+      }
     },
     {
       id: "sop-lang",
-      policy: "host-only",
+      policy: "managed-dual",
       surfaces: {
         claude: {
           host: "claude",
@@ -33339,11 +33363,19 @@ var HOST_SURFACE_CONTRACT_V1 = {
           artifact_ownership: "ccsop",
           activation: "explicit",
           artifact: "commands/sop-lang.md"
+        },
+        codex: {
+          host: "codex",
+          entry_kind: "skill",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "codex-skills/sop-lang/SKILL.md"
         }
       },
-      shared_contract: null,
-      rationale: "Language changes require the plugin's canonical English source and maintained translation pipeline.",
-      follow_up: "universal-codex-plugin-design"
+      shared_contract: {
+        kind: "artifacts",
+        artifacts: ["commands/sop-lang.md", "codex-skills/references/lifecycle.md"]
+      }
     }
   ]
 };
@@ -33372,7 +33404,7 @@ var SIMPLIFY_CONTRACT_V2 = {
 
 // src/types.ts
 var ReviewStage = external_exports.enum(["design", "code", "fix"]);
-var ProviderKindSchema = external_exports.enum(["codex", "claude", "manual"]);
+var ProviderKindSchema = external_exports.enum(["codex", "claude", "manual", "deepseek"]);
 var DesignVerdict = external_exports.enum([
   "Go",
   "Go-after-fixes",
@@ -33790,6 +33822,16 @@ var ManualProviderConfig = external_exports.object({
   // "" = reuse paths.sessions_dir; otherwise an explicit dir for manual prompt/verdict files.
   sessions_dir: external_exports.string().default("")
 }).default({ sessions_dir: "" });
+var DeepSeekEffortSchema = external_exports.enum(["low", "high", "max"]);
+var DeepSeekProviderConfig = external_exports.object({
+  model: external_exports.string().trim().min(1).max(200).default("deepseek-flash"),
+  effort: DeepSeekEffortSchema.default("high"),
+  key_env: external_exports.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/).default("DEEPSEEK_API_KEY"),
+  max_tokens: external_exports.number().int().positive().max(393216).default(32768),
+  timeout_seconds: external_exports.number().int().positive().max(3600).default(600),
+  // Operator-selected denominator for single-request context estimation, not an API limit.
+  context_window: external_exports.number().int().positive().safe().default(828e3)
+}).default({});
 var OwnerSchema = external_exports.enum(["claude", "codex"]);
 var CollaborationSchema = external_exports.object({
   // Operational autonomy dial (collaboration.md §1.A) — accepted here so consumer configs
@@ -33855,7 +33897,8 @@ var ConfigSchema = external_exports.object({
     fix: ReviewStageConfig,
     codex: CodexProviderConfig,
     claude: ClaudeProviderConfig,
-    manual: ManualProviderConfig
+    manual: ManualProviderConfig,
+    deepseek: DeepSeekProviderConfig
   }),
   codex: CodexConfig
 });
@@ -35808,13 +35851,187 @@ var ManualProvider = class {
   }
 };
 
+// src/providers/deepseek.ts
+import { randomUUID as randomUUID3 } from "node:crypto";
+var REVIEW_SYSTEM = [
+  "You are an independent software reviewer. You did not write the material under review.",
+  "Check correctness, missing requirements, regressions and tests using the supplied evidence.",
+  "Report concrete findings with file/line evidence; do not invent repository access or issues.",
+  "Follow the authoritative reviewer contract in the user message.",
+  "Return ONLY its required JSON object, without prose, markdown fences or hidden reasoning."
+].join(" ");
+var DeepSeekProvider = class {
+  constructor(client, config2) {
+    this.client = client;
+    this.config = config2;
+  }
+  kind = "deepseek";
+  can_read_repo = false;
+  async openSession(stage, designId, prior) {
+    return {
+      kind: this.kind,
+      stage,
+      designId,
+      // A local audit identity only. Every HTTP request is fresh; no remote resume exists.
+      externalSessionId: prior?.provider_kind === this.kind && prior.external_session_id ? prior.external_session_id : `deepseek:${randomUUID3()}`
+    };
+  }
+  async runTurn(input, session) {
+    const result = await this.client.runTurn({
+      system: REVIEW_SYSTEM,
+      userPrompt: input.text,
+      model: this.config.model,
+      effort: this.config.effort,
+      maxTokens: this.config.max_tokens,
+      timeoutSeconds: this.config.timeout_seconds
+    });
+    return {
+      kind: "turn",
+      text: result.text,
+      provider_session_id: session.externalSessionId,
+      usage: {
+        input: result.usage.inputTokens,
+        output: result.usage.outputTokens,
+        total: result.usage.totalTokens,
+        context_usage_pct: Math.min(1, result.usage.inputTokens / this.config.context_window)
+      },
+      warnings: [`DeepSeek response model=${result.model}`]
+    };
+  }
+  reviewerProvenance() {
+    return `DeepSeek reviewer backend=api model=${this.config.model} effort=${this.config.effort} context_window=${this.config.context_window} context_usage_source=estimated`;
+  }
+  closeSession(_session) {
+  }
+};
+
+// src/deepseek-client.ts
+var DEEPSEEK_ENDPOINT = "https://api.deepseek.com/chat/completions";
+var DEEPSEEK_MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
+var Tokens = external_exports.number().int().nonnegative().safe();
+var Completion = external_exports.object({
+  model: external_exports.string().min(1),
+  choices: external_exports.array(external_exports.object({
+    finish_reason: external_exports.literal("stop"),
+    message: external_exports.object({
+      content: external_exports.string().trim().min(1),
+      tool_calls: external_exports.array(external_exports.unknown()).max(0).nullish(),
+      function_call: external_exports.null().optional()
+    })
+  })).length(1),
+  usage: external_exports.object({
+    prompt_tokens: Tokens,
+    completion_tokens: Tokens,
+    total_tokens: Tokens
+  }).refine((v) => v.total_tokens === v.prompt_tokens + v.completion_tokens)
+});
+var DeepSeekRequestError = class extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "DeepSeekRequestError";
+  }
+};
+var OfficialDeepSeekClient = class {
+  constructor(opts) {
+    this.opts = opts;
+  }
+  async runTurn(input) {
+    const key = process.env[this.opts.keyEnv]?.trim();
+    if (!key) {
+      throw new DeepSeekRequestError(
+        `DeepSeek API key missing: set ${this.opts.keyEnv} in the review bridge process environment`
+      );
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), input.timeoutSeconds * 1e3);
+    try {
+      const response = await (this.opts.fetch ?? globalThis.fetch)(DEEPSEEK_ENDPOINT, {
+        method: "POST",
+        redirect: "error",
+        signal: controller.signal,
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+        body: JSON.stringify({
+          model: input.model,
+          thinking: { type: "enabled" },
+          reasoning_effort: input.effort,
+          max_tokens: input.maxTokens,
+          response_format: { type: "json_object" },
+          messages: [
+            { role: "system", content: input.system },
+            { role: "user", content: input.userPrompt }
+          ]
+        })
+      });
+      if (!response.ok) {
+        await response.body?.cancel();
+        const hint = response.status === 401 ? "check the API key" : response.status === 402 ? "check API balance" : response.status === 429 ? "rate limited; retry later" : "request failed";
+        throw new DeepSeekRequestError(`DeepSeek HTTP ${response.status}: ${hint}`);
+      }
+      if (!response.body) throw new DeepSeekRequestError("DeepSeek response body missing");
+      const reader = response.body.getReader();
+      const chunks = [];
+      let size = 0;
+      try {
+        for (; ; ) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          size += value.byteLength;
+          if (size > DEEPSEEK_MAX_RESPONSE_BYTES) {
+            await reader.cancel();
+            throw new DeepSeekRequestError("DeepSeek response exceeds 4 MiB limit");
+          }
+          chunks.push(value);
+        }
+      } finally {
+        reader.releaseLock();
+      }
+      let raw;
+      try {
+        raw = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+      } catch {
+        throw new DeepSeekRequestError("DeepSeek returned invalid response JSON");
+      }
+      const stopped = external_exports.object({ choices: external_exports.array(external_exports.object({
+        finish_reason: external_exports.enum(["length", "content_filter", "tool_calls", "insufficient_system_resource", "aborted"])
+      })).min(1) }).safeParse(raw);
+      if (stopped.success) {
+        const reason = stopped.data.choices[0].finish_reason;
+        throw new DeepSeekRequestError(`DeepSeek completion stopped: ${reason}` + (reason === "length" ? "; increase max_tokens or reduce review scope" : "; no review accepted"));
+      }
+      const parsed = Completion.safeParse(raw);
+      if (!parsed.success) {
+        throw new DeepSeekRequestError(
+          "DeepSeek incomplete or invalid completion: expected stop, nonempty text, no tools and valid usage"
+        );
+      }
+      const data = parsed.data;
+      return {
+        text: data.choices[0].message.content,
+        model: data.model,
+        usage: {
+          inputTokens: data.usage.prompt_tokens,
+          outputTokens: data.usage.completion_tokens,
+          totalTokens: data.usage.total_tokens
+        }
+      };
+    } catch (error2) {
+      if (error2 instanceof DeepSeekRequestError) throw error2;
+      throw new DeepSeekRequestError(controller.signal.aborted ? "DeepSeek request timed out" : "DeepSeek network or response read failed");
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+};
+
 // src/providers/factory.ts
 var DEFAULT_CLAUDE_MODEL = "claude-opus-4-8";
 function counterpartOf(owner) {
   return owner === "claude" ? "codex" : "claude";
 }
 function providerKindForStage(stage, config2) {
-  if (config2.review.provider === "manual") return "manual";
+  if (config2.review.provider === "manual" || config2.review.provider === "deepseek") {
+    return config2.review.provider;
+  }
   const { design_owner, implement_owner } = config2.collaboration;
   if (design_owner === void 0 && implement_owner === void 0) {
     return config2.review.provider;
@@ -35847,6 +36064,13 @@ function createReviewProvider(deps) {
         keyEnv: c.key_env,
         ...cliClient ? { cliClient } : {}
       });
+    }
+    case "deepseek": {
+      const c = deps.config.review.deepseek;
+      return new DeepSeekProvider(
+        deps.deepseekClient ?? new OfficialDeepSeekClient({ keyEnv: c.key_env }),
+        c
+      );
     }
     case "manual": {
       const override = deps.config.review.manual.sessions_dir;
@@ -36599,7 +36823,7 @@ async function runReviewFlow(deps, input) {
   try {
     const persistedState = threadManager.read(input.designId);
     const existingState = persistedState?.archived ? null : persistedState;
-    const stageKind = config2.review.provider === "manual" ? "manual" : input.stage === "fix" && existingState && !existingState.archived ? existingState.provider_kind : providerKindForStage(input.stage, config2);
+    const stageKind = config2.review.provider === "manual" || config2.review.provider === "deepseek" ? config2.review.provider : input.stage === "fix" && existingState && existingState.provider_kind !== "deepseek" ? existingState.provider_kind : providerKindForStage(input.stage, config2);
     const provider = providerFor(stageKind);
     activeProvider = provider;
     const projectRoot = resolveProjectPath(config2, configBaseDir, ".");
@@ -36950,7 +37174,7 @@ function renderColdStartPreface(recent, oldUsagePct, reason) {
 var designReviewToolName = "codex_design_review";
 var designReviewToolSchema = {
   name: designReviewToolName,
-  description: "Run a Codex design pre-review. ONLY call when claude-code-sop-collaboration.md \xA74.5 trigger conditions are hit.",
+  description: "Run a design pre-review using the configured reviewer. ONLY call when claude-code-sop-collaboration.md \xA74.5 trigger conditions are hit.",
   inputSchema: {
     type: "object",
     properties: {
@@ -37010,7 +37234,7 @@ async function handleDesignReview(deps, rawInput) {
 var codeReviewToolName = "codex_code_review";
 var codeReviewToolSchema = {
   name: codeReviewToolName,
-  description: "Run a Codex code review on the implement diff. Verdict \u2208 {Pass, Pass-after-fixes, Rereview-after-fixes, No-Go}.",
+  description: "Run a code review using the configured reviewer on the implement diff. Verdict \u2208 {Pass, Pass-after-fixes, Rereview-after-fixes, No-Go}.",
   inputSchema: {
     type: "object",
     properties: {
@@ -37087,7 +37311,7 @@ async function handleCodeReview(deps, rawInput) {
 var fixReviewToolName = "codex_fix_review";
 var fixReviewToolSchema = {
   name: fixReviewToolName,
-  description: "Run a Codex fix-review against previous-round Critical/Important conclusions. Verdict \u2208 {All-fixed, Partial, New-issues, Rereview-after-fixes, No-Go}.",
+  description: "Run a fix-review using the configured reviewer against previous-round Critical/Important conclusions. Verdict \u2208 {All-fixed, Partial, New-issues, Rereview-after-fixes, No-Go}.",
   inputSchema: {
     type: "object",
     properties: {
@@ -41194,6 +41418,13 @@ function get(raw, section, key) {
   for (const part of section.split(".")) cursor = record2(cursor)[part];
   return record2(cursor)[key];
 }
+function deepSeekStatus(raw) {
+  const fields = ["model", "effort", "context_window", "max_tokens", "timeout_seconds"];
+  return Object.fromEntries(fields.flatMap((key) => {
+    const value = get(raw, "review.deepseek", key);
+    return typeof value === "string" || typeof value === "number" ? [[key, value]] : [];
+  }));
+}
 function requireExpectedSha(action, expected, actual) {
   if (expected !== actual) {
     throw new Error(
@@ -41359,6 +41590,7 @@ function statusResult(action, snapshot) {
       ...config2.collaboration.design_owner ? { design_owner: config2.collaboration.design_owner } : {},
       ...config2.collaboration.implement_owner ? { implement_owner: config2.collaboration.implement_owner } : {},
       review_provider: config2.review.provider,
+      review_deepseek: deepSeekStatus(config2),
       codex_implement_enabled: config2.implement.enabled,
       claude_implement_enabled: config2.implement.claude.enabled,
       claude_implement_readiness: claudeReadiness(snapshot),
@@ -41442,6 +41674,7 @@ function rawStatusResult(action, snapshot, validationError) {
       ...implementOwner !== void 0 ? { implement_owner: implementOwner } : {},
       ...rawString(snapshot.raw, "review", "provider") ? { review_provider: rawString(snapshot.raw, "review", "provider") } : {},
       ...typeof implementEnabled === "boolean" ? { codex_implement_enabled: implementEnabled } : {},
+      review_deepseek: deepSeekStatus(snapshot.raw),
       ...typeof get(snapshot.raw, "implement.claude", "enabled") === "boolean" ? {
         claude_implement_enabled: get(
           snapshot.raw,

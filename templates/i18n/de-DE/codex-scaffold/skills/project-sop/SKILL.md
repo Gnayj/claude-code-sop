@@ -22,6 +22,8 @@ Gestaltungsprinzipien:
 2. `docs/records/current.md` ist der Live-Status-Haltepunkt – lesen Sie ihn zuerst und aktualisieren Sie ihn bei Übergaben.
 3. Priorisieren Sie, dass die Ausführung nicht zurückgeht.
 
+Reviewer-Priorität: Vor Anwendung der unten genannten Standard-Gegenmodelle die Override-Regel der Flow-Matrix lesen. Eine explizite DeepSeek-Auswahl ist unabhängig von den Codex-Ownern und gilt für Design/Code/Fix.
+
 ## Welche Rolle spielt diese Sitzung? (Flussmatrix)
 
 Lesen Sie `[collaboration]` aus `.codex-review/config.toml`, wenn die Datei existiert. Fehlt sie, behandeln Sie

@@ -120,6 +120,7 @@ export interface CcsopConfigureResult {
     design_owner?: string;
     implement_owner?: string;
     review_provider?: string;
+    review_deepseek?: Record<string, string | number>;
     codex_implement_enabled?: boolean;
     claude_implement_enabled?: boolean;
     claude_implement_readiness?: {
@@ -143,6 +144,14 @@ function get(raw: unknown, section: string, key: string): unknown {
   let cursor: unknown = raw;
   for (const part of section.split(".")) cursor = record(cursor)[part];
   return record(cursor)[key];
+}
+
+function deepSeekStatus(raw: unknown): Record<string, string | number> {
+  const fields = ["model", "effort", "context_window", "max_tokens", "timeout_seconds"];
+  return Object.fromEntries(fields.flatMap(key => {
+    const value = get(raw, "review.deepseek", key);
+    return typeof value === "string" || typeof value === "number" ? [[key, value]] : [];
+  }));
 }
 
 function requireExpectedSha(
@@ -378,6 +387,7 @@ function statusResult(
         ? { implement_owner: config.collaboration.implement_owner }
         : {}),
       review_provider: config.review.provider,
+      review_deepseek: deepSeekStatus(config),
       codex_implement_enabled: config.implement.enabled,
       claude_implement_enabled: config.implement.claude.enabled,
       claude_implement_readiness: claudeReadiness(snapshot),
@@ -489,6 +499,7 @@ function rawStatusResult(
       ...(typeof implementEnabled === "boolean"
         ? { codex_implement_enabled: implementEnabled }
         : {}),
+      review_deepseek: deepSeekStatus(snapshot.raw),
       ...(typeof get(snapshot.raw, "implement.claude", "enabled") === "boolean"
         ? {
             claude_implement_enabled: get(

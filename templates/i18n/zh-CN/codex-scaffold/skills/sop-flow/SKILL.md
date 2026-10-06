@@ -23,3 +23,4 @@ description: 查看或显式设置 Codex 主推工作的 ccsop standing flow：c
 - implement owner 变化时展示 server 的 `safety_disable=true` 与被强制写回的
   `[implement.claude].enabled=false`。
 - tool 缺失/过旧/bridge 未重启时零写并提示 `/mcp` 重连/重启；禁止 TOML/shell fallback。
+- 展示 status 的 `review_provider` / `review_deepseek`；按引用契约处理 DeepSeek 覆盖，不固定展示对侧模型。

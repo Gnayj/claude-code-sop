@@ -21,6 +21,8 @@ ccsop 采纳仓库的 Codex 侧**执行地图**。与其 Claude 侧同胞（`.cl
 2. `docs/records/current.md` 是活的状态断点 —— 先读它，交接时更新它。
 3. 以不产生执行回撤为第一优先级。
 
+Reviewer 优先级：使用下文任何默认对侧 reviewer 前，先读流程矩阵的覆盖规则。显式 DeepSeek 选择独立于 Codex owner，design/code/fix 均按该规则执行。
+
 ## 本 session 是什么角色？（流程矩阵）
 
 `.codex-review/config.toml` 存在时读其 `[collaboration]`；若文件不存在，将两个 owner key 都视为缺失，

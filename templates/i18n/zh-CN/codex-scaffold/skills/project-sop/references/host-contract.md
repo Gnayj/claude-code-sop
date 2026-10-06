@@ -10,6 +10,8 @@
 
 对 ccsop-owned Claude 显式入口，宿主做 namespace 或消歧时可能显示 plugin 形式 `/ccsop:<name>`；它与表中的逻辑 `/...` 形式等价（包括 `/handoff` 与 `/sop-*`）。host-owned built-in `/simplify` 永不加 plugin namespace。
 
+Codex 生命周期技能要求已安装原生插件且 Codex CLI >= 0.157.1；它们与五个仓库技能独立。宿主可能显示 $ccsop:sop-init、$ccsop:sop-update 和 $ccsop:sop-lang。
+
 | 能力 | Claude | Codex | 策略 |
 |---|---|---|---|
 | `project-sop` | 自动触发 (`project-sop`) | `$project-sop` | `managed-dual` |
@@ -17,13 +19,10 @@
 | `simplify` | `/simplify` | `$simplify` | `host-native-equivalent` |
 | `sop-flow` | `/sop-flow` | `$sop-flow` | `managed-dual` |
 | `sop-tier` | `/sop-tier` | `$sop-tier` | `managed-dual` |
-| `sop-init` | `/sop-init` | 不可用 | `host-only` |
-| `sop-update` | `/sop-update` | 不可用 | `host-only` |
-| `sop-lang` | `/sop-lang` | 不可用 | `host-only` |
+| `sop-init` | `/sop-init` | `$sop-init` | `managed-dual` |
+| `sop-update` | `/sop-update` | `$sop-update` | `managed-dual` |
+| `sop-lang` | `/sop-lang` | `$sop-lang` | `managed-dual` |
 
 - simplify 残余差异: Claude `/simplify` 由宿主实现；consumer 修改 SOP §5.A 可能只改变 Claude 侧指导，而 Codex skill 始终读取 machine JSON。
-- host-only 原因 `sop-init`: bootstrap 前 repo-local Codex skills 尚不存在；canonical source 位于 Claude plugin root。 (follow-up: `universal-codex-plugin-design`)
-- host-only 原因 `sop-update`: update 依赖 plugin provenance、manifest ownership 与交互式 conflict adjudication。 (follow-up: `universal-codex-plugin-design`)
-- host-only 原因 `sop-lang`: 语言切换依赖 plugin canonical EN source 与 maintained translation pipeline。 (follow-up: `universal-codex-plugin-design`)
 
 - filesystem ready 不证明当前 Codex session 已发现 skill；必须在新开或 reload 后的 session 验证。

@@ -10,8 +10,8 @@
   "plugins": [
     {
       "name": "ccsop",
-      "source": ".",
-      "description": "Claude Code SOP framework: an installable plugin packaging a document-driven delivery SOP, dual-model collaboration protocol, pluggable review MCP bridge (codex | claude | manual), tiered subagents, skills, doc scaffolding, and a model-tier strategy. Install, then run /sop-init."
+      "source": "./",
+      "description": "ccsop delivery workflow for Claude Code and Codex, with native lifecycle skills, project scaffolding and independent DeepSeek, Codex, Claude or manual review."
     }
   ]
 }
