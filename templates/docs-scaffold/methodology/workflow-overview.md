@@ -2,7 +2,9 @@
 
 > End-to-end overview of the `driver-led + auto review` flow, integrating the SOP, collaboration
 > protocol, and review-bridge design. **No new rules** — integration + quick reference only.
-> "Driver" = implementing agent; "reviewer" = whatever `review.provider` selects.
+> "Driver" = driving session (`design_owner` owns clarification/design/dev_mode/acceptance/closeout;
+> `implement_owner` owns implementation/TDD/self-test; they coincide in single-owner flows, see
+> collaboration §1.D); "reviewer" = whatever `review.provider` selects.
 
 ## 1. Collaboration modes (quick reference)
 
@@ -10,8 +12,8 @@ Two live modes (see `claude-code-sop-collaboration.md §1`):
 
 | Mode | Review communication | implement / closeout | When |
 |---|---|---|---|
-| **`driver-led + auto review`** (default when the bridge is wired) | MCP auto-invokes the reviewer (`codex_design_review` / `codex_code_review` / `codex_fix_review`) | driver implements + closes out | day-to-day iteration |
-| `driver-led + reviewer gate` | user **manually** forwards diff / verdict (or `review.provider=manual`) | driver implements + closes out | bridge down, or manual control wanted |
+| **`driver-led + auto review`** (default when the bridge is wired) | MCP auto-invokes the reviewer (`codex_design_review` / `codex_code_review` / `codex_fix_review`) | `implement_owner` implements; `design_owner` (driver) closes out (same session in single-owner flows) | day-to-day iteration |
+| `driver-led + reviewer gate` | user **manually** forwards diff / verdict (or `review.provider=manual`) | `implement_owner` implements; `design_owner` (driver) closes out (same session in single-owner flows) | bridge down, or manual control wanted |
 | `reviewer-led closed loop` (fallback, dormant) | user/automation forwarded | reviewer owns design + acceptance + closeout; driver implements | reviewer-owned design/acceptance wanted (see collaboration §1 mode 3 / §8.1) |
 
 Split-flow proposal adapters are optional transport, not new authority:
@@ -25,11 +27,11 @@ Claude validation stage is explicitly `advisory-only / export-only`.
 (1) Requirement clarification
     Driver-led; SOP §4 "chunked confirmation"; user sets business goal + acceptance signal
         ↓
-(2) Design
-    Driver writes design.md; lock decisions if the user answered Q1-QN
+(2) Design & dev_mode selection (SOP §4.A: `tdd` | `spec-tdd` | `spike`)
+    design_owner (designer-driver) locks scenarios/invariants/verification + writes design doc (compact for `tdd` with zero §4.5 triggers; full design for `spec-tdd`; timebox/probe for `spike`)
     Output: docs/methodology/<id>-design.md  or  docs/design/<module>/...
         ↓
-   §4.5 trigger hit? ── no ──→ skip design review
+   §4.5 trigger hit? ── no ──→ skip design review (never waived if triggered; requires `spec-tdd`)
         │ yes
         ↓
 (3) codex_design_review (auto)   verdict ∈ {Go, Go-after-fixes, Rereview-after-fixes, No-Go}
@@ -37,7 +39,8 @@ Claude validation stage is explicitly `advisory-only / export-only`.
         Rereview-after-fixes     → fix → re-review
         No-Go                    → stop, report user, redesign
         ↓
-(4) Implement on the verified task start-ref (SOP §9.A); one task branch
+(4) Implement on the verified task start-ref (SOP §9.A); one task branch (implement_owner; coincides with design_owner in single-owner flows)
+    implement_owner runs task-local Red → Green → Refactor loop across scenarios (SOP §4.A; no per-cycle review/handoff churn)
     N=1 single round: no implement card; N≥2: one card per phase
     each commit single-subject
         ↓
@@ -45,7 +48,7 @@ Claude validation stage is explicitly `advisory-only / export-only`.
     TRIGGER → run owner skill → self-fix → re-run until clean
     EXEMPT / unavailable: SOP §5.A + §9.A; invalid baseline or mixed contract → failed precondition
         ↓
-(6) Self-test (driver)   build / test / incremental log window / verify scripts (SOP §6.4)
+(6) Self-test (implement_owner)   build / test / incremental log window / verify scripts (SOP §6.4)
         ↓
 (7) codex_code_review (auto)   verdict ∈ {Pass, Pass-after-fixes, Rereview-after-fixes, No-Go}
         Pass / Pass-after-fixes  → mechanical fix → "ready to test"
@@ -126,6 +129,7 @@ depend on a Codex scaffold path):
 | simplify unavailable | skip + record reason; non-blocking | SOP §5.A |
 | fix loop won't converge (same Critical recurs / Critical total flat 2 rounds / regression ping-pong) | mark stall; stop; report divergence + ≥2 options; escalate at the soft cap | collaboration §9.E |
 | trial/diagnostic patch left in main code | probes go in disposable scripts + three-state verdict; temp main-code changes registered, cleaned or consolidated at closeout | SOP §13 + §14 |
+| unjustified test weakening/skipping or shared misunderstanding | reviewer grades lost contract/invariant coverage or finding evasion as `Critical`; require independent contract-derived assertions and causal Behavioral Red → Green evidence | SOP §4.A; collaboration §9.A |
 
 ## 7. Rollback playbook (by point reached)
 

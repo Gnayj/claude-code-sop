@@ -57,6 +57,7 @@ This skill does **not** embed the SOP. Read the source by topic:
 | Goal / scope / principles | `project-delivery-sop.md §1 / §2` |
 | Doc structure (records / plans / design / runbooks / references + `code-home:`) | §3 |
 | Requirement → ship flow (chunked confirmation + exemptions) | §4 |
+| Development modes (`tdd` / `spec-tdd` / `spike`) & TDD implement loop | §4.A |
 | Delegated authorization (destructive/high-risk need separate confirmation) | §4.1 |
 | Feature checklist | §5 |
 | `/simplify` pre-screen | §5.A |

@@ -37,6 +37,7 @@ review 桥会在本 prompt 尾部自动追加 `[bridge-authoritative] Reviewer p
 2. 外部接口 / schema / 权限 / 部署 / 数据迁移 改动是否安全且可逆？
 3. 锁定决策（Q1-QN）是否自洽，是否有遗留的 unresolved open question？
 4. 是否有 net-new 抽象 / 跨切面一致性 / 回滚方案？
+5. `dev_mode`（`tdd` | `spec-tdd` | `spike`，SOP §4.A）是否匹配风险 —— 命中任一 §4.5 触发时必须使用 `spec-tdd` 并保留完整设计产物（不得绕过），行为场景/不变量/验证方式是否具体，`spike` 是否定义了明确时间盒与沉淀边界？
 
 ## Predicate
 

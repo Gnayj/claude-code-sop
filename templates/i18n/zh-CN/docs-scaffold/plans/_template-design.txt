@@ -1,6 +1,7 @@
 # <Module> <Feature> Design — <design_id>
 
 design_id: <design_id>
+dev_mode: <tdd|spec-tdd|spike>   # 命中 §4.5 触发时必须使用 spec-tdd；零 §4.5 触发的 tdd 任务允许精简散文（SOP §4.A）
 author: <driver>
 date: YYYY-MM-DD
 state: design draft (awaiting design review)
@@ -30,6 +31,11 @@ related: <commits / upstream design / prior closeout>
 
 ### 2.3 不变的硬约束
 <本设计不得违反的边界：不降质量 / 不改契约 X / 不绕过 review / ...>
+
+### 2.4 行为场景、关键不变量与验证方式（SOP §4.A）
+- **场景**：<正常路径、负向/异常用例、边界输入；零 §4.5 触发的 `tdd` 任务可直接指向可运行测试套件，无需重复行为散文>
+- **关键不变量**：<跨所有场景必须成立的性质；`spike` 须写明探索目标与时间盒>
+- **验证方式**：<单元/行为测试 + 所需的集成 / 性能 / 真实环境验证>
 
 ## 3. 目标
 合并后：
@@ -109,6 +115,7 @@ implement commit 顺序：<commit 1> → <commit 2> → ...
 - design self-closeout: `docs(methodology): close out <design-id> design`（commit `<sha>`）
 - review chain: Round 1 <verdict / C+I count> → Round 2（如有）<verdict>
 - /simplify decision: <TRIGGER / EXEMPT reason>
+- 红 → 绿证据: <关键因果行为红失败签名 -> 对应变绿命令/结果，或 `tdd-exempt: <reason>`>
 - 自测 / verify 结果: <RESULT: PASS / 关键日志摘录>
 - 用户 verify: <"test passed" / 关键回复>
 - 关键产物: <list>

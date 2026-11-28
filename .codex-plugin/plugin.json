@@ -1,6 +1,6 @@
 {
   "name": "ccsop",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Document-driven delivery for Codex, Claude Code, and Antigravity/Gemini, with native install/update/language skills and independent review (codex | claude | manual | deepseek | gemini).",
   "author": { "name": "Gnayj" },
   "license": "MIT",

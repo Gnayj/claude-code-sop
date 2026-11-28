@@ -37,6 +37,7 @@ Check the design against the triggers that fired ({{triggers_hit}}):
 2. Are external-interface / schema / permission / deploy / data-migration changes safe and reversible?
 3. Are the locked decisions (Q1-QN) coherent, and is anything left as an unresolved open question?
 4. Net-new abstractions / cross-cutting consistency / rollback plan present?
+5. Does `dev_mode` (`tdd` | `spec-tdd` | `spike`, SOP §4.A) match risk — any §4.5 trigger requires `spec-tdd` with full retained artifacts (no bypass), behavior scenarios/invariants/verification method are concrete, and `spike` defines an explicit timebox and consolidation boundary?
 
 ## Predicate
 

@@ -126,14 +126,8 @@ full-auto 无人值守运行，**除非**以下任一成立 —— 则停下、�
 
 ## 2. 角色
 
-1. **Driver** —— 澄清 + 头脑风暴（SOP §4 分块确认节奏）；设计、任务卡、验收标准；实现、测试脚本、
-   验证命令；按 owner 跑 `/simplify` 或 `$simplify` 预筛（SOP §5.A）；跑自测并报结构化结果（§6 字段）；应用 review 修复；
-   用户"test passed"后做 closeout（单主题 commit + handoff closeout + 任务卡归档 + `code-home:` 行）。
-   遇阻塞（限速 / 权限 / 环境 / 契约不清）即暂停并报告 —— 不静默扩大 scope。
-2. **Reviewer** —— 看真实仓库 diff / 任务卡 / 测试证据 / handoff 状态并跑 §9（9.A/9.B/9.C/9.D）；
-   被要求或 §4.5 触发时做 design pre-review。不澄清需求、不实现、不写测试、不 closeout。auto 模式下
-   只读运行、approval=never、无网络、无 web-search，产出严格 envelope schema + 9 个 `verdict_factors`
-   + predicate（见桥设计）。
+1. **Driver** —— 在单主推流程（`design_owner == implement_owner`）下，负责澄清 + 头脑风暴（SOP §4 分块确认节奏）；设计、任务卡、`dev_mode` 选择、验收标准；测试先行实现（SOP §4.A）、测试脚本、验证命令；按 owner 跑 `/simplify` 或 `$simplify` 预筛（SOP §5.A）；跑自测并报结构化结果（§6 字段）；应用 review 修复；用户"test passed"后做 closeout（单主题 commit + handoff closeout + 任务卡归档 + `code-home:` 行）。在拆分流程（`design_owner ≠ implement_owner`）下，`design_owner` 保留契约、任务卡、验收与 closeout 职责，由 `implement_owner` / 实施侧 CLI 编写测试与实现、运行局部 TDD 循环与自测并回报 §6 结果。遇阻塞（限速 / 权限 / 环境 / 契约不清）即暂停并报告 —— 不静默扩大 scope。
+2. **Reviewer** —— 看真实仓库 diff / 任务卡 / 测试套件与测试证据 / handoff 状态并跑 §9（9.A/9.B/9.C/9.D），对照契约同时审视测试与实现；被要求或 §4.5 触发时做 design pre-review。不澄清需求、不实现、不写测试、不 closeout。auto 模式下只读运行、approval=never、无网络、无 web-search，产出严格 envelope schema + 9 个 `verdict_factors` + predicate（见桥设计）。
 3. **User** —— 跑 verify 脚本；给"test passed"信号；显式确认所有 破坏性 / 高影响动作（合 main、push、
    删分支）；manual 模式下转发 driver↔reviewer 通信。
 
@@ -189,10 +183,8 @@ truth）；implement 期间按需逐节读 SOP 全文与模块 design 文档，�
 
 ## 4.2 分阶段执行
 
-- **`plan`** —— 仅 契约确认、实现方案、风险 + 验收。不改代码、不 commit。声明
-  `scope / nonGoals / filesInScope / nextStep`。设计负责人先抛"业务目标 + 验收信号"（SOP §4 分块确认），豁免同上。
-- **`implement`** —— 实现一个可接受子项；跑最小自测；更新 handoff + 专题文档。closeout 之外不
-  `git add/commit/push`。输出 `testsRun / validationEvidence / handoffUpdated`。
+- **`plan`** —— 仅 契约确认、`dev_mode`（`tdd` | `spec-tdd` | `spike`）、行为场景、关键不变量、验证方式、实现方案、风险 + 验收。不改代码、不 commit。声明 `scope / nonGoals / filesInScope / nextStep`。设计负责人先抛"业务目标 + 验收信号"（SOP §4 分块确认），豁免同上。
+- **`implement`** —— 按任务内红 → 绿 → 重构循环（SOP §4.A）实现一个可接受子项；跑全量自测（行为测试 + 所需更高层验证）；在任务边界更新 handoff + 专题文档（不按每次局部红→绿刷文档）。closeout 之外不 `git add/commit/push`。输出 `testsRun / validationEvidence`（含关键按根因确认的行为红 → 绿证据或显式 `tdd-exempt: <reason>`）`/ handoffUpdated`。
 - **`fix`** —— 只修 reviewer 的 findings；不扩大 scope。`summary` 聚焦"修了什么"。
 - **`closeout`** —— 仅在用户回"test passed"后；由 driver 执行。步骤（按序）：
   1. 更新 `docs/records/current.md`（把任务从进行中移到 done；需要时加状态卡）；
@@ -277,15 +269,22 @@ git worktree list
 每轮一个纯文本文件（如 `docs/plans/active/<design-id>-<phase>-implement.txt`），最低限度：
 ```text
 stage: implement
+dev_mode: tdd | spec-tdd | spike   # 老任务卡可选；命中 §4.5 必须用 spec-tdd
 module: <module>
 goal: <one verifiable point>
+scenarios:
+- <behavior scenario / edge case>
+invariants:
+- <key invariant / failure boundary>
+verification:
+- <unit/behavioral + required integration/perf/real-env checks>
 scope:
 - only touch <files>
 non-goals:
 - ...
 single-commit integrity: yes   # all changes are one atomic subject, one revertible commit
 acceptance:
-- <test command>
+- <test command + Behavioral Red -> Green evidence>
 - scripts/verify_*.sh if needed
 docs:
 - update current.md + the design/impl doc
@@ -373,8 +372,11 @@ counterpart(implement_owner)）整段在 implementer session 内跑完，然后�
 ### 9.A 规范符合
 
 核对项目 SOP §9.A：canonical 身份、显式/旧路由、任务分支契约、实际 PR 目标、基线/history 证据、回流及动作授权；不能只凭分支名判断。
-1. driver 是否按 design 实现了正确模块（非仅表面）？
-2. 测试证据是否足以"ready to test"？
+1. 实施侧是否按 design/契约实现了正确模块（非仅表面），且 `dev_mode` 是否遵守 §4.5 触发条件、未绕过必需的 design pre-review？
+2. 测试证据是否足以"ready to test"且真实可靠？
+   - **反共享误解**：测试预期值是否来自业务契约、独立依据或协议约束（而非照抄实现假设），是否覆盖反例、边界与关键不变量？
+   - **限定范围的反削弱断言（`Critical`）**：无正当理由删除/跳过测试（`.skip`、`xit`、注释断言）、削弱断言或复制错误实际输出作为期望值，导致移除必需的契约/不变量覆盖、掩盖回归或规避 finding 且无等价或更强替代证据的，判 **`Critical`**（须引用被移除的需求条款）；在保留覆盖的前提下有记录地清理废弃或重复测试是允许的。
+   - **按根因区分红 → 绿与验证层完整性**：证据是否区分行为红与环境红（SOP §4.A），且在仅靠单测 mock 不足时是否运行了所需的集成/并发/性能/真实环境验证？
 3. handoff 状态是否与代码状态一致？
 4. closeout 是否只在用户"test passed"后发生？
 
@@ -388,6 +390,7 @@ counterpart(implement_owner)）整段在 implementer session 内跑完，然后�
 6. **配置优于硬编码** —— 表/topic/队列名可经 env 覆盖，非硬编码。
 7. **前端** —— 复用共享的轮询间隔/权限常量；新权限位跨层镜像。
 8. **Commit** —— 单主题、conventional-commits、无混入未验收/不相关改动。（强制）
+9. **测试设计卫生** —— 断言面向可观测行为与契约，避免脆弱地绑定内部实现细节或因过度 mock 掩盖真实集成/故障路径。
 
 > 上面 §9.B 例子是栈相关的；保留*原则*，把具体检查适配你的栈。栈/环境特定检查（CRLF 上传、传输限速、
 > 主机部署约束）作为 hook 属于 `docs/runbooks/`，不在这里。

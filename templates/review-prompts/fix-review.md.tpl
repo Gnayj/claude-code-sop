@@ -43,6 +43,7 @@ That block shares its source with the parser and is authoritative if anything ab
 
 For each `previous_round_conclusions` Critical/Important: is it actually resolved by the fix diff
 (not just claimed)? Did the fix introduce a regression or a new Critical/Important (`New-issues`)?
+Verify the fix did NOT evade prior findings or lose required contract/invariant coverage via unjustified test deletion, skipping, or assertion weakening without equivalent-or-stronger replacement evidence (any such evasion/loss is `Critical`, citing the lost requirement; documented removal of obsolete/duplicate tests with preserved coverage is permitted), and confirm new regression tests reproduced the defect before passing.
 Track carried-over Criticals per §9.E (a finding marked resolved but recurring = a stall signal).
 
 ## Predicate

@@ -121,7 +121,7 @@ function makeTargetRepo(
 }
 
 describe("Antigravity native plugin packaging parity", () => {
-  it("pins identical 0.5.0 version across Claude, Codex, and Antigravity plugin manifests", () => {
+  it("pins identical version across Claude, Codex, and Antigravity plugin manifests", () => {
     const claude = JSON.parse(readRepo(".claude-plugin/plugin.json"));
     const codex = JSON.parse(readRepo(".codex-plugin/plugin.json"));
     const agy = JSON.parse(readRepo(".antigravity-plugin/plugin.json"));

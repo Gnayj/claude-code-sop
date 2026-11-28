@@ -62,12 +62,12 @@
 2. Design
    - Ausgabe: API/SQL/cache/schema/permissions/risk/rollback planen.
    - Benötigt vor dem Codieren die Bestätigung des Benutzers, dass „der Plan ausführbar ist“.
-3. Inkrementelle Implementierung
-   - Implementieren Sie jeweils einen Unterpunkt. Vermeiden Sie große Änderungen, die schwer rückgängig zu machen sind.
+3. Inkrementelle Implementierung (TDD-Schleife gemäß §4.A)
+   - Implementieren Sie jeweils ein Szenario / einen Unterpunkt; vermeiden Sie große Änderungen, die schwer rückgängig zu machen sind.
+   - Folgen Sie unter `dev_mode: tdd` oder `spec-tdd` der aufgabenlokalen Rot → Grün → Refactor-Schleife (§4.A) und dokumentieren Sie die wesentlichen kausalen Verhaltens-Rot → Grün-Nachweise an der Aufgabengrenze.
    - Muss nach der Implementierung kompiliert und ausgeführt werden.
 4. Selbsttest + Nachweis
-- Minimum: Build-Durchgänge + Schlüsselpfadüberprüfung + Protokollnachweis (MUSS ein **inkrementelles Protokoll verwenden
-     Fenster** – niemals `tail` das gesamte Protokoll zur Beurteilung; siehe §6.4).
+   - Minimum: Build-Durchgänge + Verhaltens-/Regressionstests (mit aufgabenbezogenem Rot → Grün-Nachweis gemäß §4.A oder explizitem `tdd-exempt: <reason>`) + erforderliche Integrations-/Leistungs-/Schlüsselpfadüberprüfung + Protokollnachweis (MUSS ein **inkrementelles Protokollfenster** verwenden – niemals `tail` auf das gesamte Protokoll zur Beurteilung; siehe §6.4).
 5. Benutzertest
    - Stellen Sie einen „Kopieren und Einfügen ausführbaren“ Testbefehl und Bestehenskriterien bereit.
    – Der Entwickler führt dasselbe Verifizierungsskript zunächst lokal aus und übergibt es dann an den Benutzer.
@@ -91,6 +91,32 @@
 9. Parallele Sitzungsisolation
    - Wenn mehrere Sitzungen unterschiedliche Aufgaben vorantreiben, erstellen Sie einen Git-Arbeitsbaum pro
      `claude-code-sop-collaboration.md §4.7` (Geschwister-Container-Pfadmuster).
+
+### 4.A Entwicklungsmodi & TDD-Implementierungsschleife
+
+Wählen Sie den Entwicklungsmodus pro Aufgabe (`dev_mode: tdd | spec-tdd | spike`), um schnelles Test-First-Feedback mit der Spezifikations-, Entscheidungs- und Review-Governance von ccsop zu verbinden:
+
+| `dev_mode` | Geeignete Aufgaben | Beibehaltene Vorab-Artefakte | Implementierungsschleife |
+|---|---|---|---|
+| `tdd` | Reproduzierbare Fehler; Parser, Rechner, Regel-Engines, Protokoll-Codecs; Konfigurationsvalidierung & Upgrade-/Bewahrungsregeln; begrenzte Einzelmodul-Logik ohne §4.5-Auslöser | Kompakter Vertrag (Ziel, Nichtziele, Verhaltensszenarien, Schlüsselinvarianten, Verifikationsmethode) + Branch-Vertrag; sich wiederholende Verhaltensprosa kann gekürzt werden | Test-First-Schleife Rot → Grün → Refactor über Szenarien, dann §5.A simplify + vollständiger Selbsttest + unabhängiges Review |
+| `spec-tdd` | Neue externe APIs/Verträge, modul-/systemübergreifende Abläufe, Zustandsmaschinen/Retries/Idempotenz/Recovery, Sicherheit/Berechtigungen/Persistenz, risikoreiche Refactorings, jeder §4.5-Auslöser | Vollständiges Designdokument (Entscheidungen & verworfene Alternativen, Systemgrenzen, Datenhoheit, Kompatibilität, Leistungsziele, Nichtziele, Risiko/Rollback) + §4.5-Design-Vorprüfung | Dieselbe Test-First-Schleife Rot → Grün → Refactor pro Unterpunkt/Invariante plus erforderliche Integrations-/Leistungs-/Fehlerverifikation |
+| `spike` | Machbarkeitssonden, Algorithmus-/Faktorforschung, UI-/Visual-/Interaktionsexploration, bei der erwartete Ausgaben oder der Ansatz noch nicht feststehen | Explorationsziel, Zeitbox, Wegwerf-Sondenplatzierung und dreistufiges Urteil (`VALIDATED / INVALIDATED / PARTIAL`, §13) | Zeitbegrenzte Exploration zuerst; jedes übernommene Ergebnis muss vor Auslieferung einen formalen Vertrag + Tests unter `tdd` oder `spec-tdd` festigen |
+
+**Vorrang- und Routing-Regeln:**
+1. **§4.5-Auslöser haben immer Vorrang**: Die Kennzeichnung `dev_mode: tdd` setzt `claude-code-sop-collaboration.md §4.5`-Auslöser für die Design-Vorprüfung NIEMALS außer Kraft. Jede Aufgabe mit mindestens einem §4.5-Auslöser MUSS `spec-tdd` verwenden, vollständige Design-Artefakte behalten und die Design-Vorprüfung bestehen; es gibt keine aufgabenbezogene Umgehung.
+2. **Risikogesteuerter Standard (abwärtskompatibel)**: Bestehende Aufgabenkarten ohne `dev_mode` bleiben gültig. Fehlt `dev_mode` bei einer neuen Aufgabe, konservativ nach Risiko zuordnen: klar reproduzierbarer Bug oder begrenzte Einzelmodul-Regel/Parser ohne §4.5-Auslöser → `tdd`; jeder §4.5-Auslöser, modulübergreifende Änderung oder risikoreiche Arbeit → `spec-tdd`; unbekannte Machbarkeit/Forschung/Exploration → `spike`. Reine Dokumentations-/SOP-/Textänderungen folgen §6.2 (keine ausführbaren Codetests erforderlich).
+3. **Legacy-Refactoring-Regel (Charakterisierungstests zuerst)**: Bevor Legacy-Code mit undokumentiertem Verhalten geändert wird, zuerst **Charakterisierungstests** schreiben, die das aktuelle beobachtbare Verhalten festschreiben, und beabsichtigtes Verhalten ausdrücklich von historischen Fehlern trennen, damit Defekte nicht still als Anforderungen eingefroren werden.
+4. **Was Tests ersetzen vs. was Dokumente behalten**: Sich wiederholende Ein-/Ausgabebeispiele, Validierungsablehnungen und Randfallmatrizen in ausführbare Tests verschieben (Dokumente verweisen auf die Testsuite und benennen die Geschäftsregel). Entscheidungsgründe und Kosten verworfener Alternativen, Systemgrenzen und Datenhoheit, Kompatibilitäts- und Leistungsziele, Nichtziele, Migrations-/Release-/Rollback-Pläne sowie der Zustand in `docs/records/current.md` bleiben immer in Dokumenten.
+
+**Aufgabenbezogene Rot → Grün → Refactor-Kadenz (gegen Übergewicht):**
+- Zu Aufgabenbeginn eine einmalige Prüfung von Szenarien, Invarianten und Randbedingungen durchführen.
+- Innerhalb von `implement` mehrere schnelle lokale Rot → Grün → Refactor-Zyklen fahren (ein Szenario nach dem anderen: fehlschlagender Test → Verhaltens-Rot bestätigen → minimale Implementierung bis Grün → Refactoring im grünen Zustand). **Kein** modellübergreifendes Review und kein Umschreiben von `current.md` pro lokalem Rot→Grün-Schritt.
+- Konvergenz an der Aufgabengrenze: eigentümergerechte simplify-Vorprüfung (§5.A) → vollständige Verifikation → ein unabhängiges Code-Review → Benutzerabnahme → Abschluss.
+
+**Kausales Verhaltens-Rot vs. Umgebungs-Rot (Pflicht im Nachweis):**
+- **Verhaltens-Rot (gültiges TDD-Rot)**: jeder reproduzierbare Fehlschlag, der direkt auf das fehlende oder fehlerhafte Zielverhalten bzw. den Vertrag zurückzuführen ist – einschließlich Assertion-Fehlschlägen, erwarteten Exceptions/Abstürzen/Exit-Codes/Timeouts, Protokoll-/Typfehlern oder eines Fehlschlags wegen fehlender Symbole/Typen speziell für eine geplante, noch nicht implementierte API.
+- **Umgebungs-Rot (KEIN gültiges TDD-Rot)**: unabhängige Abhängigkeits-, Toolchain-, Pfad-, fehlerhafte Testsyntax-, fehlende Fixture-, Sandbox- oder Netzwerkfehler. Zuerst die Umgebung beheben und vor der Implementierung ein echtes Verhaltens-Rot beobachten.
+- Erwartete Verhaltens-Rot-Fehlersignaturen und den zugehörigen grünen Verifikationsbefehl samt Ergebnis auf Aufgabenebene dokumentieren (oder `tdd-exempt: <reason>` für reine Dokumentations-/Spike-/untestbare Infrastrukturänderungen angeben).
 
 ## 4.1 Regeln für die delegierte Zusammenarbeit (wiederholte Bestätigungen reduzieren)
 
@@ -116,9 +142,9 @@
 
 ## 5. Feature-Checkliste (bei Ausführung ankreuzen)
 
-1. Anforderungsvertrag gesperrt (inkl. Randbedingungen).
-2. Designdokument aktualisiert.
-3. Implementierung abgeschlossen.
+1. Anforderungsvertrag gesperrt (inkl. `dev_mode`, Verhaltensszenarien, Schlüsselinvarianten, Randbedingungen).
+2. Designdokument / kompakter Vertrag aktualisiert (§4.A; vollständiges Design + §4.5-Vorprüfung bei Auslösung).
+3. Implementierung abgeschlossen (aufgabenlokale Rot → Grün → Refactor-Schleife gemäß §4.A mit wesentlichen Verhaltens-Rot → Grün-Nachweisen oder explizitem `tdd-exempt: <reason>`).
 4. **Die zum Owner passende Simplify-Vorprüfung wurde ausgeführt oder begründet ausgenommen**
    (Claude: `/simplify`; Codex: `$simplify`; siehe §5.A). Wird sie ausgelöst, beheben Sie die
    Befunde vor dem nächsten Schritt. Bei einer Ausnahme vermerken Sie den Grund im Selbsttest.
@@ -172,14 +198,17 @@ vollständigen Zielnachweise.
 
 ### 6.1 Testschichten
 
-1. Build: macht escompile/package?
-2. Schnittstelle: Hauptantworten, Fehlerzweige, Berechtigungszweige.
-3. Leistung: Schlüsselpfadlatenz, Cache-Trefferrate, Ursprungsabrufverhalten.
-4. Regression: Sind alte Funktionen kaputt?
+1. Build: kompiliert/paketiert es?
+2. Verhalten / Unit: Vertragsszenarien, Negativ-/Randfälle, Invarianten und Regressionstests (unter `tdd` / `spec-tdd` test-first geschrieben).
+3. Schnittstelle / Integration: Hauptantworten, Fehlerzweige, Berechtigungszweige, modul-/protokollübergreifende Grenzen.
+4. Leistung / Stabilität: Schlüsselpfadlatenz, Nebenläufigkeits-/Fehlerwiederherstellung, Cache-Trefferrate, Ursprungsabrufverhalten.
+5. Regression: Sind alte Funktionen kaputt?
+
+Bestandene Unit-/Verhaltenstests sind notwendig, aber **nicht hinreichend**, wenn der Aufgabenvertrag zusätzlich Integrations-, Nebenläufigkeits-/Fehler-, Leistungs-/Latenz- oder Realumgebungsabnahme verlangt.
 
 ### 6.2 Bestehenskriterien (alle erforderlich)
 
-1. Das Verhalten stimmt mit dem Plan überein.
+1. Das Verhalten stimmt mit Plan und Vertrag überein (Verhaltenstests + erforderliche Verifikation höherer Schichten).
 2. Keine neuen Blockierungsfehler (P0/P1).
 3. Wichtige Protokolle und Kennzahlen entsprechen den Erwartungen.
 4. Der Benutzer antwortet explizit mit „Test bestanden“.
@@ -460,7 +489,7 @@ Continue per the SOP:
 
 ### 12.1 Fluss
 1. Triage – Prioritäten `P0`–`P3` gemäß §7.2; `P0` (Produktionsblock) Stop-the-Bleed zuerst, `P1` zuerst reparieren.
-2. Repro – Schritte, erwartet, tatsächlich, Explosionsradius; Beweise einfrieren (log/SQL/response/screenshot, ≥1).
+2. Repro – Schritte, erwartet, tatsächlich, Explosionsradius; Beweise einfrieren (log/SQL/response/screenshot, ≥1). Unter `dev_mode: tdd` / `spec-tdd` nach Möglichkeit vor der Behebung einen reproduzierbaren Fehler zuerst als fehlschlagenden Verhaltens-Rot-Test festhalten (§4.A).
 3. Stoppen Sie die Blutung (P0/P1) — toggle/degrade/rollback/throttle um die Verfügbarkeit mit minimalem Risiko wiederherzustellen.
 4. Grundursache – „direkte Ursache + Auslöser + warum nicht schon früher aufgedeckt“.
 5. Fix – minimale geschlossene Änderung; Vermeiden Sie große Refaktoren innerhalb einer Fehlerbehebung.

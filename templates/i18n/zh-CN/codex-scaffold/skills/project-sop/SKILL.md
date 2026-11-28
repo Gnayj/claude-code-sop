@@ -60,7 +60,7 @@ session 的 reviewer）。桥未注册时 review 为手动传递：用户转发 
 
 | 主题 | 真源 |
 |---|---|
-| 需求 → 上线流程 / 清单 / 测试 SOP / closeout | `<RULE_ROOT>/project-delivery-sop.md` |
+| 需求 → 上线流程 / 开发模式（§4.A） / 清单 / 测试 SOP / closeout | `<RULE_ROOT>/project-delivery-sop.md` |
 | 模式 / 流程矩阵 / 角色 / 评审框架 9.A–9.E / 输出契约 | `<RULE_ROOT>/claude-code-sop-collaboration.md` |
 | 端到端流程 + 失败模式 + 回滚 | `<RULE_ROOT>/workflow-overview.md` |
 | 模型分级与修改 | `../sop-tier/references/contract.md` |

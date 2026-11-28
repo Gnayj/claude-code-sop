@@ -41,8 +41,11 @@ Dieser Block teilt seine Quelle mit dem Parser und ist maßgeblich, wenn etwas o
 ## Überprüfungsreihenfolge – §9.A → §9.B → §9.C (siehe claude-code-sop-collaboration.md §9)
 
 §9.A Spezifikationskonformität (gegen `task_card_path`):
-1. Das richtige Modul pro Design implementiert, nicht nur auf der Oberfläche?
-2. Testnachweis ausreichend für „ready to test“?
+1. Das richtige Modul gemäß Design/Vertrag implementiert (nicht nur oberflächlich), und hat `dev_mode` die §4.5-Auslöser beachtet, ohne die Design-Vorprüfung zu umgehen?
+2. Testnachweis ausreichend und ehrlich für „ready to test“?
+   - Prüfen Sie, ob die Tests den Geschäftsvertrag / unabhängige Beispiele / Protokollvorgaben abbilden (nicht Implementierungsannahmen spiegeln) und Negativ-/Grenz-/Invarianten-Gegenbeispiele enthalten.
+   - Bewerten Sie unbegründetes Löschen/Überspringen von Tests (`.skip`, `xit`, auskommentierte Assertions), Abschwächung von Assertions oder das Übernehmen beobachteter fehlerhafter Ausgaben als Erwartungswert, wodurch erforderliche Vertrags-/Invariantenabdeckung entfällt, eine Regression verborgen oder ein Befund ohne gleichwertigen oder stärkeren Ersatznachweis umgangen wird, als **`Critical`** (verlorene Anforderung zitieren; dokumentiertes Entfernen veralteter/doppelter Tests bei erhaltener Abdeckung ist zulässig).
+   - Prüfen Sie, ob der Rot → Grün-Nachweis kausales Verhaltens-Rot von Umgebungs-Rot trennt (SOP §4.A) und ob erforderliche Integrations-/Leistungs-/Realumgebungsprüfungen liefen, wo Unit-Mocks allein nicht ausreichen.
 3. Stimmt der Übergabestatus mit dem Codestatus überein?
 4. Abschluss (falls vorhanden) erst, nachdem der „Test“ des Benutzers bestanden wurde?
 

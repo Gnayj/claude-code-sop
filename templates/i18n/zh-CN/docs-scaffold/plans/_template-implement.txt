@@ -8,6 +8,7 @@
 > 判据：`docs/methodology/claude-code-sop-collaboration.md §4.1` + `workflow-overview.md`。
 
 design_id: <design-id>
+dev_mode: <tdd|spec-tdd|spike>   # 按 design 文档 / SOP §4.A（命中 §4.5 触发时必须使用 spec-tdd）
 phase: <phase name>
 author: <driver>
 date: YYYY-MM-DD
@@ -31,6 +32,10 @@ Pass / Pass-after-fixes 时报 "ready to test"；用户回 "test passed" 后 clo
 <一行引用 design 的触发，不全文重复>
 ### 2.2 本轮契约
 <本轮交付 design scope 的哪个子集；为何单列一轮契约>
+### 2.3 行为场景、关键不变量与验证方式（SOP §4.A）
+- **场景**：<驱动任务内局部红 → 绿 → 重构循环的具体输入/输出/异常场景>
+- **关键不变量**：<绝不可回归的不变量>
+- **验证方式**：<行为测试 + 所需的集成 / 性能 / 真实环境检查>
 
 ## 3. 目标
 本轮交付：
@@ -70,6 +75,7 @@ Pass / Pass-after-fixes 时报 "ready to test"；用户回 "test passed" 后 clo
 ### 8.1 自测
 - ✅ build 通过（`${BUILD_CMD}`）
 - ✅ test 通过（`${TEST_CMD}`）
+- ✅ 红 → 绿证据已记录（关键因果行为红失败签名 → 对应变绿命令/结果，区分行为红与环境红，或显式 `tdd-exempt: <reason>`）
 - ✅ /simplify 判定已执行（跑 / exempt，已记录）
 - ✅ 增量日志窗口 + 关键路径 / verify 脚本通过（SOP §6.4）
 ### 8.2 用户验收

@@ -41,8 +41,11 @@ review 桥会在本 prompt 尾部自动追加 `[bridge-authoritative] Reviewer p
 ## 评审顺序 —— §9.A → §9.B → §9.C（见 claude-code-sop-collaboration.md §9）
 
 §9.A 规范符合（对照 `task_card_path`）：
-1. 是否按 design 实现了正确模块，非仅表面？
-2. 测试证据是否足以"ready to test"？
+1. 是否按 design/契约实现了正确模块（非仅表面），且 `dev_mode` 遵守 §4.5 触发而未绕过 design pre-review？
+2. 测试证据是否足以且诚实地支撑"ready to test"？
+   - 核对测试是否源自业务契约 / 独立示例 / 协议约束（而非镜像实现假设），并包含负向/边界/不变量反例。
+   - 无正当理由删除/跳过测试（`.skip`、`xit`、注释断言）、削弱断言或照搬错误输出作为期望值，导致缺失必需契约/不变量覆盖、掩盖回归或规避评审 finding 且无等价或更强替代证据的，一律标 **`Critical`**（须指明缺失的需求；有据可查地清理废弃/重复测试且不降低覆盖度允许）。
+   - 核对红 → 绿证据是否区分因果行为红与环境红（SOP §4.A），且在仅靠单测 mock 不足时运行了必需的集成/性能/真实环境检查。
 3. handoff 状态是否与代码状态一致？
 4. closeout（如有）是否只在用户"test passed"后发生？
 

@@ -77,7 +77,7 @@ Rules live in the SOP docs — read by topic, do not duplicate here:
 
 | Topic | Source |
 |---|---|
-| Requirement → ship flow / checklists / test SOP / closeout | `<RULE_ROOT>/project-delivery-sop.md` |
+| Requirement → ship flow / dev modes (§4.A) / checklists / test SOP / closeout | `<RULE_ROOT>/project-delivery-sop.md` |
 | Modes / flow matrix / roles / review framework 9.A–9.E / output contract | `<RULE_ROOT>/claude-code-sop-collaboration.md` |
 | End-to-end flow + failure modes + rollback | `<RULE_ROOT>/workflow-overview.md` |
 | Model tiers and mutations | `../sop-tier/references/contract.md` |

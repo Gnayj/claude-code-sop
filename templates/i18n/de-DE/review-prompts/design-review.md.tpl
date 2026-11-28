@@ -37,6 +37,7 @@ Dieser Block teilt seine Quelle mit dem Parser und ist maßgeblich, wenn etwas o
 2. Sind externe Schnittstellen-/Schema-/Berechtigungs-/Bereitstellungs-/Datenmigrationsänderungen sicher und reversibel?
 3. Sind die gesperrten Entscheidungen (Q1-QN) kohärent und bleibt irgendetwas als ungelöste offene Frage übrig?
 4. Netzneue Abstraktionen / übergreifende Konsistenz / Rollback-Plan vorhanden?
+5. Passt `dev_mode` (`tdd` | `spec-tdd` | `spike`, SOP §4.A) zum Risiko – jeder §4.5-Auslöser erfordert `spec-tdd` mit vollständigen beibehaltenen Artefakten (keine Umgehung), Verhaltensszenarien/Invarianten/Verifikationsmethode sind konkret und `spike` definiert eine explizite Zeitbox samt Konsolidierungsgrenze?
 
 ## Prädikat
 

@@ -67,7 +67,7 @@ Regeln sind in den SOP-Dokumenten enthalten – nach Themen geordnet, hier nicht
 
 | Thema | Quelle |
 |---|---|
-| Anforderung → Schiffsfluss / Checklisten / Test-SOP / Abschluss | `<RULE_ROOT>/project-delivery-sop.md` |
+| Anforderung → Schiffsfluss / Entwicklungsmodi (§4.A) / Checklisten / Test-SOP / Abschluss | `<RULE_ROOT>/project-delivery-sop.md` |
 | Modi / Ablaufmatrix / Rollen / Überprüfungsrahmen 9.A–9.E / Ausgabevertrag | `<RULE_ROOT>/claude-code-sop-collaboration.md` |
 | End-to-End-Flow + Fehlermodi + Rollback | `<RULE_ROOT>/workflow-overview.md` |
 | Modellstufen und Änderungen | `../sop-tier/references/contract.md` |

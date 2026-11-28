@@ -41,8 +41,9 @@ Dieser Block teilt seine Quelle mit dem Parser und ist maßgeblich, wenn etwas o
 
 ## Fokus überprüfen (Überprüfen Sie die Korrekturen anhand der Korrekturen der vorherigen Runde Critical/Important)
 
-Für jeden `previous_round_conclusions` Critical/Important: Wird es tatsächlich durch das Fix-Diff gelöst?
-(nicht nur behauptet)? Hat der Fix eine Regression oder eine neue eingeführt? Critical/Important (`New-issues`)?
+Für jeden `previous_round_conclusions` Critical/Important: Wird es tatsächlich durch das Fix-Diff gelöst
+(nicht nur behauptet)? Hat der Fix eine Regression oder eine neue Critical/Important (`New-issues`) eingeführt?
+Prüfen Sie, dass der Fix frühere Befunde nicht umgangen und keine erforderliche Vertrags-/Invariantenabdeckung durch unbegründetes Löschen, Überspringen oder Abschwächung von Assertions ohne gleichwertigen oder stärkeren Ersatznachweis verloren hat (jede solche Umgehung/jeder solche Verlust ist `Critical` mit Nennung der verlorenen Anforderung; dokumentiertes Entfernen veralteter/doppelter Tests bei erhaltener Abdeckung ist zulässig), und bestätigen Sie, dass neue Regressionstests den Defekt vor dem Bestehen reproduziert haben.
 Verfolgen Sie übertragene kritische Punkte gemäß §9.E (ein als gelöst markierter, aber wiederkehrender Befund = ein Stallsignal).
 
 ## Prädikat

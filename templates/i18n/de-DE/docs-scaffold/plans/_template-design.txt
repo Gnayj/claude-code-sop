@@ -1,6 +1,7 @@
 # <Module> <Feature> Design – <design_id>
 
 design_id: <design_id>
+dev_mode: <tdd|spec-tdd|spike>   # §4.5-Auslöser erfordern immer spec-tdd; kompakte Prosa bei tdd ohne §4.5-Auslöser zulässig (SOP §4.A)
 author: <Treiber>
 date: JJJJ-MM-TT
 state: Entwurfsentwurf (wartet auf Entwurfsüberprüfung)
@@ -30,6 +31,11 @@ Design stößt auf einen SOP §4.5-Auslöser (siehe §9) → Designüberprüfung
 
 ### 2.3 Invariante harte Einschränkungen
 <Grenzen, die dieses Design nicht verletzen darf: Qualität nicht verringern / Vertrag X nicht ändern / Überprüfung nicht umgehen / ...>
+
+### 2.4 Verhaltensszenarien, Schlüsselinvarianten & Verifikationsmethode (SOP §4.A)
+- **Szenarien**: <Erfolgspfad, Negativ-/Fehlerfälle, Grenzeingaben; unter `tdd` ohne §4.5-Auslöser auf ausführbare Testsuiten verweisen statt Verhaltensprosa zu wiederholen>
+- **Schlüsselinvarianten**: <Eigenschaften, die über alle Szenarien hinweg gelten müssen; für `spike` Explorationsziel + Zeitbox angeben>
+- **Verifikationsmethode**: <Unit-/Verhaltenstests + erforderliche Integrations- / Leistungs- / Realumgebungsprüfungen>
 
 ## 3. Ziele
 Beim Zusammenführen:
@@ -109,6 +115,7 @@ Vorlage:
 - Design-Selbstabschluss: `docs(methodology): close out <design-id> design` (verpflichten `<sha>`)
 - Überprüfungskette: Runde 1 <Urteil / C+I-Zählung> → Runde 2 (falls vorhanden) <Urteil>
 - /simplify Entscheidung: <TRIGGER/EXEMPT-Grund>
+- Rot → Grün-Nachweis: <wesentliche kausale Verhaltens-Rot-Fehlersignatur(en) -> zugehöriger grüner Befehl/Ergebnis, oder `tdd-exempt: <reason>`>
 - Selbsttest/Ergebnis überprüfen: <ERGEBNIS: PASS/Schlüsselprotokollauszug>
 - Benutzerüberprüfung: <"Test bestanden" / Schlüsselantwort>
 - Wichtigste Ergebnisse: <list>

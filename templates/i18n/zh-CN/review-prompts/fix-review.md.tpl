@@ -42,8 +42,9 @@ review 桥会在本 prompt 尾部自动追加 `[bridge-authoritative] Reviewer p
 ## 评审聚焦（对照上一轮的 Critical/Important 验证修复）
 
 对每条 `previous_round_conclusions` 的 Critical/Important：fix diff 是否真的解决了它（而非仅声称）？
-fix 是否引入回归或新的 Critical/Important（`New-issues`）？按 §9.E 追踪 carried-over Critical
-（被标 resolved 却复现的 finding = stall 信号）。
+fix 是否引入回归或新的 Critical/Important（`New-issues`）？
+核验 fix 未通过无正当理由删除测试、跳过测试或削弱断言且无等价或更强替代证据的方式规避既有 finding 或丢失必需契约/不变量覆盖（此类规避/丢失一律标 `Critical` 并指明缺失需求；有据可查地清理废弃/重复测试且不降低覆盖度允许），并确认新增回归测试在变绿前确实复现了缺陷。
+按 §9.E 追踪 carried-over Critical（被标 resolved 却复现的 finding = stall 信号）。
 
 ## Predicate
 

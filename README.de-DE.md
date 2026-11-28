@@ -323,8 +323,7 @@ Den vollständigen Ablauf, Fehlermodi und das Rollback-Playbook beschreibt
 Implementierung → Review → Test → Abschluss → Merge*. Jeder Schritt wird dokumentiert, sodass die
 Arbeit auch nach längerer Pause fortgesetzt werden kann, ohne Entscheidungen neu herzuleiten:
 
-- **Vertrag zuerst, kleine Schritte:** Verhaltensvertrag und Abnahme werden vor dem Code fixiert;
-  pro Runde wird genau ein nachweisbarer Teilpunkt umgesetzt und erst nach Abnahme abgeschlossen.
+- **Vertrag zuerst, kleine Schritte & aufgabenbezogenes TDD (`dev_mode`):** Pro Aufgabe `tdd` (begrenzte Regeln/Parser/Bugs), `spec-tdd` (modulübergreifend/API/hohes Risiko, bei jedem §4.5-Auslöser zwingend) oder `spike` (zeitbegrenzte Exploration vor Formalisierung) wählen; schnelle aufgabenlokale Rot → Grün → Refactor-Schleifen (Konvergenz auf Aufgabenebene ohne Handoff-Churn pro Zyklus) mit kausalen Verhaltens-Rot- vs. Umgebungs-Rot-Nachweisen und Anti-Gaming-Review (`Critical` bei unbegründeter Test-Abschwächung/Überspringen mit Verlust der Vertragsabdeckung).
 - **Unabhängige, austauschbare Reviews:** Design-, Code- und Fix-Reviews kommen von einem
   unabhängigen Modell. `codex` als Standard schafft modellübergreifende Heterogenität und erkennt
   blinde Flecken des Fahrermodells; `claude`, `gemini`, `manual` und `deepseek` werden ebenfalls unterstützt.

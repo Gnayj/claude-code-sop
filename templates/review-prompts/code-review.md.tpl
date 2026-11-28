@@ -41,8 +41,11 @@ That block shares its source with the parser and is authoritative if anything ab
 ## Review order — §9.A → §9.B → §9.C (see claude-code-sop-collaboration.md §9)
 
 §9.A spec compliance (against `task_card_path`):
-1. Implemented the right module per design, not surface-only?
-2. Test evidence sufficient for "ready to test"?
+1. Implemented the right module per design/contract (not surface-only), and did `dev_mode` respect §4.5 triggers without bypassing design pre-review?
+2. Test evidence sufficient and honest for "ready to test"?
+   - Verify tests reflect the business contract / independent examples / protocol constraints (not mirroring implementation assumptions) and include negative/boundary/invariant counterexamples.
+   - Grade unjustified test deletion/skipping (`.skip`, `xit`, commented assertions), assertion weakening, or copying observed buggy output as expected values that removes required contract/invariant coverage, hides a regression, or evades a finding without equivalent-or-stronger replacement evidence as **`Critical`** (cite the lost requirement; documented removal of obsolete/duplicate tests with preserved coverage is permitted).
+   - Verify Red → Green evidence separates causal Behavioral Red from Environmental Red (SOP §4.A) and required integration/perf/real-env checks ran where unit mocks alone are insufficient.
 3. Handoff state consistent with code state?
 4. Closeout (if any) only after the user's "test passed"?
 

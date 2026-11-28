@@ -160,18 +160,8 @@ gültig; Der Benutzer leitet jede Stufe weiter prompt/verdict von Hand an das Ge
 
 ## 2. Rollen
 
-1. **Treiber** – Klärung + Brainstorming (SOP §4 Chunked-Confirmation-Kadenz); Design,
-   Aufgabenkarten, Akzeptanzkriterien; Implementierung, Testskripte, Verifizierungsbefehle; läuft die
-   eigentümergerecht `/simplify` oder `$simplify` Vorprüfung (SOP §5.A); Führt einen Selbsttest durch und erstellt Berichte
-   strukturierte Ergebnisse (§6 Felder);
-   wendet Überprüfungskorrekturen an; Führt den Abschluss durch, nachdem der „Test des Benutzers bestanden“ wurde (Einzelsubjekt-Commit).
-   + Übergabeabschluss + Aufgabenkartenarchiv + `code-home:` Linie). Auf einem Blocker (Ratenlimit /
-   Erlaubnis / Umgebung / unklarer Vertrag) pausiert und meldet – es erweitert nicht stillschweigend den Umfang.
-2. **Reviewer** – schaut sich den echten Repo-Diff / die Aufgabenkarte / den Testbeweis / den Übergabestatus an und führt ihn aus
-   §9 (9.A/9.B/9.C/9.D); Führt eine Vorabprüfung des Designs durch, wenn Sie dazu aufgefordert werden oder wenn §4.5 ausgelöst wird. Nicht
-   Anforderungen klären, implementieren, Tests schreiben oder abschließen. Im automatischen Modus läuft es schreibgeschützt,
-   Genehmigung = nie, kein Netzwerk, keine Websuche und gibt das strikte Umschlagschema + 9 aus
-   `verdict_factors` + Prädikat (siehe Brückendesign).
+1. **Treiber** – in Einzel-Owner-Flüssen (`design_owner == implement_owner`) zuständig für Klärung + Brainstorming (SOP §4 Chunked-Confirmation-Kadenz); Design, Aufgabenkarten, Auswahl von `dev_mode`, Akzeptanzkriterien; Test-First-Implementierung (SOP §4.A), Testskripte, Verifizierungsbefehle; führt die eigentümergerechte `/simplify`- oder `$simplify`-Vorprüfung aus (SOP §5.A); führt den Selbsttest durch und meldet strukturierte Ergebnisse (§6-Felder); wendet Review-Korrekturen an; führt den Abschluss nach dem „Test bestanden“ des Benutzers durch (Einzelsubjekt-Commit + Übergabeabschluss + Aufgabenkartenarchiv + `code-home:`-Zeile). In Split-Flows (`design_owner ≠ implement_owner`) behält `design_owner` Vertrag, Aufgabenkarten, Abnahme und Abschluss, während `implement_owner` / die implementierende CLI Tests und Implementierung schreibt, die lokale TDD-Schleife und den Selbsttest ausführt und §6-Ergebnisse meldet. Bei einem Blocker (Ratenlimit / Berechtigung / Umgebung / unklarer Vertrag) pausieren und melden – Umfang niemals still erweitern.
+2. **Reviewer** – prüft den echten Repo-Diff / die Aufgabenkarte / die Testsuite & Testnachweise / den Übergabestatus und führt §9 (9.A/9.B/9.C/9.D) aus, wobei sowohl Tests als auch Implementierung gegen den Vertrag geprüft werden; führt eine Design-Vorprüfung durch, wenn angefordert oder wenn §4.5 auslöst. Klärt keine Anforderungen, implementiert nicht, schreibt keine Tests und schließt nicht ab. Im Automatikmodus läuft er schreibgeschützt, approval=never, ohne Netzwerk und Websuche, und gibt das strikte Hüllkurvenschema + 9 `verdict_factors` + Prädikat aus (siehe Brückendesign).
 3. **Benutzer** – führt Überprüfungsskripts aus; gibt das Signal „Test bestanden“; bestätigt ausdrücklich alles
    destruktive/einflussreiche Aktionen (Merge to Main, Push, Branch-Löschung); im manuellen Modus,
    Leitet die Kommunikation zwischen Fahrer und Prüfer weiter.
@@ -237,11 +227,8 @@ Verhindern Sie, dass es aufbläht, und lassen Sie es `code-home:` pro Phase eing
 
 ## 4.2 Phasenweise Ausführung
 
-- **`plan`** – nur Vertragsbestätigung, Umsetzungsplan, Risiko + Abnahme. Keine Codeänderungen,
-  kein Commit. Erklären `scope / nonGoals / filesInScope / nextStep`. Der Designinhaber erhöht
-  „Geschäftsziel + Akzeptanzsignal“ zuerst (SOP §4 Chunked-Bestätigung), mit den gleichen Ausnahmen.
-- **`implement`** – Implementierung eines akzeptablen Unterpunkts; Führen Sie einen minimalen Selbsttest durch. Übergabe + Thema aktualisieren
-  Dok. Nein `git add/commit/push` Außenposten. Ausgabe `testsRun / validationEvidence / handoffUpdated`.
+- **`plan`** – nur Vertragsbestätigung, `dev_mode` (`tdd` | `spec-tdd` | `spike`), Verhaltensszenarien, Schlüsselinvarianten, Verifikationsmethode, Umsetzungsplan, Risiko + Abnahme. Keine Codeänderungen, kein Commit. Erklären `scope / nonGoals / filesInScope / nextStep`. Der Designinhaber bringt zuerst „Geschäftsziel + Akzeptanzsignal“ ein (SOP §4 Chunked-Bestätigung), mit denselben Ausnahmen.
+- **`implement`** – Implementierung eines akzeptablen Unterpunkts über die aufgabenlokale Rot → Grün → Refactor-Schleife (SOP §4.A); vollständigen Selbsttest ausführen (Verhalten + erforderliche Verifikation höherer Schichten); Übergabe + Themendokument an Aufgabengrenzen aktualisieren (nicht pro lokalem Rot→Grün-Schritt). Kein `git add/commit/push` außerhalb des Abschlusses. Ausgabe `testsRun / validationEvidence` (inklusive wesentlicher kausaler Verhaltens-Rot → Grün-Nachweise oder explizitem `tdd-exempt: <reason>`) `/ handoffUpdated`.
 - **`fix`** – nur die Feststellungen des Prüfers korrigieren; den Anwendungsbereich nicht erweitern. Die `summary` konzentriert sich auf „was behoben wurde“.
 - **`closeout`** – erst nachdem der Benutzer mit „Test bestanden“ geantwortet hat; vom Fahrer durchgeführt. Schritte (in der Reihenfolge):
   1. Aktualisierung `docs/records/current.md` (Aufgabe von „In Bearbeitung“ auf „Erledigt“ verschieben; bei Bedarf eine Statuskarte hinzufügen);
@@ -332,15 +319,22 @@ git worktree list
 Eine Klartextdatei pro Runde (z. B. `docs/plans/active/<design-id>-<phase>-implement.txt`), mindestens:
 ```text
 stage: implement
+dev_mode: tdd | spec-tdd | spike   # optional for legacy cards; §4.5 triggers always require spec-tdd
 module: <module>
 goal: <one verifiable point>
+scenarios:
+- <behavior scenario / edge case>
+invariants:
+- <key invariant / failure boundary>
+verification:
+- <unit/behavioral + required integration/perf/real-env checks>
 scope:
 - only touch <files>
 non-goals:
 - ...
 single-commit integrity: yes   # all changes are one atomic subject, one revertible commit
 acceptance:
-- <test command>
+- <test command + Behavioral Red -> Green evidence>
 - scripts/verify_*.sh if needed
 docs:
 - update current.md + the design/impl doc
@@ -433,8 +427,11 @@ Auftrags- und Fehlerbehandlung:
 ### 9.A Spezifikationskonformität
 
 Projekt-SOP §9.A prüfen: canonical Identität, explizite/bestehende Route, Aufgabenvertrag, tatsächliches PR-Ziel, Basis-/History-Nachweise, Rückführung und Aktionsfreigabe. Ein Branch-Name allein ist kein Nachweis.
-1. Hat der Treiber das richtige Modul pro Design implementiert (nicht nur auf der Oberfläche)?
-2. Reicht der Testnachweis für „ready to test“ aus?
+1. Hat die implementierende Sitzung das richtige Modul gemäß Design/Vertrag gebaut (nicht nur oberflächlich) und hat `dev_mode` die §4.5-Auslöser beachtet, ohne die erforderliche Design-Vorprüfung zu umgehen?
+2. Reicht der Testnachweis für „ready to test“ aus und ist er ehrlich?
+   - **Gegen gemeinsames Missverständnis**: Leiten die Tests ihre Erwartungswerte aus dem Geschäftsvertrag, unabhängigen Beispielen oder Protokollvorgaben ab, statt Implementierungsannahmen zu spiegeln, und decken sie Negativ-/Grenz-/Invarianten-Gegenbeispiele ab?
+   - **Abgegrenzter Schutz gegen Abschwächung (`Critical`)**: Unbegründetes Löschen/Überspringen von Tests (`.skip`, `xit`, auskommentierte Assertions), Abschwächung von Assertions oder das Übernehmen beobachteter fehlerhafter Ausgaben als Erwartungswert, wodurch erforderliche Vertrags-/Invariantenabdeckung entfällt, eine Regression verborgen oder ein Befund ohne gleichwertigen oder stärkeren Ersatznachweis umgangen wird, ist ein **`Critical`**-Verstoß (verlorene Anforderung zitieren). Dokumentiertes Entfernen veralteter oder doppelter Tests bei erhaltener Abdeckung ist zulässig.
+   - **Kausales Rot → Grün & Vollständigkeit der Verifikation**: Trennt der Nachweis kausales Verhaltens-Rot von Umgebungs-Rot (SOP §4.A), und liefen erforderliche Integrations-/Nebenläufigkeits-/Leistungs-/Realumgebungs-Verifikationsschichten dort, wo Unit-Mocks allein nicht ausreichen?
 3. Stimmt der Übergabestatus mit dem Codestatus überein?
 4. Erfolgte die Schließung erst, nachdem der „Test“ des Benutzers bestanden wurde?
 
@@ -448,6 +445,7 @@ Projekt-SOP §9.A prüfen: canonical Identität, explizite/bestehende Route, Auf
 6. **Konfiguration über Hardcodierung** – table/topic/queue Namen sind env-überschreibbar, nicht fest codiert.
 7. **Frontend** – Gemeinsame Wiederverwendung polling-interval/permission Konstanten; Spiegeln Sie neue Berechtigungsflags über Ebenen hinweg.
 8. **Commit** – Einzelsubjekt, konventionelle Commits, keine gemischten unaccepted/unrelated Änderungen. (erzwungen)
+9. **Testdesign-Hygiene** – Beobachtbares Verhalten und Verträge prüfen statt fragiler interner Implementierungsdetails oder übermäßig gemockter Pfade, die echte Integrations-/Fehlermodi verdecken.
 
 > §9.B Die oben genannten Beispiele sind stapelförmig; Behalten Sie den *Grundsatz* bei und passen Sie die Betonprüfung an Ihre Bedürfnisse an
 > stapeln. Stack/env-specific Prüfungen (CRLF beim Hochladen, Übertragungsratenbeschränkungen, Host-Bereitstellungsbeschränkungen)

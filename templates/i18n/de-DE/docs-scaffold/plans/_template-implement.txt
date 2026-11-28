@@ -9,6 +9,7 @@
 > Kriterien: `docs/methodology/claude-code-sop-collaboration.md §4.1` + `workflow-overview.md`.
 
 design_id: <Design-ID>
+dev_mode: <tdd|spec-tdd|spike>   # gemäß Designdokument / SOP §4.A (§4.5-Auslöser erfordern immer spec-tdd)
 phase: <Phasenname>
 author: <Treiber>
 date: JJJJ-MM-TT
@@ -32,6 +33,10 @@ Rezension; Melden Sie „bereit zum Testen“ bei Pass / Pass-after-fixes; Absch
 <einzeiliger Verweis auf den Auslöser des Designs, keine vollständige Wiederholung>
 ### 2.2 Der Vertrag dieser Runde
 <welche Teilmenge des Designumfangs diese Runde liefert; warum ein separater runder Vertrag>
+### 2.3 Verhaltensszenarien, Schlüsselinvarianten & Verifikationsmethode (SOP §4.A)
+- **Szenarien**: <konkrete Eingabe-/Ausgabe-/Fehlerszenarien für die aufgabenlokale Rot → Grün → Refactor-Schleife>
+- **Schlüsselinvarianten**: <Invarianten, die niemals regredieren dürfen>
+- **Verifikationsmethode**: <Verhaltenstests + erforderliche Integrations- / Leistungs- / Realumgebungsprüfungen>
 
 ## 3. Ziele
 Diese Runde liefert:
@@ -72,6 +77,7 @@ Kanonisierung. Für Umbenennungen müssen beide Pfade aufgeführt werden. Für L
 ### 8.1 Selbsttest
 - ✅ Build-Pässe (`${BUILD_CMD}`)
 - ✅ Tests bestehen (`${TEST_CMD}`)
+- ✅ Rot → Grün-Nachweis dokumentiert (wesentliche kausale Verhaltens-Rot-Fehlersignatur(en) → zugehöriger grüner Befehl/Ergebnis, Trennung von Verhaltens-Rot und Umgebungs-Rot, oder explizites `tdd-exempt: <reason>`)
 - ✅ /simplify Entscheidung ausgeführt (ausführen / ausnehmen, protokollieren)
 - ✅ inkrementelles Protokollfenster + Schlüsselpfad/Skriptdurchlauf überprüfen (SOP §6.4)
 ### 8.2 Benutzerüberprüfung

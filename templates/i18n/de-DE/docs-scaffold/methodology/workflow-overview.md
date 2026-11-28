@@ -2,7 +2,9 @@
 
 > End-to-End-Übersicht über die `driver-led + auto review` Ablauf, Integration der SOP, Zusammenarbeit
 > Protokoll und Review-Bridge-Design. **Keine neuen Regeln** – nur Integration + Kurzreferenz.
-> „Treiber“ = implementierender Agent; „Rezensent“ = was auch immer `review.provider` wählt.
+> „Treiber“ = führende Sitzung (`design_owner` verantwortet Klärung/Entwurf/dev_mode/Abnahme/Abschluss;
+> `implement_owner` verantwortet Implementierung/TDD/Selbsttest; in Einzel-Owner-Flüssen fallen beide zusammen,
+> siehe Zusammenarbeit §1.D); „Rezensent“ = was auch immer `review.provider` wählt.
 
 ## 1. Kollaborationsmodi (Kurzreferenz)
 
@@ -10,8 +12,8 @@ Zwei Live-Modi (siehe `claude-code-sop-collaboration.md §1`):
 
 | Modus | Überprüfen Sie die Kommunikation | implementieren / schließen | Wann |
 |---|---|---|---|
-| **`driver-led + auto review`** (Standard, wenn die Brücke verkabelt ist) | MCP ruft den Prüfer automatisch auf (`codex_design_review` / `codex_code_review` / `codex_fix_review`) | Treiber implementiert + schließt aus | tägliche Iteration |
-| `driver-led + reviewer gate` | Benutzer leitet Diff / Urteil **manuell** weiter (oder `review.provider=manual`) | Treiber implementiert + schließt aus | Brücke ausgefallen oder manuelle Steuerung gewünscht |
+| **`driver-led + auto review`** (Standard, wenn die Brücke verkabelt ist) | MCP ruft den Prüfer automatisch auf (`codex_design_review` / `codex_code_review` / `codex_fix_review`) | `implement_owner` implementiert; `design_owner` (Treiber) schließt ab (gleiche Sitzung bei Einzel-Owner-Flüssen) | tägliche Iteration |
+| `driver-led + reviewer gate` | Benutzer leitet Diff / Urteil **manuell** weiter (oder `review.provider=manual`) | `implement_owner` implementiert; `design_owner` (Treiber) schließt ab (gleiche Sitzung bei Einzel-Owner-Flüssen) | Brücke ausgefallen oder manuelle Steuerung gewünscht |
 | `reviewer-led closed loop` (Rückfall, ruhend) | user/automation weitergeleitet | Der Prüfer besitzt Design + Abnahme + Abschluss; Treiber implementiert | Im Besitz des Rezensenten design/acceptance gesucht (siehe Zusammenarbeit §1 Modus 3 / §8.1) |
 
 Split-Flow-Vorschlagsadapter sind optionale Transportmittel, keine neue Autorität:
@@ -25,27 +27,28 @@ Die Claude-Validierungsphase ist explizit `advisory-only / export-only`.
 (1) Requirement clarification
     Driver-led; SOP §4 "chunked confirmation"; user sets business goal + acceptance signal
         ↓
-(2) Design
-    Driver writes design.md; lock decisions if the user answered Q1-QN
-    Output: docs/methodology/<id>-design.md  or  docs/design/<module>/...
+(2) Entwurf & dev_mode-Auswahl (SOP §4.A: `tdd` | `spec-tdd` | `spike`)
+    design_owner (Entwurfs-Treiber) legt Szenarien/Invarianten/Verifikation fest + schreibt das Designdokument (kompakt bei `tdd` ohne §4.5-Auslöser; vollständiges Design bei `spec-tdd`; Zeitbox/Sonde bei `spike`)
+    Ausgabe: docs/methodology/<id>-design.md  oder  docs/design/<module>/...
         ↓
-   §4.5 trigger hit? ── no ──→ skip design review
-        │ yes
+   §4.5-Auslöser getroffen? ── nein ──→ Design-Review überspringen (bei Auslösung niemals erlassen; erfordert `spec-tdd`)
+        │ ja
         ↓
 (3) codex_design_review (auto)   verdict ∈ {Go, Go-after-fixes, Rereview-after-fixes, No-Go}
-        Go / Go-after-fixes      → mechanical fix → implement
-        Rereview-after-fixes     → fix → re-review
-        No-Go                    → stop, report user, redesign
+        Go / Go-after-fixes      → mechanische Korrektur → Implementierung
+        Rereview-after-fixes     → korrigieren → erneutes Review
+        No-Go                    → stoppen, Benutzer melden, neu entwerfen
         ↓
-(4) Implementierung ab geprüftem Aufgaben-start-ref (SOP §9.A); ein Aufgabenbranch
-    N=1 single round: no implement card; N≥2: one card per phase
-    each commit single-subject
+(4) Implementierung ab geprüftem Aufgaben-start-ref (SOP §9.A); ein Aufgabenbranch (implement_owner; fällt bei Einzel-Owner-Flüssen mit design_owner zusammen)
+    implement_owner führt die aufgabenlokale Rot → Grün → Refactor-Schleife über Szenarien aus (SOP §4.A; kein Review-/Handoff-Churn pro Zyklus)
+    N=1 Einzelrunde: keine Implementierungskarte; N≥2: eine Karte pro Phase
+    jeder Commit zu einem einzelnen Thema
         ↓
 (5) simplify (Claude /simplify | Codex $simplify; erlaubter Code ≥30 gegen das Aufgaben-PR-Ziel)
-    TRIGGER → run owner skill → self-fix → re-run until clean
+    TRIGGER → Eigentümer-Skill ausführen → Selbstreparatur → erneut ausführen bis sauber
     EXEMPT / nicht verfügbar: gemäß SOP §5.A + §9.A; ungültige Basis oder gemischter Vertrag → Vorbedingung fehlgeschlagen
         ↓
-(6) Self-test (driver)   build / test / incremental log window / verify scripts (SOP §6.4)
+(6) Selbsttest (implement_owner)   Build / Test / inkrementelles Protokollfenster / Verifizierungsskripte (SOP §6.4)
         ↓
 (7) codex_code_review (auto)   verdict ∈ {Pass, Pass-after-fixes, Rereview-after-fixes, No-Go}
         Pass / Pass-after-fixes  → mechanical fix → "ready to test"
@@ -126,6 +129,7 @@ nicht von einem Codex-Gerüstpfad abhängig):
 | vereinfachen nicht verfügbar | überspringen + Grund aufzeichnen; nicht blockierend | SOP §5.A |
 | Fix-Schleife konvergiert nicht (gleiche kritische Wiederholungen / kritische Gesamtsumme flach 2 Runden / Regressions-Ping-Pong) | Markieren Sie den Stand; stoppen; Divergenz + ≥2 Optionen melden; eskalieren am Softcap | Zusammenarbeit §9.E |
 | trial/diagnostic Patch im Hauptcode übrig | Ermittlungen erfolgen in Wegwerfskripten + Drei-Staaten-Urteil; Temporäre Hauptcodeänderungen werden bei Abschluss registriert, bereinigt oder konsolidiert | SOP §13 + §14 |
+| unbegründete Test-Abschwächung / Überspringen oder gemeinsames Missverständnis | Reviewer bewertet verlorene Vertrags-/Invariantenabdeckung oder Befundumgehung als `Critical`; fordert unabhängige vertragsabgeleitete Assertions und kausale Verhaltens-Rot → Grün-Nachweise | SOP §4.A; Zusammenarbeit §9.A |
 
 ## 7. Rollback-Playbook (nach Erreichen des Punktes)
 

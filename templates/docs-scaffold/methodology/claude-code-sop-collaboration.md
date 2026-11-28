@@ -164,18 +164,8 @@ Rules:
 
 ## 2. Roles
 
-1. **Driver** — clarification + brainstorming (SOP §4 chunked-confirmation cadence); design,
-   task cards, acceptance criteria; implementation, test scripts, verification commands; runs the
-   owner-appropriate `/simplify` or `$simplify` pre-screen (SOP §5.A); runs self-test and reports
-   structured results (§6 fields);
-   applies review fixes; performs closeout after the user's "test passed" (single-subject commit
-   + handoff closeout + task-card archive + `code-home:` line). On a blocker (rate limit /
-   permission / environment / unclear contract) it pauses and reports — it does not silently widen scope.
-2. **Reviewer** — looks at the real repo diff / task card / test evidence / handoff state and runs
-   §9 (9.A/9.B/9.C/9.D); does design pre-review when asked or when §4.5 triggers. Does not
-   clarify requirements, implement, write tests, or close out. In auto mode it runs read-only,
-   approval=never, no network, no web-search, and emits the strict envelope schema + 9
-   `verdict_factors` + predicate (see the bridge design).
+1. **Driver** — in single-owner flows (`design_owner == implement_owner`), owns clarification + brainstorming (SOP §4 chunked-confirmation cadence); design, task cards, `dev_mode` selection, acceptance criteria; test-first implementation (SOP §4.A), test scripts, verification commands; runs the owner-appropriate `/simplify` or `$simplify` pre-screen (SOP §5.A); runs self-test and reports structured results (§6 fields); applies review fixes; performs closeout after the user's "test passed" (single-subject commit + handoff closeout + task-card archive + `code-home:` line). In split flows (`design_owner ≠ implement_owner`), `design_owner` retains contract, task-card, acceptance, and closeout ownership while `implement_owner` / the implementing CLI writes tests and implementation, runs the local TDD loop and self-test, and reports §6 results. On a blocker (rate limit / permission / environment / unclear contract) pause and report — do not silently widen scope.
+2. **Reviewer** — looks at the real repo diff / task card / test suite & test evidence / handoff state and runs §9 (9.A/9.B/9.C/9.D), checking both tests and implementation against the contract; does design pre-review when asked or when §4.5 triggers. Does not clarify requirements, implement, write tests, or close out. In auto mode it runs read-only, approval=never, no network, no web-search, and emits the strict envelope schema + 9 `verdict_factors` + predicate (see the bridge design).
 3. **User** — runs verify scripts; gives the "test passed" signal; explicitly confirms all
    destructive / high-impact actions (merge to main, push, branch deletion); in manual mode,
    forwards driver↔reviewer communication.
@@ -241,11 +231,8 @@ keep it from bloating and let `code-home:` be maintained per phase.
 
 ## 4.2 Phased execution
 
-- **`plan`** — contract confirmation, implementation plan, risk + acceptance only. No code edits,
-  no commit. Declare `scope / nonGoals / filesInScope / nextStep`. The design owner raises
-  "business goal + acceptance signal" first (SOP §4 chunked confirmation), with the same exemptions.
-- **`implement`** — implement one acceptable sub-item; run minimal self-test; update handoff + topic
-  doc. No `git add/commit/push` outside closeout. Output `testsRun / validationEvidence / handoffUpdated`.
+- **`plan`** — contract confirmation, `dev_mode` (`tdd` | `spec-tdd` | `spike`), behavior scenarios, key invariants, verification method, implementation plan, risk + acceptance only. No code edits, no commit. Declare `scope / nonGoals / filesInScope / nextStep`. The design owner raises "business goal + acceptance signal" first (SOP §4 chunked confirmation), with the same exemptions.
+- **`implement`** — implement one acceptable sub-item using the task-local Red → Green → Refactor loop (SOP §4.A); run full self-test (behavioral + required higher-layer verification); update handoff + topic doc at task boundaries (not per local red→green step). No `git add/commit/push` outside closeout. Output `testsRun / validationEvidence` (including key causal Behavioral Red → Green evidence or explicit `tdd-exempt: <reason>`) `/ handoffUpdated`.
 - **`fix`** — fix only the reviewer's findings; do not widen scope. The `summary` focuses on "what was fixed".
 - **`closeout`** — only after the user replies "test passed"; performed by the driver. Steps (in order):
   1. update `docs/records/current.md` (move task from in-progress to done; add a status card if needed);
@@ -336,15 +323,22 @@ git worktree list
 A plain-text file per round (e.g. `docs/plans/active/<design-id>-<phase>-implement.txt`), minimum:
 ```text
 stage: implement
+dev_mode: tdd | spec-tdd | spike   # optional for legacy cards; §4.5 triggers always require spec-tdd
 module: <module>
 goal: <one verifiable point>
+scenarios:
+- <behavior scenario / edge case>
+invariants:
+- <key invariant / failure boundary>
+verification:
+- <unit/behavioral + required integration/perf/real-env checks>
 scope:
 - only touch <files>
 non-goals:
 - ...
 single-commit integrity: yes   # all changes are one atomic subject, one revertible commit
 acceptance:
-- <test command>
+- <test command + Behavioral Red -> Green evidence>
 - scripts/verify_*.sh if needed
 docs:
 - update current.md + the design/impl doc
@@ -437,8 +431,11 @@ Order + failure handling:
 ### 9.A Spec compliance
 
 Check project SOP §9.A: canonical identity, explicit/legacy route, task branch contract, actual PR target, baseline/history evidence, backflows and action authorization. A branch name alone is not proof.
-1. Did the driver implement the right module per design (not surface-only)?
-2. Is test evidence sufficient for "ready to test"?
+1. Did the implementing session build the right module per design/contract (not surface-only), and did `dev_mode` respect §4.5 triggers without bypassing required design pre-review?
+2. Is test evidence sufficient and honest for "ready to test"?
+   - **Anti-shared-misunderstanding**: do tests derive expected values from the business contract, independent examples, or protocol constraints rather than mirroring the implementation's assumptions, and do they cover negative/boundary/invariant counterexamples?
+   - **Scoped anti-weakening (`Critical`)**: unjustified deletion/skipping of tests (`.skip`, `xit`, commented assertions), assertion weakening, or copying observed buggy output as expected values that removes required contract/invariant coverage, hides a regression, or evades a finding without equivalent-or-stronger replacement evidence is a **`Critical`** violation (cite the lost requirement). Documented removal of obsolete or duplicate tests with preserved coverage is permitted.
+   - **Causal Red → Green & verification completeness**: does evidence separate causal Behavioral Red from Environmental Red (SOP §4.A), and did required integration/concurrency/perf/real-env verification layers run where unit mocks alone are insufficient?
 3. Is handoff state consistent with code state?
 4. Did closeout happen only after the user's "test passed"?
 
@@ -452,6 +449,7 @@ Check project SOP §9.A: canonical identity, explicit/legacy route, task branch 
 6. **Config over hard-coding** — table/topic/queue names env-overridable, not hard-coded.
 7. **Frontend** — reuse shared polling-interval/permission constants; mirror new permission flags across tiers.
 8. **Commit** — single-subject, conventional-commits, no mixed unaccepted/unrelated changes. (forced)
+9. **Test design hygiene** — assert observable behavior and contracts rather than brittle internal implementation details or over-mocked paths that mask real integration/failure modes.
 
 > §9.B examples above are stack-shaped; keep the *principle* and adapt the concrete check to your
 > stack. Stack/env-specific checks (CRLF-on-upload, transfer rate limits, host deploy constraints)

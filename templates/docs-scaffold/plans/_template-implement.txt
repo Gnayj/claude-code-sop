@@ -9,6 +9,7 @@
 > Criteria: `docs/methodology/claude-code-sop-collaboration.md §4.1` + `workflow-overview.md`.
 
 design_id: <design-id>
+dev_mode: <tdd|spec-tdd|spike>   # per design doc / SOP §4.A (§4.5 triggers always require spec-tdd)
 phase: <phase name>
 author: <driver>
 date: YYYY-MM-DD
@@ -32,6 +33,10 @@ review; report "ready to test" on Pass / Pass-after-fixes; closeout after the us
 <one-line reference to the design's trigger, no full repeat>
 ### 2.2 This round's contract
 <which subset of design scope this round delivers; why a separate round contract>
+### 2.3 Behavior scenarios, key invariants & verification method (SOP §4.A)
+- **Scenarios**: <concrete input/output/error scenarios driving the task-local Red → Green → Refactor loop>
+- **Key invariants**: <invariants that must never regress>
+- **Verification method**: <behavioral tests + required integration / performance / real-environment checks>
 
 ## 3. Goals
 This round delivers:
@@ -72,6 +77,7 @@ canonicalization. Renames need both paths listed; deletes need the deleted path 
 ### 8.1 Self-test
 - ✅ build passes (`${BUILD_CMD}`)
 - ✅ tests pass (`${TEST_CMD}`)
+- ✅ Red → Green evidence recorded (key causal Behavioral Red failure signature(s) → matching green command/result, distinguishing Behavioral Red from Environmental Red, or explicit `tdd-exempt: <reason>`)
 - ✅ /simplify decision executed (run / exempt, recorded)
 - ✅ incremental log window + key-path / verify scripts pass (SOP §6.4)
 ### 8.2 User verify

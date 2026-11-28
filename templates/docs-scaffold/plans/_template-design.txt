@@ -1,6 +1,7 @@
 # <Module> <Feature> Design — <design_id>
 
 design_id: <design_id>
+dev_mode: <tdd|spec-tdd|spike>   # §4.5 triggers always require spec-tdd; compact prose allowed for tdd with zero §4.5 triggers (SOP §4.A)
 author: <driver>
 date: YYYY-MM-DD
 state: design draft (awaiting design review)
@@ -30,6 +31,11 @@ design hits an SOP §4.5 trigger (see §9) → run design review (`codex_design_
 
 ### 2.3 Invariant hard constraints
 <boundaries this design must not violate: don't lower quality / don't change contract X / don't bypass review / ...>
+
+### 2.4 Behavior scenarios, key invariants & verification method (SOP §4.A)
+- **Scenarios**: <happy path, negative/error cases, boundary inputs; under `tdd` with zero §4.5 triggers, reference runnable test suites instead of repeating behavioral prose>
+- **Key invariants**: <properties that must hold across every scenario; for `spike`, state exploration goal + timebox>
+- **Verification method**: <unit/behavioral tests + required integration / performance / real-environment checks>
 
 ## 3. Goals
 On merge:
@@ -109,6 +115,7 @@ Template:
 - design self-closeout: `docs(methodology): close out <design-id> design` (commit `<sha>`)
 - review chain: Round 1 <verdict / C+I count> → Round 2 (if any) <verdict>
 - /simplify decision: <TRIGGER / EXEMPT reason>
+- Red → Green evidence: <key causal Behavioral Red failure signature(s) -> matching green command/result, or `tdd-exempt: <reason>`>
 - self-test / verify result: <RESULT: PASS / key log excerpt>
 - user verify: <"test passed" / key reply>
 - key deliverables: <list>

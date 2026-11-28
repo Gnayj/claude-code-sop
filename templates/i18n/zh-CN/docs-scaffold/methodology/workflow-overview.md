@@ -1,7 +1,7 @@
 # 工作流总览 — driver-led + reviewer
 
 > `driver-led + auto review` 流程的端到端总览，整合 SOP、协作协议、review-bridge 设计。**无新
-> 规则** —— 仅整合 + 速查。"Driver" = 实施 agent；"reviewer" = `review.provider` 选定者。
+> 规则** —— 仅整合 + 速查。"Driver" = 主推会话（`design_owner` 负责澄清/设计/dev_mode/验收/closeout，`implement_owner` 负责实现/TDD/自测，单 owner 流程下二者合一，见协作协议 §1.D）；"reviewer" = `review.provider` 选定者。
 
 ## 1. 协作模式（速查）
 
@@ -9,8 +9,8 @@
 
 | 模式 | review 通信 | implement / closeout | 何时 |
 |---|---|---|---|
-| **`driver-led + auto review`**（桥接好时默认） | MCP 自动调起 reviewer（`codex_design_review` / `codex_code_review` / `codex_fix_review`） | driver implement + closeout | 日常迭代 |
-| `driver-led + reviewer gate` | 用户**手动**转发 diff / verdict（或 `review.provider=manual`） | driver implement + closeout | 桥宕机，或想手动控制 |
+| **`driver-led + auto review`**（桥接好时默认） | MCP 自动调起 reviewer（`codex_design_review` / `codex_code_review` / `codex_fix_review`） | `implement_owner` 实现；`design_owner`（driver）closeout（单 owner 流程下同一会话） | 日常迭代 |
+| `driver-led + reviewer gate` | 用户**手动**转发 diff / verdict（或 `review.provider=manual`） | `implement_owner` 实现；`design_owner`（driver）closeout（单 owner 流程下同一会话） | 桥宕机，或想手动控制 |
 | `reviewer-led closed loop`（fallback，休眠） | 用户/自动化转发 | reviewer 拥有 design + 验收 + closeout；driver 只 implement | 想让 reviewer 拥有 design/验收（见协作协议 §1 模式 3 / §8.1） |
 
 拆分 flow 的 proposal adapter 只是可选传输，不是新授权：`claude+codex` 可用
@@ -24,11 +24,11 @@
 (1) 需求澄清
     Driver 主导；SOP §4 "分块确认"；用户给出业务目标 + 验收信号
         ↓
-(2) 设计
-    Driver 写 design.md；若用户答了 Q1-QN 则锁定决策
+(2) 设计与 dev_mode 选择（SOP §4.A：`tdd` | `spec-tdd` | `spike`）
+    design_owner（设计主推方）锁定场景/不变量/验证方式并写 design.md（未命中 §4.5 的 `tdd` 可精简；`spec-tdd` 保留完整设计；`spike` 明确期限与探针）
     产出：docs/methodology/<id>-design.md  或  docs/design/<module>/...
         ↓
-   命中 §4.5 触发？ ── 否 ──→ 跳过 design review
+   命中 §4.5 触发？ ── 否 ──→ 跳过 design review（命中则绝不豁免，必须走 `spec-tdd`）
         │ 是
         ↓
 (3) codex_design_review（自动）   verdict ∈ {Go, Go-after-fixes, Rereview-after-fixes, No-Go}
@@ -36,7 +36,8 @@
         Rereview-after-fixes     → 修复 → 复审
         No-Go                    → 停，报告用户，重新设计
         ↓
-(4) Implement 从任务已核验 start-ref 分支（SOP §9.A），一个任务一个分支
+(4) Implement 从任务已核验 start-ref 分支（SOP §9.A），一个任务一个分支（implement_owner；单 owner 流程下与 design_owner 合一）
+    implement_owner 在任务内按场景执行本地红 → 绿 → 重构循环（SOP §4.A；不按局部循环刷评审/交接）
     N=1 单轮：无 implement card；N≥2：每阶段一张 card
     每个 commit 单主题
         ↓
@@ -44,7 +45,7 @@
     TRIGGER → 跑 owner 对应 skill → 自修 → 重跑至干净
     EXEMPT / 不可用：按 SOP §5.A + §9.A；无效基线或契约混装 → 前置条件失败
         ↓
-(6) 自测（driver）   build / test / 增量日志窗口 / verify 脚本 (SOP §6.4)
+(6) 自测（implement_owner）   build / test / 增量日志窗口 / verify 脚本 (SOP §6.4)
         ↓
 (7) codex_code_review（自动）   verdict ∈ {Pass, Pass-after-fixes, Rereview-after-fixes, No-Go}
         Pass / Pass-after-fixes  → 机械修复 → "可提测"
@@ -125,6 +126,7 @@ scaffold 路径）：
 | simplify 不可用 | 跳过 + 记录理由；非阻塞 | SOP §5.A |
 | fix 循环不收敛（同一 Critical 复现 / Critical 总数 2 轮持平 / 回归 ping-pong） | 标记 stall；停；报告分歧 + ≥2 选项；在软上限处升级 | collaboration §9.E |
 | 试验/诊断补丁留在主代码 | 探针放进一次性脚本 + 三态 verdict；临时主代码改动登记，closeout 时清理或固化 | SOP §13 + §14 |
+| 无正当理由削弱断言/跳过测试或共享误解 | reviewer 对移除必需契约/不变量覆盖或规避 finding 判 `Critical`；要求基于契约的独立断言与按根因确认的行为红 → 绿证据 | SOP §4.A；协作 §9.A |
 
 ## 7. 回滚 playbook（按已到达的点）
 

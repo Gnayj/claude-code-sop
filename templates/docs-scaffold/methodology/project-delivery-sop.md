@@ -62,12 +62,12 @@
 2. Design
    - Output: API/SQL/cache/schema/permissions/risk/rollback plan.
    - Needs user confirmation that "the plan is executable" before coding.
-3. Incremental implementation
-   - Implement one sub-item at a time; avoid large changes that are hard to regress.
+3. Incremental implementation (TDD loop per §4.A)
+   - Implement one scenario / sub-item at a time; avoid large changes that are hard to regress.
+   - Under `dev_mode: tdd` or `spec-tdd`, follow the task-local Red → Green → Refactor loop (§4.A) and record key causal Behavioral Red → Green evidence at the task boundary.
    - Must compile and run after implementation.
 4. Self-test + evidence
-   - Minimum: build passes + key-path verification + log evidence (MUST use an **incremental log
-     window** — never `tail` the whole log to judge; see §6.4).
+   - Minimum: build passes + behavioral/regression tests (with task-level Red → Green evidence per §4.A, or explicit `tdd-exempt: <reason>`) + required integration/perf/key-path verification + log evidence (MUST use an **incremental log window** — never `tail` the whole log to judge; see §6.4).
 5. User test
    - Provide a "copy-paste runnable" test command + pass criteria.
    - The developer runs the same verification script locally first, then hands it to the user.
@@ -91,6 +91,32 @@
 9. Parallel session isolation
    - When multiple sessions advance different tasks, create a git worktree per
      `claude-code-sop-collaboration.md §4.7` (sibling-container path pattern).
+
+### 4.A Development modes & TDD implement loop
+
+Select the development mode per task (`dev_mode: tdd | spec-tdd | spike`) to combine fast test-first feedback with ccsop's specification, decision, and review governance:
+
+| `dev_mode` | Best-fit tasks | Retained upfront artifacts | Implement loop |
+|---|---|---|---|
+| `tdd` | Reproducible bugs; parsers, calculators, rule engines, protocol codecs; config validation & upgrade/preservation rules; bounded single-module logic with zero §4.5 triggers | Compact contract (goal, non-goals, behavior scenarios, key invariants, verification method) + branch contract; repetitive behavioral prose may be shrunk | Test-first Red → Green → Refactor across scenarios, then §5.A simplify + full self-test + independent review |
+| `spec-tdd` | New external APIs/contracts, cross-module/cross-system flows, state machines/retries/idempotency/recovery, security/permissions/persistence, high-risk refactors, any §4.5 trigger | Full design doc (decisions & rejected alternatives, system boundaries, data ownership, compatibility, perf targets, non-goals, risk/rollback) + §4.5 design pre-review | Same test-first Red → Green → Refactor loop per sub-item/invariant, plus required integration/perf/fault verification |
+| `spike` | Feasibility probes, algorithm/factor research, UI/visual/interaction exploration where expected output or approach is not yet defined | Exploration goal, timebox, disposable probe placement, and 3-state verdict (`VALIDATED / INVALIDATED / PARTIAL`, §13) | Time-boxed exploration first; any promoted deliverable must then solidify formal contract + tests under `tdd` or `spec-tdd` before shipping |
+
+**Precedence & routing rules:**
+1. **§4.5 triggers always win**: labeling a task `dev_mode: tdd` NEVER waives `claude-code-sop-collaboration.md §4.5` design pre-review triggers. Every task hitting any §4.5 trigger MUST use `spec-tdd`, retain its full design artifacts, and pass design pre-review; there is no per-task bypass.
+2. **Risk-routed default (backward-compatible)**: legacy task cards without `dev_mode` remain valid. When a new task omits `dev_mode`, route conservatively by risk: clear reproducible bug or bounded single-module rule/parser with zero §4.5 triggers → `tdd`; any §4.5 trigger hit, cross-module change, or high-risk work → `spec-tdd`; unknown feasibility/research/exploration → `spike`. Pure doc/SOP/copy changes follow §6.2 (no runnable code tests required).
+3. **Legacy refactoring rule (characterization first)**: before modifying legacy code with undocumented behavior, write **characterization tests** locking current observable behavior first, and explicitly distinguish intended behavior from historical bugs so defects are not silently frozen as requirements.
+4. **What tests replace vs what docs keep**: move repetitive input/output examples, validation rejections, and edge-case matrices into executable tests (docs point to the test suite and state the business rule). Always keep decision rationale and cost of rejected alternatives, system boundaries and data ownership, compatibility and performance targets, non-goals, migration/release/rollback plans, and `docs/records/current.md` state in docs.
+
+**Task-level Red → Green → Refactor cadence (anti-overweight):**
+- Perform one upfront scenario, invariant, and constraint check at task entry.
+- Inside `implement`, run multiple fast local Red → Green → Refactor cycles (one scenario at a time: failing test → confirm Behavioral Red → minimal implementation to green → refactor while green). Do **not** invoke cross-model review or rewrite `current.md` on every local red→green step.
+- Converge at the task boundary: owner simplify pre-screen (§5.A) → full verification → one independent code review → user acceptance → closeout.
+
+**Causal Behavioral Red vs Environmental Red (mandatory in evidence):**
+- **Behavioral Red (valid TDD red)**: any reproducible failure directly attributable to the missing or incorrect target behavior/contract — including assertion failures, expected exceptions/crashes/exit codes/timeouts, protocol/type errors, or a missing-symbol/type compile failure specifically for a planned not-yet-implemented API.
+- **Environmental Red (NOT valid TDD red)**: unrelated dependency, toolchain, path, malformed-test syntax, missing fixture, sandbox, or network failures. Fix the environment first and re-observe a real Behavioral Red before implementing.
+- Record the expected Behavioral Red failure signature(s) and matching green verification command/result at the task level (or record `tdd-exempt: <reason>` for pure-doc / spike / untestable-infra changes).
 
 ## 4.1 Delegated collaboration rules (reduce repeated confirmation)
 
@@ -116,9 +142,9 @@
 
 ## 5. Feature checklist (tick at execution)
 
-1. Requirement contract locked (incl. boundary conditions).
-2. Design doc updated.
-3. Implementation complete.
+1. Requirement contract locked (incl. `dev_mode`, behavior scenarios, key invariants, boundary conditions).
+2. Design doc / compact contract updated (§4.A; full design + §4.5 pre-review whenever triggered).
+3. Implementation complete (task-local Red → Green → Refactor loop per §4.A, with key Behavioral Red → Green evidence or explicit `tdd-exempt: <reason>`).
 4. **The owner-appropriate simplify pre-screen ran or was exempted** (Claude: `/simplify`;
    Codex: `$simplify`; see §5.A). If triggered, self-fix all issues before the next step; if
    exempted, record the reason in self-test evidence.
@@ -169,13 +195,16 @@ cheap local reuse/quality/efficiency issues; the reviewer still covers architect
 ### 6.1 Test layers
 
 1. Build: does it compile/package?
-2. Interface: main responses, error branches, permission branches.
-3. Performance: key-path latency, cache hit rate, origin-fetch behavior.
-4. Regression: are old features broken?
+2. Behavioral / unit: contract scenarios, negative/edge cases, invariants, and regression tests (written test-first under `tdd` / `spec-tdd`).
+3. Interface / integration: main responses, error branches, permission branches, cross-module/protocol boundaries.
+4. Performance / stability: key-path latency, concurrency/fault recovery, cache hit rate, origin-fetch behavior.
+5. Regression: are old features broken?
+
+Unit/behavioral tests passing is necessary but **not sufficient** when the task contract also requires integration, concurrency/fault, performance/latency, or real-environment acceptance.
 
 ### 6.2 Pass criteria (all required)
 
-1. Behavior matches the plan.
+1. Behavior matches the plan and contract (behavioral tests + required higher-layer verification).
 2. No new blocking errors (P0/P1).
 3. Key logs and metrics match expectation.
 4. User explicitly replies "test passed".
@@ -446,7 +475,7 @@ Continue per the SOP:
 
 ### 12.1 Flow
 1. Triage — priorities `P0`–`P3` per §7.2; `P0` (production block) stop-the-bleed first, `P1` fix first.
-2. Repro — steps, expected, actual, blast radius; freeze evidence (log/SQL/response/screenshot, ≥1).
+2. Repro — steps, expected, actual, blast radius; freeze evidence (log/SQL/response/screenshot, ≥1). Under `dev_mode: tdd` / `spec-tdd`, turn a reproducible bug into a failing Behavioral Red test before fixing whenever feasible (§4.A).
 3. Stop-the-bleed (P0/P1) — toggle/degrade/rollback/throttle to restore availability with minimal risk.
 4. Root cause — "direct cause + trigger + why not exposed before".
 5. Fix — minimal closed change; avoid large refactors inside a defect fix.

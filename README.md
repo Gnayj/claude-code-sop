@@ -303,8 +303,11 @@ PR delivery follows explicit action authorizations: topic push → target PR →
 **What you get.** A single closed loop — *contract → design → review → implement → review → test → closeout →
 merge* — where every step lands in docs, so work resumes cold and nothing is re-derived. Concretely:
 
-- **Contract-first, small steps**: a behavior contract + acceptance is locked before code; one verifiable
-  sub-item per round (not-done-until-accepted).
+- **Contract-first, small steps & task-level TDD (`dev_mode`)**: choose `tdd` (bounded rules/parsers/bugs),
+  `spec-tdd` (cross-module/API/high-risk, required whenever §4.5 triggers hit), or `spike` (time-boxed
+  exploration before formalizing) per task; run fast task-local Red → Green → Refactor loops (task-level
+  convergence, no per-cycle handoff churn), with causal Behavioral Red vs Environmental Red evidence and
+  anti-gaming review (`Critical` on unjustified test weakening/skipping that loses contract coverage).
 - **Independent, pluggable review**: design/code/fix review by an independent model — `codex` (default) gives
   cross-model heterogeneity that catches your own model's blind spots; `claude` / `gemini` / `manual` / `deepseek` also work.
 - **Docs as the breakpoint**: `current.md` + task cards + `code-home:` keep a months-later-recoverable trail.
