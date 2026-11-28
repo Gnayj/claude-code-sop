@@ -11,7 +11,7 @@
     {
       "name": "ccsop",
       "source": "./",
-      "description": "ccsop delivery workflow for Claude Code and Codex, with native lifecycle skills, project scaffolding and independent DeepSeek, Codex, Claude or manual review."
+      "description": "ccsop delivery workflow for Claude Code, Codex, and Antigravity/Gemini, with native lifecycle skills, project scaffolding and independent Codex, Claude, Gemini, DeepSeek, or manual review."
     }
   ]
 }

@@ -1,30 +1,20 @@
 ---
 name: sop-flow
-description: "Zeigen Sie den ständigen CCSOP-Ablauf für Codex-gesteuerte Arbeit an oder legen Sie ihn explizit fest: Codex+Codex oder Codex+Claude."
+description: "Zeigt den dauerhaften ccsop-Ablauf an oder setzt ihn explizit für Codex-geführte (codex+*) oder Antigravity-/Gemini-geführte (gemini+*) Arbeit."
 ---
 
-# SOP-Flow
+# SOP Flow
 
-Lesen `references/contract.md`.
+Lesen Sie zuerst `references/contract.md`.
 
-- Leere Argumente oder implizite Aktivierung sind schreibgeschützt: Aufruf `ccsop_configure` mit
-  `action=status`, dann den Strom anzeigen owners/reviewers und die beiden rechtlichen, vom Codex gesteuerten Entscheidungen.
-- Nur explizit `$sop-flow codex+codex` oder `$sop-flow codex+claude` kann mutieren.
-- Rufen Sie vor der Mutation den Status auf und erfordern Sie `contract_version=2` und
-  `observed_schema=1|2`. Dann rufen Sie an `ccsop_configure` mit `action=set-flow`,
-  `expected_config_sha256=<status after_sha256>`, und der angeforderte Fluss.
-- Wenn Statusberichte `config_valid=false`, zeigen Sie den Validierungsfehler und die Rohbesitzer an. Eine legale
-  Der explizite Satz repariert möglicherweise die Eigentümerschlüssel nur, wenn die resultierende gesamte Konfiguration validiert wird. ein
-  Ein unabhängiger Fehler ist ein Null-Schreibfehler. Zeigen Sie auf `/sop-update` oder eine verifizierte
-  `.ccsop/backups/config/<sha256>.toml` Vorbild, niemals ein Fallback für die manuelle Bearbeitung.
-- Ablehnen `claude+*` und zeige auf Claude `/sop-flow`.
-- Für Schema 1 melden `codex+claude` als `delivery=manual relay` und anbieten `/sop-update`.
-- Für Schema 2 muss der Live-Tool-Katalog enthalten sein `claude_implement`, berichten
-  readiness/validation/apply Richtlinie aus dem Status und erklären Sie, dass die Flow-Auswahl nie aktiviert wird
-  der Schriftsteller. Der Betreiber kann sich nur außerhalb der Agentensitzung anmelden, indem er das Generierte ändert
-  `enabled=false`; Dieser Skill führt niemals eine agentenseitige Aktivierung durch oder schlägt diese vor.
-- Wenn Sie Eigentümerwechsel vornehmen, zeigen Sie die des Servers an `safety_disable=true` und das Gezwungene
-  `[implement.claude].enabled=false`.
-- Wenn das Tool fehlt, alt ist oder die Bridge nicht neu gestartet wurde, führen Sie keine Schreibvorgänge durch und informieren Sie den Benutzer
-zu reconnect/restart `/mcp`. Bearbeiten Sie niemals TOML und verwenden Sie niemals ein Shell-Fallback.
-- `review_provider` und `review_deepseek` aus dem Status anzeigen; DeepSeek-Overrides nach dem Referenzvertrag statt immer als Gegenmodell darstellen.
+- Leere Argumente oder implizite Aktivierung sind schreibgeschützt: `ccsop_configure` mit `action=status` aufrufen und aktuelle Owner/Reviewer sowie zulässige Optionen für den aktiven Host anzeigen.
+- **Deterministische Host-Schreibgrenze (symmetrisch nach Design-Owner)**:
+  - In einer **Codex-CLI**-Sitzung (`$sop-flow`): Nur explizites `codex+codex`, `codex+claude` oder `codex+gemini` darf schreiben; `claude+*` (Verweis auf Claude `/sop-flow`) und `gemini+*` (Verweis auf Antigravity `/sop-flow`) ohne Schreibvorgang ablehnen.
+  - In einer **Antigravity-CLI**-Sitzung (`/sop-flow`): Nur explizites `gemini+gemini`, `gemini+codex` oder `gemini+claude` darf schreiben; `claude+*` und `codex+*` ohne Schreibvorgang ablehnen.
+  - Kann die aktive Host-Identität nicht eindeutig bestimmt werden, schreibgeschützt bleiben (`action=status`), Mehrdeutigkeit melden und null Schreibvorgänge ausführen.
+- Vor jeder Änderung `status` prüfen (`contract_version=2`, `observed_schema=1|2`), dann `ccsop_configure` mit `action=set-flow`, `expected_config_sha256=<status after_sha256>` und gewünschtem Flow aufrufen.
+- Bei `config_valid=false` Validierungsfehler und Rohwerte anzeigen; explizites Setzen repariert Zielschlüssel nur bei gültiger Gesamtkonfiguration, sonst null Schreibvorgänge (Verweis auf `/sop-update` oder `.ccsop/backups/config/<sha256>.toml`, kein manuelles TOML-Editieren).
+- Unter Schema 1 `codex+claude` als `delivery=manual relay` melden; unter Schema 2 `claude_implement` im Live-Katalog prüfen und nie automatisch aktivieren.
+- Bei Wechsel der Implementierungszuständigkeit das serverseitige `safety_disable=true` und `[implement.claude].enabled=false` anzeigen.
+- Bei fehlender/alter Bridge null Schreibvorgänge ausführen und `/mcp`-Neuverbindung oder neue Sitzung anweisen.
+- `review_provider`, `review_deepseek` und `review_gemini` aus `status` anzeigen und DeepSeek-/Gemini-Overrides gemäß Vertrag darstellen.

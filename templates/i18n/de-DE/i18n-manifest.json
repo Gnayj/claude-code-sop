@@ -5,17 +5,17 @@
     {
       "target_rel": "README.de-DE.md",
       "source_path": "README.md",
-      "source_sha": "7090b97b70550dc765f2c5ffa501d8d1f10ead9b91ed672343fbaaa6eb583b7d"
+      "source_sha": "6b1d5e73e6f181eb000476f6e771b9a394d727eb342c35b3622f240ef252e39a"
     },
     {
       "target_rel": "templates/i18n/de-DE/codex-scaffold/skills/project-sop/SKILL.md",
       "source_path": "templates/codex-scaffold/skills/project-sop/SKILL.md",
-      "source_sha": "8d96bc79dee0723096133fb9fb1216dd02de1548a1210d97d2ef8c7779f47c80"
+      "source_sha": "4519de373107ccdf9b41d68ee79131e17333ca191004d67b94748f7faadde148"
     },
     {
       "target_rel": "templates/i18n/de-DE/codex-scaffold/skills/project-sop/references/host-contract.md",
       "source_path": "templates/codex-scaffold/skills/project-sop/references/host-contract.md",
-      "source_sha": "8e17de768a5c952d0a6ade0db3e06ede9c671d55885dc819df341da17babf7a7"
+      "source_sha": "29414473523008233025236a63b2e8739ea9ccca25cc24c80e66ed5e9c74ab20"
     },
     {
       "target_rel": "templates/i18n/de-DE/codex-scaffold/skills/handoff/SKILL.md",
@@ -30,42 +30,42 @@
     {
       "target_rel": "templates/i18n/de-DE/codex-scaffold/skills/sop-flow/SKILL.md",
       "source_path": "templates/codex-scaffold/skills/sop-flow/SKILL.md",
-      "source_sha": "1bf7eb6382ee6c8614053e9ffad0f48eabe34e8213e2e31aea4f70b402403471"
+      "source_sha": "d02525cf4cb377da406a3c9c0c1dae4c69ffdc1b4b1db3f6ae157c777c2e7e99"
     },
     {
       "target_rel": "templates/i18n/de-DE/codex-scaffold/skills/sop-flow/references/contract.md",
       "source_path": "templates/codex-scaffold/skills/sop-flow/references/contract.md",
-      "source_sha": "d0764d3ee4d180faa9d2c19203166eabacb0ae8fcbcabd2ef08e2e9a5ea1475e"
+      "source_sha": "89916d297eaab496dd291c8e06ea8d1ce1ffc1c9d1882b4b98ef78c2ea86cf5a"
     },
     {
       "target_rel": "templates/i18n/de-DE/codex-scaffold/skills/sop-tier/SKILL.md",
       "source_path": "templates/codex-scaffold/skills/sop-tier/SKILL.md",
-      "source_sha": "e1d6e6340930878ae91a5b18693302df88956117bd611a299c13fd41536bc897"
+      "source_sha": "4a85582136526cb54ba7471d042cc876666fde6c4530090d7fc8766aada80fac"
     },
     {
       "target_rel": "templates/i18n/de-DE/codex-scaffold/skills/sop-tier/references/contract.md",
       "source_path": "templates/codex-scaffold/skills/sop-tier/references/contract.md",
-      "source_sha": "50028e410d6e6d55a799d9920bdd209bda2de19f0c75bf01da56143a7673bf8f"
+      "source_sha": "f1784abcc223c300dd90e2f5ad2bfcb46c4ad78e5361f7a2e09bda43fb5be356"
     },
     {
       "target_rel": "templates/i18n/de-DE/codex-scaffold/AGENTS-snippet.md",
       "source_path": "templates/codex-scaffold/AGENTS-snippet.md",
-      "source_sha": "9e8d656ce298edcaddea8712ad47a0d56d551b3671b5a215f0720cf623fe63b2"
+      "source_sha": "3e1f5a50ae0ab0164879f357575e4b5554887c7102bba5161073a6b512729974"
     },
     {
       "target_rel": "templates/i18n/de-DE/control-surface/flow-contract.md",
       "source_path": "templates/control-surface/flow-contract.md",
-      "source_sha": "d0764d3ee4d180faa9d2c19203166eabacb0ae8fcbcabd2ef08e2e9a5ea1475e"
+      "source_sha": "89916d297eaab496dd291c8e06ea8d1ce1ffc1c9d1882b4b98ef78c2ea86cf5a"
     },
     {
       "target_rel": "templates/i18n/de-DE/control-surface/tier-contract.md",
       "source_path": "templates/control-surface/tier-contract.md",
-      "source_sha": "50028e410d6e6d55a799d9920bdd209bda2de19f0c75bf01da56143a7673bf8f"
+      "source_sha": "f1784abcc223c300dd90e2f5ad2bfcb46c4ad78e5361f7a2e09bda43fb5be356"
     },
     {
       "target_rel": "templates/i18n/de-DE/control-surface/codex-skill-host-contract.md",
       "source_path": "templates/control-surface/codex-skill-host-contract.md",
-      "source_sha": "8e17de768a5c952d0a6ade0db3e06ede9c671d55885dc819df341da17babf7a7"
+      "source_sha": "29414473523008233025236a63b2e8739ea9ccca25cc24c80e66ed5e9c74ab20"
     },
     {
       "target_rel": "templates/i18n/de-DE/docs-scaffold/design/index.md",
@@ -75,7 +75,7 @@
     {
       "target_rel": "templates/i18n/de-DE/docs-scaffold/methodology/claude-code-sop-collaboration.md",
       "source_path": "templates/docs-scaffold/methodology/claude-code-sop-collaboration.md",
-      "source_sha": "fb3959ac6eb4021e076f9889a883d4d32e3a8493ed81e33200ec80dbba639600"
+      "source_sha": "9d70b63e4f001c309da5746a7bc090e43f845b9940b12101a1755a63a3d935ca"
     },
     {
       "target_rel": "templates/i18n/de-DE/docs-scaffold/methodology/index.md",

@@ -1,13 +1,11 @@
 ---
 name: project-sop
-description: Codex-seitiger Workflow-Skill für dieses Repository (ccsop). Wird verwendet, wenn eine Codex-CLI-Sitzung eine Aufgabe steuert (Entwurfseigentümer) oder eine Aufgabe implementiert (Implementierungseigentümer) gemäß der Liefer-SOP des Projekts – Funktionsarbeit, Fehlerbehebungen, Überprüfungen und alle Aufgaben, die dem Übergabeprozess folgen sollen.
+description: Gemeinsamer Codex-/Antigravity-Workflow-Skill für dieses Repository (ccsop). Wird verwendet, wenn eine Codex-CLI- oder Antigravity-CLI-Sitzung eine Aufgabe steuert (Design-Owner) oder implementiert (Implementierungs-Owner) gemäß der Liefer-SOP des Projekts.
 ---
 
-# Projekt-SOP-Fähigkeit (Codex-Seite)
+# Projekt-SOP-Skill (Codex / Antigravity)
 
-Die Codex-seitige **Ausführungszuordnung** für ein CCSOP-annehmendes Repository. Wie sein Gegenstück auf der
-Claude-Seite (`.claude` Plugin-Skill) verweist es auf genau einen aufgelösten Regelstamm und bettet **keinen**
-Regeltext ein.
+Die gemeinsame `.agents/skills/`-**Ausführungskarte** für Codex CLI und Antigravity CLI in einem ccsop-Repository. Wie das Claude-Gegenstück (`.claude`-Plugin-Skill) verweist sie auf genau einen aufgelösten Regelstamm und bettet **keinen** Regeltext ein.
 
 Lösen Sie `RULE_ROOT` genau einmal auf, bevor Sie fortfahren:
 
@@ -22,7 +20,7 @@ Gestaltungsprinzipien:
 2. `docs/records/current.md` ist der Live-Status-Haltepunkt – lesen Sie ihn zuerst und aktualisieren Sie ihn bei Übergaben.
 3. Priorisieren Sie, dass die Ausführung nicht zurückgeht.
 
-Reviewer-Priorität: Vor Anwendung der unten genannten Standard-Gegenmodelle die Override-Regel der Flow-Matrix lesen. Eine explizite DeepSeek-Auswahl ist unabhängig von den Codex-Ownern und gilt für Design/Code/Fix.
+Reviewer-Priorität: Vor Anwendung der unten genannten Standard-Gegenmodelle die Override-Regel der Flow-Matrix lesen. Eine explizite DeepSeek- oder Gemini-Auswahl ist unabhängig von den Ownern und gilt für Design/Code/Fix.
 
 ## Welche Rolle spielt diese Sitzung? (Flussmatrix)
 
@@ -30,19 +28,10 @@ Lesen Sie `[collaboration]` aus `.codex-review/config.toml`, wenn die Datei exis
 beide Owner-Schlüssel als nicht gesetzt und erstellen oder erraten Sie keine Konfiguration. Die Regeln stehen im
 Abschnitt **Flussmatrix** in `<RULE_ROOT>/claude-code-sop-collaboration.md`:
 
-- `design_owner = "codex"` → **Diese CLI hostet die Fahrsitzung.** Codex besitzt die Klarstellung,
-  Design, Aufgabenkarten, Akzeptanzorchestrierung und Abschluss. Die Entwurfsvorprüfung wird durchgeführt von
-  das **Gegenstück (Claude)** – über die Review Bridge, wenn es in der MCP-Konfiguration der Codex CLI registriert ist,
-  andernfalls vom Benutzer manuell weitergeleitet.
-- `implement_owner = "codex"` → **Diese CLI hostet das Implementierungssegment** (Split-Flow-Regel der
-  Flussmatrix): implementieren →
-  Selbsttest → Codeüberprüfung (Rezensent = Gegenstück Claude) → Schleife reparieren → bereit zum Testen, dann Bericht
-  die §6 strukturierten Ergebnisse + Update `current.md` und geben Sie es an die steuernde CLI zurück.
-- Beide Schlüssel fehlen → Legacy-Einzeltreibermodus; eine Codex-Sitzung handelt hier nur nach einer
-  ausdrücklichen Benutzeranweisung (typischerweise als Gutachter oder im gutachtergeführten Fallback;
-  siehe die Abschnitte **Modi** und **Fallback-Modus**).
-- Wechseln Sie niemals den Flow/die Rolle selbst – der Benutzer oder die Konfiguration wählt es aus
-  (siehe **Flussmatrix**).
+- `design_owner = "codex"` (Codex) oder `design_owner = "gemini"` (Antigravity) → **Diese CLI hostet die führende Sitzung.** Sie verantwortet Klärung, Design, Aufgabenkarten, Abnahme und Abschluss. Die Design-Vorprüfung übernimmt das **Gegenmodell** (`claude` für Codex, `codex` für Gemini oder ein expliziter `deepseek`/`gemini`/`manual`-Override).
+- `implement_owner = "codex"` (Codex) oder `implement_owner = "gemini"` (Antigravity) → **Diese CLI hostet das Implementierungssegment** (Split-Flow-Regel): Implementierung → Selbsttest → Code-Review → Fix-Schleife → testbereit, danach §6-Ergebnisse melden + `current.md` aktualisieren und an die führende CLI übergeben.
+- Beide Schlüssel fehlen → Legacy-Einzeltreibermodus; handeln Sie nur auf ausdrückliche Benutzeranweisung.
+- Wechseln Sie niemals den Flow/die Rolle selbst – der Benutzer oder die Konfiguration wählt es aus.
 
 ## Ausführungseintrag
 

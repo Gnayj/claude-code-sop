@@ -618,7 +618,7 @@ describe("ccsop_configure Phase 1 contract", () => {
     const { path } = fixture(1);
     const invalid = readFileSync(path, "utf8").replace(
       '[collaboration]\nautonomy = "gated"',
-      '[collaboration]\ndesign_owner = "gemini"\nimplement_owner = "gemini"\nautonomy = "gated"',
+      '[collaboration]\ndesign_owner = "unknown_owner"\nimplement_owner = "unknown_owner"\nautonomy = "gated"',
     );
     writeFileSync(path, invalid, "utf8");
 
@@ -626,8 +626,8 @@ describe("ccsop_configure Phase 1 contract", () => {
     expect(status.status).toMatchObject({
       config_valid: false,
       flow_mode: "invalid",
-      design_owner: "gemini",
-      implement_owner: "gemini",
+      design_owner: "unknown_owner",
+      implement_owner: "unknown_owner",
     });
     expect(status.status?.validation_error).toContain("Invalid enum value");
     expect(readFileSync(path, "utf8")).toBe(invalid);
@@ -862,5 +862,87 @@ describe("ccsop_configure Phase 1 contract", () => {
     const v2 = JSON.stringify(CONTROL_SURFACE_CONTRACT_V2);
     expect(v2).toContain("claude_implement");
     expect(v2).toContain("disable-claude-implement");
+  });
+
+  it("supports all 9 flows, gemini-review tier mutation, and review_gemini status while rejecting Gemini operator keys", () => {
+    const { path } = fixture(1);
+    for (const flow of [
+      "claude+gemini",
+      "codex+gemini",
+      "gemini+gemini",
+      "gemini+codex",
+      "gemini+claude",
+    ] as const) {
+      const sha = new RuntimeConfigStore(path).inspect().sha256;
+      const res = handleCcsopConfigure(path, {
+        action: "set-flow",
+        expected_config_sha256: sha,
+        flow,
+      });
+      expect(res.ok).toBe(true);
+      const afterFlow = handleCcsopConfigure(path, { action: "status" });
+      expect(afterFlow.status?.config_valid).toBe(true);
+      const [designOwner, implementOwner] = flow.split("+");
+      expect(afterFlow.status?.design_owner).toBe(designOwner);
+      expect(afterFlow.status?.implement_owner).toBe(implementOwner);
+    }
+
+    const beforeStatus = handleCcsopConfigure(path, { action: "status" });
+    expect(beforeStatus.status?.review_gemini).toEqual({
+      backend: "cli",
+      model: "",
+      effort: "",
+      max_tokens: 16384,
+      timeout_seconds: 600,
+      context_window: 1000000,
+    });
+
+    const tierRes = handleCcsopConfigure(path, {
+      action: "set-tier",
+      expected_config_sha256: beforeStatus.after_sha256,
+      scope: "gemini-review",
+      backend: "api",
+      model: "gemini-2.5-pro",
+      effort: "high",
+    });
+    expect(tierRes.changed_keys).toEqual([
+      "review.gemini.backend",
+      "review.gemini.model",
+      "review.gemini.effort",
+    ]);
+    const afterTier = handleCcsopConfigure(path, { action: "status" });
+    expect(afterTier.status?.review_gemini).toMatchObject({
+      backend: "api",
+      model: "gemini-2.5-pro",
+      effort: "high",
+    });
+
+    // Reject invalid Gemini effort ("ultra" is Codex-only)
+    expect(() =>
+      handleCcsopConfigure(path, {
+        action: "set-tier",
+        expected_config_sha256: tierRes.after_sha256,
+        scope: "gemini-review",
+        effort: "ultra" as never,
+      }),
+    ).toThrow();
+
+    // Reject Gemini operator-only keys
+    for (const badField of [
+      { cli_path: "/usr/bin/agy" },
+      { key_env: "OTHER_KEY" },
+      { max_tokens: 99999 },
+      { timeout_seconds: 900 },
+      { context_window: 500000 },
+    ]) {
+      expect(() =>
+        handleCcsopConfigure(path, {
+          action: "set-tier",
+          expected_config_sha256: tierRes.after_sha256,
+          scope: "gemini-review",
+          ...badField,
+        } as never),
+      ).toThrow();
+    }
   });
 });

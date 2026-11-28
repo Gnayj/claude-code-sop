@@ -2,23 +2,24 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **Deutsch**
 
-> **ccsop-Auslieferungsframework** – ein installierbares Plugin für Claude Code und Codex, das einen
-> dokumentengesteuerten Auslieferungsworkflow bündelt, damit jedes Repository ihn in einem Schritt übernehmen kann.
+> **ccsop-Auslieferungsframework** – ein installierbares Plugin für Claude Code, Codex und Antigravity/Gemini,
+> das einen dokumentengesteuerten Auslieferungsworkflow bündelt, damit jedes Repository ihn in einem Schritt übernehmen kann.
 
 ccsop bündelt sieben an einem realen Projekt verfeinerte Bausteine in einem einzigen Plugin:
 
 1. eine **Auslieferungs-SOP** (Vertrag zuerst, kleine Schritte, erst nach Abnahme erledigt, Dokumente als Haltepunkt);
 2. ein **Zusammenarbeitsprotokoll** (Treiber + austauschbarer Reviewer; Review-Rahmen 9.A–9.E für design/code/fix);
-3. eine **austauschbare Review-MCP-Bridge** – `codex` | `claude` | `manual` | `deepseek`;
+3. eine **austauschbare Review-MCP-Bridge** – `codex` | `claude` | `manual` | `deepseek` | `gemini`;
 4. **abgestufte Subagenten** (`verify-runner` / `doc-sync` / `deploy-runner`; mechanische Aufgaben nutzen ein günstigeres Modell);
-5. **Skills** (Claude `/handoff` / Codex `$handoff` als Startzusammenfassung, `project-sop` als Ausführungskarte);
+5. **Skills** (Claude `/handoff` / Codex `$handoff` / Antigravity `/handoff` als Startzusammenfassung, `project-sop` als Ausführungskarte);
 6. **Dokumentgerüste** (`docs/{records,methodology,plans,design,runbooks,references}` + Aufgabenvorlagen);
 7. eine explizite **Modell-Tier-Strategie**.
 
-Installiere das Plugin, führe `/ccsop:sop-init` aus, wähle einen Review-Provider und liefere unter diesem Workflow aus.
+Installiere das Plugin, führe `/ccsop:sop-init` (oder Codex `$ccsop:sop-init` / Antigravity `/sop-init`) aus, wähle einen Review-Provider und liefere unter diesem Workflow aus.
 
 ## Schnellstart
 
+Für Antigravity-/Gemini-geführte Projekte siehe [Direkt aus Antigravity CLI installieren](#direkt-aus-antigravity-cli-installieren).
 Für Codex-geführte Projekte siehe [Direkt aus Codex installieren](#direkt-aus-codex-installieren).
 Die folgende Befehlsfolge ist der Claude-Code-Einstieg.
 
@@ -42,6 +43,27 @@ Rufen Sie zu Beginn einer Sitzung Claude `/handoff` oder Codex `$handoff` auf. S
 ohne dafür die gesamte Projektdokumentation neu lesen zu müssen.
 
 ## Installation, Upgrade und Erstausführung
+
+### Direkt aus Antigravity CLI installieren
+
+Antigravity CLI (`agy`) kann ccsop nativ über `.antigravity-plugin/plugin.json` installieren und
+Lifecycle-Skills (`/sop-init`, `/sop-update`, `/sop-lang`) ohne Claude- oder Codex-Sitzung
+ausführen.
+
+```bash
+agy plugin install https://github.com/Gnayj/claude-code-sop
+# oder aus einem lokalen Klon:
+agy plugin install /path/to/ccsop
+agy plugin list --json
+```
+
+Starten Sie im Ziel-Repository eine neue Antigravity-Sitzung und rufen Sie `/sop-init` auf.
+Standardmäßig wählt eine Antigravity-Neuinstallation `gemini+gemini` mit unabhängigem `codex`-Review
+(oder explizit `gemini`, `deepseek`, `claude` bzw. `manual`). Die Initialisierung erzeugt `docs/`,
+die fünf gemeinsamen `.agents/skills/`-Skills, den `AGENTS.md`-Zeiger und bindet projektbezogenes
+MCP atomar unter `.agents/plugins/ccsop-review/` über den gebündelten Einstiegspunkt
+`server.js --bind-antigravity-mcp` (ohne jemals globales `~/.gemini/config/mcp_config.json` zu
+ändern). Vollständige Anleitung: [Gemini- & Antigravity-Leitfaden](mcp/codex-review/GEMINI.md).
 
 ### Direkt aus Codex installieren
 
@@ -192,32 +214,46 @@ im Namensraum, beispielsweise `/ccsop:sop-init`.
 | `codex` (Standard) | Prüfung durch den gebündelten Codex-Anbieter | **modellübergreifende Heterogenität** – ein unabhängiges Modell erkennt blinde Flecken des Fahrermodells; dies ist der verifizierte Pfad | benötigt Node sowie eine kompatible, authentifizierte Codex CLI oder den optionalen Paket-Fallback |
 | `claude` | Prüfung über Claude CLI oder Anthropic API | unterstützt ein angemeldetes CLI-Abonnement oder API-basierte Ausführung | **keine modellübergreifende Heterogenität** – eine neue adversarielle Instanz hilft, ist aber nicht gleichwertig; benötigt kompatible authentifizierte CLI oder API-Schlüssel |
 | `manual` | erzeugt einen Prompt, in den ein Urteil zurückgegeben wird | keine Abhängigkeiten; menschlicher oder externer Reviewer | zweiphasig (vorbereiten → einreichen); Sie liefern das Urteil |
-| `deepseek` | offizielle DeepSeek-API | unabhängiges Review bei Codex als Treiber; keine Claude CLI | API-Schlüssel/Guthaben erforderlich; injizierte Dokumente/Diffs ohne Repository-Werkzeuge |
+| `deepseek` | offizielle DeepSeek-API | unabhängiges Review bei Codex-/Gemini-Treiber; keine Claude CLI | API-Schlüssel/Guthaben erforderlich; injizierte Dokumente/Diffs ohne Repository-Werkzeuge |
+| `gemini` | Antigravity CLI (`backend="cli"`, Standard) oder offizielle Gemini REST API (`backend="api"`) | **Abo-zuerst-CLI** führt `agy` in einem isolierten temporären `HOME` aus (keine extra API-Kosten, niemals stilles Fallback auf API); explizite API-Option ebenfalls unterstützt | CLI erfordert angemeldete `agy`; API erfordert `GEMINI_API_KEY`; prüft injizierte Dokumente/Diffs (`can_read_repo=false`) |
+
+Gemini wird über `review.provider="gemini"` und `[review.gemini]` (oder `/sop-tier gemini ...` /
+`$sop-tier gemini-review ...`) gewählt. `backend` ist standardmäßig **`"cli"`** (Antigravity-Abo in
+einem temporären `0700`-`HOME` mit nur einer `0600`-OAuth-Kopie und leerer `mcp_config.json`) und
+fällt niemals still auf kostenpflichtige `backend="api"` zurück.
+[Gemini- & Antigravity-Leitfaden](mcp/codex-review/GEMINI.md).
 
 DeepSeek wird per Operator-Einstellung `review.provider="deepseek"` und `[review.deepseek]`
 gewählt. Standard: `deepseek-flash`, Aufwand `high`, Kontextnenner `828000` Tokens.
 `DEEPSEEK_API_KEY` beim MCP-Start laden; niemals in Git oder TOML speichern.
 [Einrichtung, Prüfung und Rückkehr](mcp/codex-review/DEEPSEEK.md).
-DeepSeek/manual überschreiben alle Phasen einschließlich bestehender Fix-Sitzungen. Nach Entfernen
-von DeepSeek wird der Fix-Reviewer neu abgeleitet. Sonst gilt bei vorhandenen Ownern die Matrix.
-Anbieterwechsel erhalten das Audit und verwenden keine fremden Backend-Sitzungen wieder.
+DeepSeek, Gemini und manual überschreiben alle Phasen einschließlich bestehender Fix-Sitzungen. Nach
+Entfernen von DeepSeek oder Gemini wird der Fix-Reviewer gemäß Code-Phase neu abgeleitet. Sonst gilt
+bei vorhandenen Ownern die Matrix. Anbieterwechsel erhalten das Audit und verwenden keine fremden
+Backend-Sitzungen wieder.
 
 ## Kollaborationsabläufe (wer entwirft × wer implementiert)
 
-Über die Wahl des Reviewers hinaus können Sie die **Arbeit selbst** zwischen den beiden Modellen
-aufteilen (`claude-code-sop-collaboration.md §1.D`). Es gibt vier umschaltbare Abläufe, benannt
-`<design_owner>+<implement_owner>`:
+Über die Wahl des Reviewers hinaus können Sie die **Arbeit selbst** zwischen **Claude**, **Codex**
+und **Gemini** aufteilen (`claude-code-sop-collaboration.md §1.D`). Es gibt neun umschaltbare
+Abläufe, benannt `<design_owner>+<implement_owner>`:
 
 | Ablauf | Design | Designreview | Implementierung | Codereview | gesteuert über |
 |---|---|---|---|---|---|
 | `claude+claude` (Standard) | Claude | Codex | Claude | Codex | Claude Code |
 | `claude+codex` | Claude | Codex | Codex | Claude | Claude Code |
+| `claude+gemini` | Claude | Codex | Gemini | Codex | Claude Code |
 | `codex+codex` | Codex | Claude | Codex | Claude | Codex CLI |
 | `codex+claude` | Codex | Claude | Claude | Codex | Codex CLI |
+| `codex+gemini` | Codex | Claude | Gemini | Codex | Codex CLI |
+| `gemini+gemini` | Gemini | Codex | Gemini | Codex | Antigravity CLI |
+| `gemini+codex` | Gemini | Codex | Codex | Claude | Antigravity CLI |
+| `gemini+claude` | Gemini | Codex | Claude | Codex | Antigravity CLI |
 
-- **Die Tabelle zeigt Standard-Reviewer.** DeepSeek ersetzt bei expliziter Auswahl alle Reviewer,
-  ohne die Owner zu ändern; manual erzwingt manuelle Zustellung. DeepSeek übernimmt auch die
-  unabhängige Prüfschranke der nachfolgend beschriebenen Proposal-/Preside-Abläufe.
+- **Die Tabelle zeigt Standard-Reviewer** (`claude→codex`, `codex→claude`, `gemini→codex`). DeepSeek
+  oder Gemini ersetzen bei expliziter Auswahl alle Reviewer, ohne die Owner zu ändern; manual
+  erzwingt manuelle Zustellung. Beide übernehmen bei Aktivierung auch die unabhängige Prüfschranke
+  der Proposal-/Preside-Abläufe.
 - **Gesteuert wird über die CLI des Design-Owners.** In geteilten Abläufen (`claude+codex` /
   `codex+claude`) läuft der Abschnitt Implementierung → Codereview → Fix → testbereit in der CLI
   des Implementierers. Grundlage ist eine verpflichtende Implementierungs-Aufgabenkarte;
@@ -236,8 +272,8 @@ aufteilen (`claude-code-sop-collaboration.md §1.D`). Es gibt vier umschaltbare 
   design/daily-Budgets, beendet Prozessgruppen kontrolliert und validiert serverseitig offline.
   Ausgeliefert wird er mit `enabled=false`; die Ablaufwahl aktiviert ihn nie. Ohne konfigurierte
   Validierung entstehen ehrliche `advisory-only / export-only`-Artefakte, keine anwendbaren Patches.
-- **Umschalten** erfolgt über die gemeinsame Steuerungsoberfläche: `/sop-flow` für
-  Claude-gesteuerte und `$sop-flow` für Codex-gesteuerte Abläufe. Beide verwenden den
+- **Umschalten** erfolgt über die gemeinsame Steuerungsoberfläche: Claude `/sop-flow` (`claude+*`),
+  Codex `$sop-flow` (`codex+*`) und Antigravity `/sop-flow` (`gemini+*`). Alle drei verwenden den
   schema-konformen Writer `ccsop_configure`; der nächste Bridge-Aufruf sieht die Änderung ohne
   Neustart. Eine sitzungsspezifische Anweisung wie „diese Sitzung codex+claude“ bleibt
   schreibgeschützt. Schema 1 behandelt `codex+claude` weiterhin als **manuelle Übergabe**; Schema 2
@@ -291,7 +327,7 @@ Arbeit auch nach längerer Pause fortgesetzt werden kann, ohne Entscheidungen ne
   pro Runde wird genau ein nachweisbarer Teilpunkt umgesetzt und erst nach Abnahme abgeschlossen.
 - **Unabhängige, austauschbare Reviews:** Design-, Code- und Fix-Reviews kommen von einem
   unabhängigen Modell. `codex` als Standard schafft modellübergreifende Heterogenität und erkennt
-  blinde Flecken des Fahrermodells; `claude`, `manual` und `deepseek` werden ebenfalls unterstützt.
+  blinde Flecken des Fahrermodells; `claude`, `gemini`, `manual` und `deepseek` werden ebenfalls unterstützt.
 - **Dokumente als Haltepunkt:** `current.md`, Aufgabenkarten und `code-home:` halten eine auch Monate
   später wiederherstellbare Spur.
 - **Modellstufen:** Ein starkes Modell übernimmt Beurteilungen, günstigere Stufen erledigen
@@ -300,7 +336,7 @@ Arbeit auch nach längerer Pause fortgesetzt werden kann, ohne Entscheidungen ne
   zu bestätigen, oder **`full-auto`**. Dann durchläuft der Treiber den gesamten Zyklus und stoppt
   nur bei Entscheidungen, die tatsächlich Ihnen gehören; am Ende steht ein einziger Laufbericht.
 - **Ablaufmatrix** (`[collaboration] design_owner / implement_owner`): Design und Implementierung
-  lassen sich in vier Abläufen zwischen den Modellen aufteilen. Standardmäßig prüft das Gegenmodell;
+  lassen sich in neun Abläufen zwischen `claude`, `codex` und `gemini` aufteilen. Standardmäßig prüft das Gegenmodell (`gemini -> codex`);
   gesteuert wird über die CLI des Design-Owners.
 - **Consumer-Erweiterungsblöcke:** Bewahren Sie projekteigene Inhalte in von ccsop verwalteten Markdown-Dokumenten auf
   (`<!-- consumer:begin <slug> anchor="<section>" -->` … `<!-- consumer:end <slug> -->`) — `/sop-update`
@@ -337,49 +373,50 @@ Ablauf.
 ## Befehle und Fähigkeiten
 
 <!-- ccsop:host-surface:start -->
-### Claude-/Codex-Einstiegszuordnung
+### Claude-/Codex-/Antigravity-Einstiegszuordnung
 
 Bei expliziten ccsop-eigenen Claude-Einstiegen kann der Host die Plugin-Namespace-Form `/ccsop:<name>` anzeigen; sie entspricht der logischen Form `/...` in der Tabelle (einschließlich `/handoff` und `/sop-*`). Das hosteigene Built-in `/simplify` erhält niemals einen Plugin-Namespace.
 
-Codex-Lifecycle-Skills benötigen das installierte native Plugin und Codex CLI >= 0.157.1; sie sind von den fünf Repository-Skills getrennt. Der Host kann $ccsop:sop-init, $ccsop:sop-update und $ccsop:sop-lang anzeigen.
+Codex-Lifecycle-Skills benötigen das installierte native Plugin und Codex CLI >= 0.157.1 (der Host kann $ccsop:sop-init, $ccsop:sop-update, $ccsop:sop-lang anzeigen). Antigravity-Lifecycle-Skills erfordern die Installation des nativen Plugins (`.antigravity-plugin/plugin.json`) per `agy plugin install` und binden Projekt-MCP unter `.agents/plugins/ccsop-review/`. Beide sind von den fünf Repository-Skills unter `.agents/skills/` getrennt.
 
-| Funktion | Claude | Codex | Richtlinie |
-|---|---|---|---|
-| `project-sop` | automatisch (`project-sop`) | `$project-sop` | `managed-dual` |
-| `handoff` | `/handoff` | `$handoff` | `managed-dual` |
-| `simplify` | `/simplify` | `$simplify` | `host-native-equivalent` |
-| `sop-flow` | `/sop-flow` | `$sop-flow` | `managed-dual` |
-| `sop-tier` | `/sop-tier` | `$sop-tier` | `managed-dual` |
-| `sop-init` | `/sop-init` | `$sop-init` | `managed-dual` |
-| `sop-update` | `/sop-update` | `$sop-update` | `managed-dual` |
-| `sop-lang` | `/sop-lang` | `$sop-lang` | `managed-dual` |
+| Funktion | Claude | Codex | Antigravity | Richtlinie |
+|---|---|---|---|---|
+| `project-sop` | automatisch (`project-sop`) | `$project-sop` | `/project-sop` | `managed-dual` |
+| `handoff` | `/handoff` | `$handoff` | `/handoff` | `managed-dual` |
+| `simplify` | `/simplify` | `$simplify` | `/simplify` | `host-native-equivalent` |
+| `sop-flow` | `/sop-flow` | `$sop-flow` | `/sop-flow` | `managed-dual` |
+| `sop-tier` | `/sop-tier` | `$sop-tier` | `/sop-tier` | `managed-dual` |
+| `sop-init` | `/sop-init` | `$sop-init` | `/sop-init` | `managed-dual` |
+| `sop-update` | `/sop-update` | `$sop-update` | `/sop-update` | `managed-dual` |
+| `sop-lang` | `/sop-lang` | `$sop-lang` | `/sop-lang` | `managed-dual` |
 
 - Verbleibende simplify-Abweichung: Claude `/simplify` wird vom Host implementiert; Consumer-Änderungen an SOP §5.A können nur die Claude-Anleitung ändern, während der Codex-Skill stets das Maschinen-JSON liest.
 - Dateisystem-Bereitschaft beweist nicht, dass die aktuelle Codex-Sitzung einen Skill erkannt hat; prüfen Sie dies in einer neuen oder neu geladenen Sitzung.
 <!-- ccsop:host-surface:end -->
 
-- Nur Claude `/sop-init` – Assistent zum erstmaligen Anlegen des Gerüsts.
-- Claude `/sop-flow` / Codex `$sop-flow` – den aktuellen Ablauf über `ccsop_configure` anzeigen oder umschalten.
-- Claude `/sop-tier` / Codex `$sop-tier` – Reviewer- und Codex-Dispatch-Stufen über `ccsop_configure` anzeigen oder setzen.
-- Nur Claude `/sop-update` – ccsop-eigene Dokumentaktualisierungen konfliktfest übernehmen; Ihre
-  `records/current.md` wird nie verändert.
-- Nur Claude `/sop-lang <lang>` – Dokumente in einer anderen Sprache neu materialisieren; die Übersetzung
-  erfolgt einmal, maschinenstabile Oberflächen bleiben unverändert.
-- Claude `/handoff` – strukturierter Projektstatus zum Sitzungsstart oder Aufgabenwechsel.
-- Codex `$project-sop`, `$handoff`, `$simplify`, `$sop-flow`, `$sop-tier` – kanonische Ausführungs-
-  und Steuerungsoberflächen unter `.agents/skills/`.
+- Claude `/sop-init` / Codex `$ccsop:sop-init` / Antigravity `/sop-init` – Assistent zum erstmaligen Anlegen des Gerüsts.
+- Claude `/sop-flow` / Codex `$sop-flow` / Antigravity `/sop-flow` – den aktuellen Ablauf über `ccsop_configure` anzeigen oder umschalten (jeder Host ändert nur sein eigenes `design_owner`-Präfix).
+- Claude `/sop-tier` / Codex `$sop-tier` / Antigravity `/sop-tier` – Reviewer- (`codex`/`claude`/`gemini`) und Codex-Dispatch-Stufen über `ccsop_configure` anzeigen oder setzen.
+- Claude `/sop-update` / Codex `$ccsop:sop-update` / Antigravity `/sop-update` – ccsop-eigene Dokumentaktualisierungen konfliktfest übernehmen; Ihre `records/current.md` wird nie verändert.
+- Claude `/sop-lang <lang>` / Codex `$ccsop:sop-lang` / Antigravity `/sop-lang` – Dokumente in einer anderen Sprache neu materialisieren; die Übersetzung erfolgt einmal, maschinenstabile Oberflächen bleiben unverändert.
+- Claude `/handoff` / Codex `$handoff` / Antigravity `/handoff` – strukturierter Projektstatus zum Sitzungsstart oder Aufgabenwechsel.
+- Gemeinsame `.agents/skills/` (`project-sop`, `handoff`, `simplify`, `sop-flow`, `sop-tier`) – kanonische Ausführungs- und Steuerungsoberflächen für Codex CLI und Antigravity CLI.
 
 ## Layout
 
 ```
 ccsop/
-├─ .claude-plugin/plugin.json        plugin manifest (commands/agents/skills/mcpServers)
-├─ commands/                          /sop-init · /sop-flow · /sop-tier · /sop-update · /sop-lang
-├─ agents/                            verify-runner · doc-sync · deploy-runner (sonnet tier)
-├─ skills/                            handoff · project-sop
-├─ mcp/codex-review/                  the pluggable review bridge (ReviewProvider abstraction)
-├─ templates/                         docs-scaffold/ (canonical EN) + config.toml.tpl + review-prompts/
-└─ docs/design/ccsop-framework/       the framework's own design doc
+├─ .claude-plugin/plugin.json        Claude-Code-Plugin-Manifest (commands/agents/skills/mcpServers)
+├─ .codex-plugin/plugin.json         Codex-Plugin-Manifest (./codex-skills/)
+├─ .antigravity-plugin/plugin.json   Antigravity-Plugin-Manifest (./antigravity-skills/)
+├─ antigravity-skills/               Antigravity-Lifecycle-Skills (sop-init · sop-update · sop-lang)
+├─ codex-skills/                     Codex-Lifecycle-Skills (sop-init · sop-update · sop-lang)
+├─ commands/                         /sop-init · /sop-flow · /sop-tier · /sop-update · /sop-lang
+├─ agents/                           verify-runner · doc-sync · deploy-runner (sonnet tier)
+├─ skills/                           handoff · project-sop
+├─ mcp/codex-review/                 austauschbare Review-Bridge (codex | claude | manual | deepseek | gemini)
+├─ templates/                        docs-scaffold/ (canonical EN) + config.toml.tpl + review-prompts/ + i18n/
+└─ docs/design/ccsop-framework/      Design-Dokumente des Frameworks
 ```
 
 ## Branch-Regeln

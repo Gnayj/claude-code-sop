@@ -70,17 +70,39 @@ export const CLAUDE_EFFORT_VALUES = [
   "max",
 ] as const;
 
+export const GEMINI_EFFORT_VALUES = [
+  "",
+  "low",
+  "medium",
+  "high",
+  "xhigh",
+  "max",
+] as const;
+
 export const FLOW_VALUES = [
   "claude+claude",
   "claude+codex",
+  "claude+gemini",
   "codex+codex",
   "codex+claude",
+  "codex+gemini",
+  "gemini+gemini",
+  "gemini+codex",
+  "gemini+claude",
 ] as const;
 export type ControlSurfaceFlow = (typeof FLOW_VALUES)[number];
+
+/** Symmetric driving-host flow write authority (design §3.5 D4). */
+export const HOST_FLOW_MATRIX = {
+  claude: ["claude+claude", "claude+codex", "claude+gemini"],
+  codex: ["codex+codex", "codex+claude", "codex+gemini"],
+  antigravity: ["gemini+gemini", "gemini+codex", "gemini+claude"],
+} as const;
 
 export const PHASE1_TIER_SCOPES = [
   "claude-review",
   "codex-review",
+  "gemini-review",
   "codex-dispatch",
   "codex-default",
 ] as const;
@@ -102,6 +124,7 @@ export const CONTROL_SURFACE_CONTRACT_V1 = {
     shell_fallback: false,
     manual_toml_fallback: false,
   },
+  host_flow_matrix: HOST_FLOW_MATRIX,
   flows: {
     "claude+claude": {
       entrypoint: "claude-command",
@@ -115,6 +138,13 @@ export const CONTROL_SURFACE_CONTRACT_V1 = {
       implement_owner: "codex",
       codex_implement_enabled: true,
     },
+    "claude+gemini": {
+      entrypoint: "claude-command",
+      design_owner: "claude",
+      implement_owner: "gemini",
+      codex_implement_enabled: "unchanged",
+      delivery: "manual relay",
+    },
     "codex+codex": {
       entrypoint: "codex-skill",
       design_owner: "codex",
@@ -124,6 +154,33 @@ export const CONTROL_SURFACE_CONTRACT_V1 = {
     "codex+claude": {
       entrypoint: "codex-skill",
       design_owner: "codex",
+      implement_owner: "claude",
+      codex_implement_enabled: "unchanged",
+      delivery: "manual relay",
+    },
+    "codex+gemini": {
+      entrypoint: "codex-skill",
+      design_owner: "codex",
+      implement_owner: "gemini",
+      codex_implement_enabled: "unchanged",
+      delivery: "manual relay",
+    },
+    "gemini+gemini": {
+      entrypoint: "antigravity-skill",
+      design_owner: "gemini",
+      implement_owner: "gemini",
+      codex_implement_enabled: "unchanged",
+    },
+    "gemini+codex": {
+      entrypoint: "antigravity-skill",
+      design_owner: "gemini",
+      implement_owner: "codex",
+      codex_implement_enabled: "unchanged",
+      delivery: "manual relay",
+    },
+    "gemini+claude": {
+      entrypoint: "antigravity-skill",
+      design_owner: "gemini",
       implement_owner: "claude",
       codex_implement_enabled: "unchanged",
       delivery: "manual relay",
@@ -139,6 +196,11 @@ export const CONTROL_SURFACE_CONTRACT_V1 = {
       section: "review.codex",
       keys: ["model", "effort"],
       effort_values: CODEX_EFFORT_VALUES,
+    },
+    "gemini-review": {
+      section: "review.gemini",
+      keys: ["backend", "model", "effort"],
+      effort_values: GEMINI_EFFORT_VALUES,
     },
     "codex-dispatch": {
       section: "implement",
@@ -258,7 +320,7 @@ export type HostSurfacePolicy =
   | "managed-dual"
   | "host-native-equivalent"
   | "host-only";
-export type HostSurfaceHost = "claude" | "codex";
+export type HostSurfaceHost = "claude" | "codex" | "antigravity";
 export type HostSurfaceEntryKind = "skill" | "command" | "builtin";
 export type HostSurfaceActivation = "automatic" | "explicit";
 export type HostSurfaceArtifactOwnership = "ccsop" | "host";
@@ -312,6 +374,15 @@ export const HOST_SURFACE_CONTRACT_V1 = {
     required_entries: ["sop-init", "sop-update", "sop-lang"],
     unsupported_status: "native-plugin-host-unsupported",
   },
+  antigravity_plugin: {
+    manifest: ".antigravity-plugin/plugin.json",
+    skills_root: "antigravity-skills",
+    required_entries: ["sop-init", "sop-update", "sop-lang"],
+    mcp_plugin_dir: ".agents/plugins/ccsop-review",
+    mcp_provenance: ".ccsop/antigravity-mcp.json",
+    mcp_bind_command: "--bind-antigravity-mcp",
+  },
+  host_flow_matrix: HOST_FLOW_MATRIX,
   claude_plugin_namespace: {
     logical_prefix: "/",
     installed_prefix: "/ccsop:",
@@ -331,6 +402,13 @@ export const HOST_SURFACE_CONTRACT_V1 = {
         },
         codex: {
           host: "codex",
+          entry_kind: "skill",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "templates/codex-scaffold/skills/project-sop/SKILL.md",
+        },
+        antigravity: {
+          host: "antigravity",
           entry_kind: "skill",
           artifact_ownership: "ccsop",
           activation: "explicit",
@@ -364,6 +442,13 @@ export const HOST_SURFACE_CONTRACT_V1 = {
           activation: "explicit",
           artifact: "templates/codex-scaffold/skills/handoff/SKILL.md",
         },
+        antigravity: {
+          host: "antigravity",
+          entry_kind: "skill",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "templates/codex-scaffold/skills/handoff/SKILL.md",
+        },
       },
       shared_contract: {
         kind: "repository-path",
@@ -383,6 +468,13 @@ export const HOST_SURFACE_CONTRACT_V1 = {
         },
         codex: {
           host: "codex",
+          entry_kind: "skill",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "templates/codex-scaffold/skills/simplify/SKILL.md",
+        },
+        antigravity: {
+          host: "antigravity",
           entry_kind: "skill",
           artifact_ownership: "ccsop",
           activation: "explicit",
@@ -417,6 +509,13 @@ export const HOST_SURFACE_CONTRACT_V1 = {
           activation: "explicit",
           artifact: "templates/codex-scaffold/skills/sop-flow/SKILL.md",
         },
+        antigravity: {
+          host: "antigravity",
+          entry_kind: "skill",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "templates/codex-scaffold/skills/sop-flow/SKILL.md",
+        },
       },
       shared_contract: {
         kind: "control-surface",
@@ -439,6 +538,13 @@ export const HOST_SURFACE_CONTRACT_V1 = {
         },
         codex: {
           host: "codex",
+          entry_kind: "skill",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "templates/codex-scaffold/skills/sop-tier/SKILL.md",
+        },
+        antigravity: {
+          host: "antigravity",
           entry_kind: "skill",
           artifact_ownership: "ccsop",
           activation: "explicit",
@@ -471,10 +577,21 @@ export const HOST_SURFACE_CONTRACT_V1 = {
           activation: "explicit",
           artifact: "codex-skills/sop-init/SKILL.md",
         },
+        antigravity: {
+          host: "antigravity",
+          entry_kind: "skill",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "antigravity-skills/sop-init/SKILL.md",
+        },
       },
       shared_contract: {
         kind: "artifacts",
-        artifacts: ["commands/sop-init.md", "codex-skills/references/lifecycle.md"],
+        artifacts: [
+          "commands/sop-init.md",
+          "codex-skills/references/lifecycle.md",
+          "antigravity-skills/references/lifecycle.md",
+        ],
       },
     },
     {
@@ -495,10 +612,21 @@ export const HOST_SURFACE_CONTRACT_V1 = {
           activation: "explicit",
           artifact: "codex-skills/sop-update/SKILL.md",
         },
+        antigravity: {
+          host: "antigravity",
+          entry_kind: "skill",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "antigravity-skills/sop-update/SKILL.md",
+        },
       },
       shared_contract: {
         kind: "artifacts",
-        artifacts: ["commands/sop-update.md", "codex-skills/references/lifecycle.md"],
+        artifacts: [
+          "commands/sop-update.md",
+          "codex-skills/references/lifecycle.md",
+          "antigravity-skills/references/lifecycle.md",
+        ],
       },
     },
     {
@@ -519,10 +647,21 @@ export const HOST_SURFACE_CONTRACT_V1 = {
           activation: "explicit",
           artifact: "codex-skills/sop-lang/SKILL.md",
         },
+        antigravity: {
+          host: "antigravity",
+          entry_kind: "skill",
+          artifact_ownership: "ccsop",
+          activation: "explicit",
+          artifact: "antigravity-skills/sop-lang/SKILL.md",
+        },
       },
       shared_contract: {
         kind: "artifacts",
-        artifacts: ["commands/sop-lang.md", "codex-skills/references/lifecycle.md"],
+        artifacts: [
+          "commands/sop-lang.md",
+          "codex-skills/references/lifecycle.md",
+          "antigravity-skills/references/lifecycle.md",
+        ],
       },
     },
   ] satisfies readonly HostSurfaceCapability[],
@@ -547,7 +686,7 @@ function commandEntryId(artifact: string): string {
 }
 
 function invocationPrefix(host: HostSurfaceHost): "/" | "$" {
-  return host === "claude" ? "/" : "$";
+  return host === "codex" ? "$" : "/";
 }
 
 /** Derive host-native UX from the artifact identity; only host-owned built-ins may use literals. */
@@ -577,8 +716,12 @@ export function deriveHostSurfaceInvocation(
   if (surface.artifact_ownership !== "ccsop" || !surface.artifact) {
     throw new Error("managed surfaces require a ccsop artifact");
   }
-  if (surface.host === "codex" && surface.entry_kind === "command") {
-    throw new Error("Codex managed surfaces must use skill artifacts");
+  if (
+    (surface.host === "codex" || surface.host === "antigravity") &&
+    surface.entry_kind === "command"
+  ) {
+    const hostLabel = surface.host === "codex" ? "Codex" : "Antigravity";
+    throw new Error(`${hostLabel} managed surfaces must use skill artifacts`);
   }
   const entryId =
     surface.entry_kind === "skill"
@@ -762,49 +905,52 @@ export function renderFlowContract(locale: RenderLocale): string {
       return renderLines([
         "# ccsop flow contract v2",
         "",
-        "- Claude 命令入口只接受 `claude+claude` / `claude+codex`。",
-        "- Codex skill 入口只接受 `codex+codex` / `codex+claude`。",
+        "- Claude 命令入口（`/sop-flow`）只接受 `claude+claude` / `claude+codex` / `claude+gemini`。",
+        "- Codex skill 入口（`$sop-flow`）只接受 `codex+codex` / `codex+claude` / `codex+gemini`。",
+        "- Antigravity skill 入口（`/sop-flow`）只接受 `gemini+gemini` / `gemini+codex` / `gemini+claude`；若宿主身份无法唯一判定则只读零写拒绝。",
         "- 空参和隐式触发只读；显式 set 必须调用 `ccsop_configure`。",
         "- tool 缺失、旧 bridge 或未重启：零写并提示 `/mcp` 重连/重启。",
         "- invalid config 的 status 返回 error/raw owners；显式 set 仅在 whole-config 校验通过时修目标键，否则零写。",
-        "- schema=1 保持 Phase 1：`codex+claude` delivery 为 `manual relay`，flow/Codex tier 仍可用。",
+        "- schema=1 保持 Phase 1：`codex+claude` delivery 为 `manual relay`，flow/Codex/Gemini tier 仍可用。",
         "- schema=2 且 bridge catalog 含 `claude_implement` 时，`codex+claude` 可使用 proposal adapter；flow 永不自动 enable。",
         "- implement owner 变化会原子强制 `[implement.claude].enabled=false`；重新 enable 只能由 operator 在 agent session 外完成。",
         "- flow/tier action 禁止 shell 或手改 TOML fallback；schema 迁移/回滚只调用 server-fixed action。",
-        "- reviewer 可选 codex|claude|manual|deepseek。manual/deepseek 显式覆盖所有阶段；deepseek 覆盖旧 fix，撤销覆盖后按 code 阶段重新派生，切换保留审计。",
-        "- 独立的 operator TOML 入口支持 [review].provider 与 [review.deepseek]；不属于 flow/tier/schema action 的手改回退。status 展示 review_deepseek，flow/tier 写入保留它。",
+        "- reviewer 可选 codex|claude|manual|deepseek|gemini。未显式覆盖时 gemini owner 默认对侧 reviewer 为 codex；manual/deepseek/gemini 显式覆盖所有阶段（含旧 fix），撤销覆盖后按 code 阶段重新派生，切换保留审计。",
+        "- 独立的 operator TOML 入口支持 [review].provider 与 [review.deepseek]；status 展示 review_deepseek 与 review_gemini，flow/tier 写入保留它们。",
       ]);
     case "de-DE":
       return renderLines([
         "# ccsop flow contract v2",
         "",
-        "- Der Claude-Befehl akzeptiert nur `claude+claude` / `claude+codex`.",
-        "- Der Codex-Skill akzeptiert nur `codex+codex` / `codex+claude`.",
+        "- Der Claude-Befehl (`/sop-flow`) akzeptiert nur `claude+claude` / `claude+codex` / `claude+gemini`.",
+        "- Der Codex-Skill (`$sop-flow`) akzeptiert nur `codex+codex` / `codex+claude` / `codex+gemini`.",
+        "- Der Antigravity-Skill (`/sop-flow`) akzeptiert nur `gemini+gemini` / `gemini+codex` / `gemini+claude`; bei unklarer Host-Identität bleibt er schreibgeschützt mit null Schreibvorgängen.",
         "- Leere Argumente und implizite Aufrufe sind schreibgeschützt; explizites Setzen ruft `ccsop_configure` auf.",
         "- Eine fehlende, alte oder nicht neu gestartete Bridge führt zu null Schreibvorgängen und einem Hinweis zum erneuten Verbinden über `/mcp`.",
         "- Der Status einer ungültigen Konfiguration liefert Fehler/Rohwerte der Owner; explizites Setzen repariert Zielschlüssel nur nach erfolgreicher Gesamtvalidierung, andernfalls gibt es null Schreibvorgänge.",
-        "- Schema 1 erhält Phase 1: `codex+claude` verwendet `manual relay`; Flow- und Codex-Tiers bleiben nutzbar.",
+        "- Schema 1 erhält Phase 1: `codex+claude` verwendet `manual relay`; Flow-, Codex- und Gemini-Tiers bleiben nutzbar.",
         "- Mit Schema 2 und `claude_implement` im Bridge-Katalog kann `codex+claude` den Proposal-Adapter verwenden; der Flow aktiviert ihn nie automatisch.",
         "- Ein Wechsel des Implementierungs-Owners erzwingt atomar `[implement.claude].enabled=false`; nur ein Operator außerhalb der Agent-Session darf ihn wieder aktivieren.",
         "- Shell-/manuelle-TOML-Fallbacks für Flow-/Tier-Aktionen sind verboten; Schema-Migration und Rollback verwenden ausschließlich serverseitig festgelegte Aktionen.",
-        "- Reviewer: codex|claude|manual|deepseek. manual/deepseek überschreiben alle Phasen. DeepSeek ersetzt auch bestehende Fix-Reviewer; beim Entfernen wird der Code-Reviewer neu abgeleitet. Das Audit bleibt erhalten.",
-        "- Der separate Operator-TOML-Zugang unterstützt [review].provider und [review.deepseek], nicht als Fallback für Flow-/Tier-/Schema-Aktionen. Status zeigt review_deepseek; Flow-/Tier-Änderungen erhalten diese Werte.",
+        "- Reviewer: codex|claude|manual|deepseek|gemini. Ohne Override leitet ein Gemini-Owner standardmäßig codex als Reviewer ab; manual/deepseek/gemini überschreiben alle Phasen (inkl. bestehender Fix-Reviewer); beim Entfernen wird der Code-Reviewer neu abgeleitet und das Audit bleibt erhalten.",
+        "- Der separate Operator-TOML-Zugang unterstützt [review].provider und [review.deepseek]; Status zeigt review_deepseek und review_gemini, Flow-/Tier-Änderungen erhalten diese Werte.",
       ]);
     case "en":
       return renderLines([
         "# ccsop flow contract v2",
         "",
-        "- The Claude command accepts only `claude+claude` / `claude+codex`.",
-        "- The Codex skill accepts only `codex+codex` / `codex+claude`.",
+        "- The Claude command (`/sop-flow`) accepts only `claude+claude` / `claude+codex` / `claude+gemini`.",
+        "- The Codex skill (`$sop-flow`) accepts only `codex+codex` / `codex+claude` / `codex+gemini`.",
+        "- The Antigravity skill (`/sop-flow`) accepts only `gemini+gemini` / `gemini+codex` / `gemini+claude`; when host identity cannot be determined unambiguously it stays read-only with zero writes.",
         "- Empty arguments and implicit triggers are read-only; explicit sets call `ccsop_configure`.",
         "- A missing, old, or unrestarted bridge causes zero writes and `/mcp` reconnect guidance.",
         "- Invalid-config status returns the error/raw owners; explicit set repairs target keys only when whole-config validation passes, otherwise zero writes.",
-        "- Schema 1 preserves Phase 1: `codex+claude` is manual relay and flow/Codex tiers remain usable.",
+        "- Schema 1 preserves Phase 1: `codex+claude` is manual relay and flow/Codex/Gemini tiers remain usable.",
         "- With schema 2 and `claude_implement` in the bridge catalog, `codex+claude` can use the proposal adapter; flow never auto-enables it.",
         "- Changing implement owner atomically forces `[implement.claude].enabled=false`; only an operator outside the agent session may re-enable it.",
         "- Shell/manual-TOML fallbacks for flow/tier actions are forbidden; schema migration and rollback use server-fixed actions only.",
-        "- Reviewers: codex|claude|manual|deepseek. manual/deepseek override every stage. DeepSeek also replaces existing fix reviewers; removing it re-derives the code reviewer and preserves audit history.",
-        "- A separate operator TOML path supports [review].provider and [review.deepseek], not as a fallback for flow/tier/schema actions. Status shows review_deepseek; flow/tier mutations preserve it.",
+        "- Reviewers: codex|claude|manual|deepseek|gemini. Without an override, a Gemini owner defaults to codex review; manual/deepseek/gemini override every stage (including existing fix reviewers); removing an override re-derives the code reviewer and preserves audit history.",
+        "- A separate operator TOML path supports [review].provider and [review.deepseek]; status shows review_deepseek and review_gemini, and flow/tier mutations preserve them.",
       ]);
     default:
       return assertNeverLocale(locale);
@@ -817,17 +963,18 @@ export function renderTierContract(locale: RenderLocale): string {
       return renderLines([
         "# ccsop tier contract v2",
         "",
-        "- DeepSeek 通过独立 operator `[review.deepseek]` 配置；status 的 `review_deepseek` 展示 model/effort/context_window/max_tokens/timeout_seconds。没有 deepseek-review set-tier scope；现有 review scope 仍只控制 Codex。",
+        "- DeepSeek 通过独立 operator `[review.deepseek]` 配置；status 的 `review_deepseek` 展示 model/effort/context_window/max_tokens/timeout_seconds。没有 deepseek-review set-tier scope；现有 `review` scope 仍只控制 Codex。",
         "- `claude-review` → `[review.claude] backend/model/effort`。",
         "- `codex-review` → `[review.codex] model/effort`。",
+        "- `gemini-review` → `[review.gemini] backend/model/effort`（默认 `backend=\"cli\"` 走 Antigravity 订阅，严禁静默回退付费 API；effort 域为 `\"\"|low|medium|high|xhigh|max`；`cli_path`/`key_env`/`max_tokens`/`timeout_seconds`/`context_window` 为 operator-only）。",
         "- `codex-dispatch` → `[implement] model/effort`（只控制 `codex_implement`）。",
         "- `codex-default` → `[codex] default_model/default_effort`。",
         "- Codex effort 值为 `\"\"|minimal|low|medium|high|xhigh|max|ultra`；`max`、`ultra` 依赖具体模型，由 Codex host 在调用时校验实际 model/effort 组合。",
         "- 升级插件并重连 bridge 后才选择 `ultra`；原有模型、档位和分工保持不变。`/sop-update` 同步项目内技能和说明；新版 bridge 已支持新值，但遵循旧技能的 agent 可能需要先同步。调用不兼容时显式报错，不自动降档。",
         "- 回退旧 bundle 前，通过 set-tier 将上述三个 Codex scope 中所有 `ultra` 改为旧版支持值并确认 config 有效。已回退时，单个无效档位可在全量校验通过后修复；多个无效档位会零写拒绝，应临时恢复兼容 bridge 修复全部 scope，或恢复已验证的配置备份，不手写 TOML。",
         "- schema=2 新增 `claude-implement` → `[implement.claude]` model/effort 与 shrink-only timeout/output/budget/ledger cap。",
-        "- backend/cli_path/version override/validation/additive globs/advisory apply/enabled 全部 operator-only，tool 拒绝。",
-        "- 当前 Codex host session 的模型/effort 用内置 `/model`。",
+        "- backend/cli_path/version override/validation/additive globs/advisory apply/enabled（`claude-implement`）及 Gemini operator 键全部 operator-only，tool 拒绝。",
+        "- 当前宿主（Claude / Codex / Antigravity）session 自身模型/effort 用各自内置 `/model`。",
         "- 空参和隐式触发只读；显式 set 必须调用 `ccsop_configure`。",
         "- invalid config 的 status 返回 error/raw tiers；显式 set 仅在 whole-config 校验通过时修目标键，否则零写。",
         "- schema=1 继续拒绝 `claude-implement`；schema=2 还要求 catalog 中真实存在 `claude_implement`。",
@@ -836,17 +983,18 @@ export function renderTierContract(locale: RenderLocale): string {
       return renderLines([
         "# ccsop tier contract v2",
         "",
-        "- DeepSeek wird separat durch den Operator in `[review.deepseek]` konfiguriert; `review_deepseek` im Status zeigt model/effort/context_window/max_tokens/timeout_seconds. Kein deepseek-review set-tier-Scope; review steuert weiterhin nur Codex.",
+        "- DeepSeek wird separat durch den Operator in `[review.deepseek]` konfiguriert; `review_deepseek` im Status zeigt model/effort/context_window/max_tokens/timeout_seconds. Kein deepseek-review set-tier-Scope; `review` steuert weiterhin nur Codex.",
         "- `claude-review` → `[review.claude] backend/model/effort`.",
         "- `codex-review` → `[review.codex] model/effort`.",
+        "- `gemini-review` → `[review.gemini] backend/model/effort` (Standard `backend=\"cli\"` nutzt das Antigravity-Abo, niemals stilles Zurückfallen auf kostenpflichtige API; Aufwandswerte `\"\"|low|medium|high|xhigh|max`; `cli_path`/`key_env`/`max_tokens`/`timeout_seconds`/`context_window` sind operator-only).",
         "- `codex-dispatch` → `[implement] model/effort` (steuert nur `codex_implement`).",
         "- `codex-default` → `[codex] default_model/default_effort`.",
         "- Codex-Aufwandswerte sind `\"\"|minimal|low|medium|high|xhigh|max|ultra`; `max` und `ultra` sind modellabhängig und der Codex-Host validiert die tatsächliche model/effort-Kombination beim Aufruf.",
         "- Vor der Auswahl von `ultra` das Plugin aktualisieren und die Bridge neu verbinden. Vorhandene Modelle, Aufwandswerte und Zuständigkeiten bleiben erhalten. `/sop-update` aktualisiert lokale Skills und Dokumentation; die neue Bridge akzeptiert den Wert bereits, ein Agent mit alten lokalen Anweisungen benötigt aber möglicherweise diese Aktualisierung. Unverträgliche Kombinationen schlagen ausdrücklich fehl, ohne automatische Herabstufung.",
         "- Vor einem älteren Bundle alle gespeicherten `ultra`-Werte in den drei Codex-Scopes per set-tier ersetzen und die Konfiguration validieren. Nach einem Downgrade ist ein einzelner ungültiger Tier nur bei erfolgreicher Gesamtvalidierung reparierbar. Mehrere ungültige Tiers führen zu null Schreibvorgängen: vorübergehend die kompatible Bridge wiederherstellen und alle Scopes reparieren oder eine geprüfte Konfigurationssicherung wiederherstellen; TOML nicht manuell bearbeiten.",
         "- Schema 2 ergänzt `claude-implement` → model/effort in `[implement.claude]` sowie nur verkleinerbare timeout/output/budget/ledger-Grenzen.",
-        "- backend/cli_path/Versions-Overrides/Validierung/additive Globs/advisory apply/enabled sind operator-only und werden vom Tool abgelehnt.",
-        "- Für Modell/effort der aktuellen Codex-Host-Session ist das integrierte `/model` zu verwenden.",
+        "- backend/cli_path/Versions-Overrides/Validierung/additive Globs/advisory apply/enabled (`claude-implement`) sowie Gemini-Operator-Felder sind operator-only und werden vom Tool abgelehnt.",
+        "- Für Modell/effort der aktuellen Host-Session (Claude / Codex / Antigravity) ist das integrierte `/model` zu verwenden.",
         "- Leere Argumente und implizite Aufrufe sind schreibgeschützt; explizites Setzen ruft `ccsop_configure` auf.",
         "- Der Status einer ungültigen Konfiguration liefert Fehler/Rohwerte der Tiers; explizites Setzen repariert Zielschlüssel nur nach erfolgreicher Gesamtvalidierung, andernfalls gibt es null Schreibvorgänge.",
         "- Schema 1 lehnt `claude-implement` weiterhin ab; Schema 2 verlangt zusätzlich ein echtes Tool `claude_implement` im Katalog.",
@@ -855,17 +1003,18 @@ export function renderTierContract(locale: RenderLocale): string {
       return renderLines([
         "# ccsop tier contract v2",
         "",
-        "- DeepSeek uses separate operator `[review.deepseek]` settings; status `review_deepseek` shows model/effort/context_window/max_tokens/timeout_seconds. There is no deepseek-review set-tier scope; the existing review scope still controls Codex only.",
+        "- DeepSeek uses separate operator `[review.deepseek]` settings; status `review_deepseek` shows model/effort/context_window/max_tokens/timeout_seconds. There is no deepseek-review set-tier scope; the existing `review` scope still controls Codex only.",
         "- `claude-review` → `[review.claude] backend/model/effort`.",
         "- `codex-review` → `[review.codex] model/effort`.",
+        "- `gemini-review` → `[review.gemini] backend/model/effort` (defaults to `backend=\"cli\"` using the Antigravity subscription, never silently falls back to paid API; effort values `\"\"|low|medium|high|xhigh|max`; `cli_path`/`key_env`/`max_tokens`/`timeout_seconds`/`context_window` are operator-only).",
         "- `codex-dispatch` → `[implement] model/effort` (`codex_implement` only).",
         "- `codex-default` → `[codex] default_model/default_effort`.",
         "- Codex effort values are `\"\"|minimal|low|medium|high|xhigh|max|ultra`; `max` and `ultra` are model-dependent and the Codex host validates the effective model/effort pair at invocation.",
         "- Update the plugin and reconnect the bridge before selecting `ultra`; existing models, efforts and ownership stay unchanged. `/sop-update` refreshes project-local skills and documentation: the updated bridge already accepts the value, but an agent following old local instructions may need this refresh. Unsupported combinations fail explicitly without silently lowering effort.",
         "- Before reverting to an older bundle, replace every persisted `ultra` in the three Codex scopes through set-tier and confirm valid config. After downgrade, one invalid tier can be repaired only if whole-config validation passes. Multiple invalid tiers reject with zero writes: temporarily restore the compatible bridge and repair all scopes, or restore a verified config backup; never hand-edit TOML.",
         "- Schema 2 adds `claude-implement` → `[implement.claude]` model/effort and shrink-only timeout/output/budget/ledger caps.",
-        "- backend/cli_path/version overrides/validation/additive globs/advisory apply/enabled are operator-only and rejected by the tool.",
-        "- Use the built-in `/model` for the current Codex host session model/effort.",
+        "- backend/cli_path/version overrides/validation/additive globs/advisory apply/enabled (`claude-implement`) and Gemini operator keys are operator-only and rejected by the tool.",
+        "- Use the built-in `/model` for the current Claude, Codex, or Antigravity host session model/effort.",
         "- Empty arguments and implicit triggers are read-only; explicit sets call `ccsop_configure`.",
         "- Invalid-config status returns the error/raw tiers; explicit set repairs target keys only when whole-config validation passes, otherwise zero writes.",
         "- Schema 1 still rejects `claude-implement`; schema 2 also requires a real `claude_implement` tool in the catalog.",
@@ -906,8 +1055,8 @@ const HOST_SURFACE_LOCALE_TEXT: Record<RenderLocale, HostSurfaceLocaleText> = {
     unsupported:
       "A below-minimum, missing, or unparseable host preserves existing bytes/pointer and creates no canonical duplicate.",
     migration: "Legacy migration is pristine-provenance only; rollback entry",
-    mapHeading: "## Claude / Codex capability map",
-    readmeHeading: "### Claude / Codex entry map",
+    mapHeading: "## Claude / Codex / Antigravity capability map",
+    readmeHeading: "### Claude / Codex / Antigravity entry map",
     capability: "Capability",
     policy: "Policy",
     automatic: "automatic",
@@ -930,8 +1079,8 @@ const HOST_SURFACE_LOCALE_TEXT: Record<RenderLocale, HostSurfaceLocaleText> = {
     unsupported:
       "低于最低版本、缺失或无法解析的 host：保留现有 bytes/pointer，禁止创建 canonical duplicate。",
     migration: "legacy migration 仅限 pristine provenance；回滚入口",
-    mapHeading: "## Claude / Codex 能力映射",
-    readmeHeading: "### Claude / Codex 入口映射",
+    mapHeading: "## Claude / Codex / Antigravity 能力映射",
+    readmeHeading: "### Claude / Codex / Antigravity 入口映射",
     capability: "能力",
     policy: "策略",
     automatic: "自动触发",
@@ -954,8 +1103,8 @@ const HOST_SURFACE_LOCALE_TEXT: Record<RenderLocale, HostSurfaceLocaleText> = {
     unsupported:
       "Ein zu alter, fehlender oder nicht auswertbarer Host bewahrt vorhandene Bytes/Pointer und erzeugt kein kanonisches Duplikat.",
     migration: "Die Legacy-Migration ist auf pristine Provenance beschränkt; Rollback-Einstieg",
-    mapHeading: "## Claude-/Codex-Funktionszuordnung",
-    readmeHeading: "### Claude-/Codex-Einstiegszuordnung",
+    mapHeading: "## Claude-/Codex-/Antigravity-Funktionszuordnung",
+    readmeHeading: "### Claude-/Codex-/Antigravity-Einstiegszuordnung",
     capability: "Funktion",
     policy: "Richtlinie",
     automatic: "automatisch",
@@ -1037,7 +1186,7 @@ function renderHostSurfaceRows(locale: RenderLocale): string[] {
   const text = hostSurfaceLocaleText(locale);
   return (HOST_SURFACE_CONTRACT_V1.capabilities as readonly HostSurfaceCapability[]).map(
     (capability) =>
-      `| \`${capability.id}\` | ${renderInvocation(capability.surfaces.claude, text)} | ${renderInvocation(capability.surfaces.codex, text)} | \`${capability.policy}\` |`,
+      `| \`${capability.id}\` | ${renderInvocation(capability.surfaces.claude, text)} | ${renderInvocation(capability.surfaces.codex, text)} | ${renderInvocation(capability.surfaces.antigravity, text)} | \`${capability.policy}\` |`,
   );
 }
 
@@ -1053,11 +1202,11 @@ export function renderHostSurfaceContractJson(): string {
 function nativePluginNotice(locale: RenderLocale): string {
   switch (locale) {
     case "en":
-      return `Codex lifecycle skills require the installed native plugin and Codex CLI >= ${MIN_CODEX_PLUGIN_HOST_VERSION}; they are separate from the five repo-local skills. The host may display $ccsop:sop-init, $ccsop:sop-update and $ccsop:sop-lang.`;
+      return `Codex lifecycle skills require the installed native plugin and Codex CLI >= ${MIN_CODEX_PLUGIN_HOST_VERSION} (host may display $ccsop:sop-init, $ccsop:sop-update, $ccsop:sop-lang). Antigravity lifecycle skills require installing the native plugin (\`.antigravity-plugin/plugin.json\`) via \`agy plugin install\` and bind project MCP at \`.agents/plugins/ccsop-review/\`. Both are separate from the five repo-local \`.agents/skills/\` skills.`;
     case "zh-CN":
-      return `Codex 生命周期技能要求已安装原生插件且 Codex CLI >= ${MIN_CODEX_PLUGIN_HOST_VERSION}；它们与五个仓库技能独立。宿主可能显示 $ccsop:sop-init、$ccsop:sop-update 和 $ccsop:sop-lang。`;
+      return `Codex 生命周期技能要求已安装原生插件且 Codex CLI >= ${MIN_CODEX_PLUGIN_HOST_VERSION}（宿主可能显示 $ccsop:sop-init、$ccsop:sop-update、$ccsop:sop-lang）。Antigravity 生命周期技能要求通过 \`agy plugin install\` 安装原生插件（\`.antigravity-plugin/plugin.json\`），并在 \`.agents/plugins/ccsop-review/\` 绑定项目级 MCP。两者均与五个仓库本地 \`.agents/skills/\` 技能独立。`;
     case "de-DE":
-      return `Codex-Lifecycle-Skills benötigen das installierte native Plugin und Codex CLI >= ${MIN_CODEX_PLUGIN_HOST_VERSION}; sie sind von den fünf Repository-Skills getrennt. Der Host kann $ccsop:sop-init, $ccsop:sop-update und $ccsop:sop-lang anzeigen.`;
+      return `Codex-Lifecycle-Skills benötigen das installierte native Plugin und Codex CLI >= ${MIN_CODEX_PLUGIN_HOST_VERSION} (der Host kann $ccsop:sop-init, $ccsop:sop-update, $ccsop:sop-lang anzeigen). Antigravity-Lifecycle-Skills erfordern die Installation des nativen Plugins (\`.antigravity-plugin/plugin.json\`) per \`agy plugin install\` und binden Projekt-MCP unter \`.agents/plugins/ccsop-review/\`. Beide sind von den fünf Repository-Skills unter \`.agents/skills/\` getrennt.`;
     default:
       return assertNeverLocale(locale);
   }
@@ -1073,8 +1222,8 @@ export function renderHostSurfaceReadmeBlock(locale: RenderLocale): string {
     "",
     nativePluginNotice(locale),
     "",
-    `| ${text.capability} | Claude | Codex | ${text.policy} |`,
-    "|---|---|---|---|",
+    `| ${text.capability} | Claude | Codex | Antigravity | ${text.policy} |`,
+    "|---|---|---|---|---|",
     ...renderHostSurfaceRows(locale),
     "",
     `- ${text.divergence}: ${localizedDivergence(locale)}`,
@@ -1105,8 +1254,8 @@ export function renderCodexSkillHostContract(
     "",
     nativePluginNotice(locale),
     "",
-    `| ${text.capability} | Claude | Codex | ${text.policy} |`,
-    "|---|---|---|---|",
+    `| ${text.capability} | Claude | Codex | Antigravity | ${text.policy} |`,
+    "|---|---|---|---|---|",
     ...renderHostSurfaceRows(locale),
     "",
     `- ${text.divergence}: ${localizedDivergence(locale)}`,

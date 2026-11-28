@@ -1,0 +1,13 @@
+{
+  "name": "ccsop",
+  "version": "0.5.0",
+  "logo": "assets/icon.png",
+  "description": "Document-driven delivery SOP for Antigravity/Gemini, Claude Code, and Codex, with native lifecycle skills, workspace MCP binding, and pluggable independent review (codex | claude | manual | deepseek | gemini).",
+  "author": {
+    "name": "Gnayj"
+  },
+  "license": "MIT",
+  "skills": [
+    "./antigravity-skills/"
+  ]
+}

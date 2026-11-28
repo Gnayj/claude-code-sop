@@ -18,6 +18,9 @@ import { ClaudeProvider, type ClaudeCliRunner } from "./claude.js";
 import { ManualProvider } from "./manual.js";
 import { DeepSeekProvider } from "./deepseek.js";
 import { OfficialDeepSeekClient, type DeepSeekClient } from "../deepseek-client.js";
+import { GeminiProvider, type GeminiCliRunner } from "./gemini.js";
+import { GeminiCliClient } from "../gemini-cli-client.js";
+import { OfficialGeminiApiClient, type GeminiApiClient } from "../gemini-api-client.js";
 
 // Strong default claude model when review.claude.model is unset (Q5 "fresh high-effort
 // instance"). Overridable via [review.claude].model.
@@ -34,21 +37,26 @@ export interface ProviderFactoryDeps {
   claudeClient?: ClaudeClient;
   claudeCliClient?: ClaudeCliRunner;
   deepseekClient?: DeepSeekClient;
+  geminiCliClient?: GeminiCliRunner;
+  geminiApiClient?: GeminiApiClient;
   /** Construct a specific backend instead of config.review.provider — used by the per-stage
    * flow-matrix derivation (collaboration.md §1.D); the config's provider tuning subtables
-   * ([review.codex] / [review.claude] / [review.manual]) still apply. */
+   * ([review.codex] / [review.claude] / [review.manual] / [review.gemini]) still apply. */
   kindOverride?: ProviderKind;
 }
 
-/** The §1.D heterogeneous-review invariant: a stage's reviewer is the other model. */
-export function counterpartOf(owner: "claude" | "codex"): ProviderKind {
-  return owner === "claude" ? "codex" : "claude";
+/** The §1.D heterogeneous-review invariant: a stage's default reviewer is a distinct model. */
+export function counterpartOf(owner: "claude" | "codex" | "gemini"): ProviderKind {
+  if (owner === "claude") return "codex";
+  if (owner === "codex") return "claude";
+  return "codex";
 }
 
 /**
- * Per-stage reviewer derivation (collaboration.md §1.D, design ccsop-flow-matrix).
+ * Per-stage reviewer derivation (collaboration.md §1.D, design ccsop-flow-matrix &
+ * ccsop-gemini-antigravity-support).
  *
- * - `review.provider = manual|deepseek` overrides EVERY stage, including existing fix sessions.
+ * - `review.provider = manual|deepseek|gemini` overrides EVERY stage, including existing fix sessions.
  * - Both `[collaboration]` owner keys absent → legacy mode: `review.provider` governs all
  *   stages exactly as before the flow axis existed (c_legacy_owner_presence — presence is
  *   observable because the schema gives the keys no default).
@@ -62,7 +70,11 @@ export function providerKindForStage(
   stage: ReviewStage,
   config: ResolvedConfig,
 ): ProviderKind {
-  if (config.review.provider === "manual" || config.review.provider === "deepseek") {
+  if (
+    config.review.provider === "manual" ||
+    config.review.provider === "deepseek" ||
+    config.review.provider === "gemini"
+  ) {
     return config.review.provider;
   }
   const { design_owner, implement_owner } = config.collaboration;
@@ -112,6 +124,17 @@ export function createReviewProvider(deps: ProviderFactoryDeps): ReviewProvider 
       return new DeepSeekProvider(
         deps.deepseekClient ?? new OfficialDeepSeekClient({ keyEnv: c.key_env }), c,
       );
+    }
+    case "gemini": {
+      const g = deps.config.review.gemini;
+      if (g.backend === "cli") {
+        const cliClient =
+          deps.geminiCliClient ?? new GeminiCliClient({ cliPath: g.cli_path });
+        return new GeminiProvider({ config: g, cliClient });
+      }
+      const apiClient =
+        deps.geminiApiClient ?? new OfficialGeminiApiClient({ keyEnv: g.key_env });
+      return new GeminiProvider({ config: g, apiClient });
     }
     case "manual": {
       const override = deps.config.review.manual.sessions_dir;

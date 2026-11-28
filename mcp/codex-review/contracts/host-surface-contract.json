@@ -25,6 +25,35 @@
     ],
     "unsupported_status": "native-plugin-host-unsupported"
   },
+  "antigravity_plugin": {
+    "manifest": ".antigravity-plugin/plugin.json",
+    "skills_root": "antigravity-skills",
+    "required_entries": [
+      "sop-init",
+      "sop-update",
+      "sop-lang"
+    ],
+    "mcp_plugin_dir": ".agents/plugins/ccsop-review",
+    "mcp_provenance": ".ccsop/antigravity-mcp.json",
+    "mcp_bind_command": "--bind-antigravity-mcp"
+  },
+  "host_flow_matrix": {
+    "claude": [
+      "claude+claude",
+      "claude+codex",
+      "claude+gemini"
+    ],
+    "codex": [
+      "codex+codex",
+      "codex+claude",
+      "codex+gemini"
+    ],
+    "antigravity": [
+      "gemini+gemini",
+      "gemini+codex",
+      "gemini+claude"
+    ]
+  },
   "claude_plugin_namespace": {
     "logical_prefix": "/",
     "installed_prefix": "/ccsop:",
@@ -44,6 +73,13 @@
         },
         "codex": {
           "host": "codex",
+          "entry_kind": "skill",
+          "artifact_ownership": "ccsop",
+          "activation": "explicit",
+          "artifact": "templates/codex-scaffold/skills/project-sop/SKILL.md"
+        },
+        "antigravity": {
+          "host": "antigravity",
           "entry_kind": "skill",
           "artifact_ownership": "ccsop",
           "activation": "explicit",
@@ -76,6 +112,13 @@
           "artifact_ownership": "ccsop",
           "activation": "explicit",
           "artifact": "templates/codex-scaffold/skills/handoff/SKILL.md"
+        },
+        "antigravity": {
+          "host": "antigravity",
+          "entry_kind": "skill",
+          "artifact_ownership": "ccsop",
+          "activation": "explicit",
+          "artifact": "templates/codex-scaffold/skills/handoff/SKILL.md"
         }
       },
       "shared_contract": {
@@ -98,6 +141,13 @@
         },
         "codex": {
           "host": "codex",
+          "entry_kind": "skill",
+          "artifact_ownership": "ccsop",
+          "activation": "explicit",
+          "artifact": "templates/codex-scaffold/skills/simplify/SKILL.md"
+        },
+        "antigravity": {
+          "host": "antigravity",
           "entry_kind": "skill",
           "artifact_ownership": "ccsop",
           "activation": "explicit",
@@ -131,6 +181,13 @@
           "artifact_ownership": "ccsop",
           "activation": "explicit",
           "artifact": "templates/codex-scaffold/skills/sop-flow/SKILL.md"
+        },
+        "antigravity": {
+          "host": "antigravity",
+          "entry_kind": "skill",
+          "artifact_ownership": "ccsop",
+          "activation": "explicit",
+          "artifact": "templates/codex-scaffold/skills/sop-flow/SKILL.md"
         }
       },
       "shared_contract": {
@@ -155,6 +212,13 @@
         },
         "codex": {
           "host": "codex",
+          "entry_kind": "skill",
+          "artifact_ownership": "ccsop",
+          "activation": "explicit",
+          "artifact": "templates/codex-scaffold/skills/sop-tier/SKILL.md"
+        },
+        "antigravity": {
+          "host": "antigravity",
           "entry_kind": "skill",
           "artifact_ownership": "ccsop",
           "activation": "explicit",
@@ -187,13 +251,21 @@
           "artifact_ownership": "ccsop",
           "activation": "explicit",
           "artifact": "codex-skills/sop-init/SKILL.md"
+        },
+        "antigravity": {
+          "host": "antigravity",
+          "entry_kind": "skill",
+          "artifact_ownership": "ccsop",
+          "activation": "explicit",
+          "artifact": "antigravity-skills/sop-init/SKILL.md"
         }
       },
       "shared_contract": {
         "kind": "artifacts",
         "artifacts": [
           "commands/sop-init.md",
-          "codex-skills/references/lifecycle.md"
+          "codex-skills/references/lifecycle.md",
+          "antigravity-skills/references/lifecycle.md"
         ]
       }
     },
@@ -214,13 +286,21 @@
           "artifact_ownership": "ccsop",
           "activation": "explicit",
           "artifact": "codex-skills/sop-update/SKILL.md"
+        },
+        "antigravity": {
+          "host": "antigravity",
+          "entry_kind": "skill",
+          "artifact_ownership": "ccsop",
+          "activation": "explicit",
+          "artifact": "antigravity-skills/sop-update/SKILL.md"
         }
       },
       "shared_contract": {
         "kind": "artifacts",
         "artifacts": [
           "commands/sop-update.md",
-          "codex-skills/references/lifecycle.md"
+          "codex-skills/references/lifecycle.md",
+          "antigravity-skills/references/lifecycle.md"
         ]
       }
     },
@@ -241,13 +321,21 @@
           "artifact_ownership": "ccsop",
           "activation": "explicit",
           "artifact": "codex-skills/sop-lang/SKILL.md"
+        },
+        "antigravity": {
+          "host": "antigravity",
+          "entry_kind": "skill",
+          "artifact_ownership": "ccsop",
+          "activation": "explicit",
+          "artifact": "antigravity-skills/sop-lang/SKILL.md"
         }
       },
       "shared_contract": {
         "kind": "artifacts",
         "artifacts": [
           "commands/sop-lang.md",
-          "codex-skills/references/lifecycle.md"
+          "codex-skills/references/lifecycle.md",
+          "antigravity-skills/references/lifecycle.md"
         ]
       }
     }

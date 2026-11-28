@@ -163,13 +163,19 @@ export async function runReviewFlow(
     const existingState = persistedState?.archived ? null : persistedState;
 
     // ---------- 1.A) Resolve this call's review backend (flow matrix §1.D) ----------
-    // manual/deepseek override every stage. Otherwise derive design/code from owners
-    // (legacy: review.provider), and inherit existing fix reviewers. Removing DeepSeek
-    // fix session via the normal provider_switch path; older provider inheritance is intact.
+    // manual/deepseek/gemini override every stage. Otherwise derive design/code from owners
+    // (legacy: review.provider), and inherit existing fix reviewers. Removing DeepSeek or Gemini
+    // override rotates existing fix sessions via the normal provider_switch path; older provider
+    // inheritance is intact.
     const stageKind: ProviderKind =
-      config.review.provider === "manual" || config.review.provider === "deepseek"
+      config.review.provider === "manual" ||
+      config.review.provider === "deepseek" ||
+      config.review.provider === "gemini"
         ? config.review.provider
-        : input.stage === "fix" && existingState && existingState.provider_kind !== "deepseek"
+        : input.stage === "fix" &&
+            existingState &&
+            existingState.provider_kind !== "deepseek" &&
+            existingState.provider_kind !== "gemini"
           ? existingState.provider_kind
           : providerKindForStage(input.stage, config);
     const provider = providerFor(stageKind);

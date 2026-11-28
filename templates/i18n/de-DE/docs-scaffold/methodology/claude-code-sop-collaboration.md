@@ -80,38 +80,43 @@ Vollautomatisch läuft unbeaufsichtigt **außer**, wenn einer dieser Punkte gilt
 
 ## 1.D Flussmatrix (wer entwirft × wer implementiert – orthogonal zu §1 Modi und §1.A)
 
-Eine vierte Achse. Der „Fahrer“ zerfällt in zwei **Bühnenbesitzer** – `design_owner` und
-`implement_owner`, jeweils `claude` oder `codex` — ergibt **4 umschaltbare Flüsse** (benannt
-`<design_owner>+<implement_owner>`):
+Eine vierte Achse. Der „Treiber“ zerfällt in zwei **Phasen-Owner** – `design_owner` und
+`implement_owner`, jeweils `claude`, `codex` oder `gemini` – was **9 umschaltbare Flüsse** ergibt
+(benannt `<design_owner>+<implement_owner>`):
 
-| fließen | Design | Designbewertung | implementieren | Codeüberprüfung | Fahren von CLI |
+| Ablauf | Design | Designreview | Implementierung | Codereview | Führende CLI |
 |---|---|---|---|---|---|
 | `claude+claude` (Standard) | Claude | Codex | Claude | Codex | Claude Code |
 | `claude+codex` | Claude | Codex | Codex | Claude | Claude Code |
+| `claude+gemini` | Claude | Codex | Gemini | Codex | Claude Code |
 | `codex+codex` | Codex | Claude | Codex | Claude | Codex |
 | `codex+claude` | Codex | Claude | Claude | Codex | Codex |
+| `codex+gemini` | Codex | Claude | Gemini | Codex | Codex |
+| `gemini+gemini` | Gemini | Codex | Gemini | Codex | Antigravity |
+| `gemini+codex` | Gemini | Codex | Codex | Claude | Antigravity |
+| `gemini+claude` | Gemini | Codex | Claude | Codex | Antigravity |
 
 Regeln:
-1. **Standardableitung des Reviewers**: Ohne explizite manual-/DeepSeek-Auswahl gilt die Tabelle:
-   Design nutzt counterpart(design_owner), Code nutzt counterpart(implement_owner), Fix übernimmt
-   den bisherigen Reviewer. `review.provider=deepseek` überschreibt jede Review-Phase einschließlich
-   bestehender Fix-Sitzungen; die Owner bleiben gleich. Nach Entfernen der Auswahl wird ein
-   DeepSeek-Fix-Reviewer nach der aktuellen Code-Regel neu bestimmt. Zähler, Ergebnisse und
-   `provider_switch`-Historie bleiben erhalten. DeepSeek erhält injizierte Dokumente/Diffs und keine
-   Repository-Werkzeuge; fehlende Schlüssel/API-Fehler führen nie still zu Claude. Regel 3.A
-   beschreibt den Standardpfad; bei DeepSeek übernimmt ein separates Review diese Prüfschranke.
-2. **Die Fahrsitzung befindet sich in der CLI des design_owners** („von welchem Modelldesign Sie auch immer fahren).
-   seine CLI"). Der Designer (Fahrer) ist für die Klärung, das Design, die Aufgabenkarten, die Akzeptanzorchestrierung usw. zuständig.
-   und Restposten; Der Implementierer besitzt Implement + Selbsttest + Fix und gibt §6 strukturierte Ergebnisse zurück.
-   Wenn die Besitzer übereinstimmen, ist dies genau das Verhalten einzelner Fahrer, das an anderer Stelle in diesem Dokument beschrieben wird
-   Protokoll.
-3. **Split-Flows** (`design_owner ≠ implement_owner`) sind ein echtes Relais: Eine **Implementierungs-Aufgabenkarte ist
-   obligatorisch** (§4.1 – ein geteilter Fluss ist per Definition N≥2). Das Gerätesegment – Gerät →
-   Selbsttest → Codeüberprüfung → Schleife reparieren → bereit zum Testen – läuft **vollständig in der CLI des Implementierers
-   Sitzung**; Die Rückgabe an die Fahr-CLI erfolgt über die §6 strukturierten Ergebnisse + die `current.md`
-   Haltepunkt. Codex `$handoff` und Claude `/handoff` Beide haben diesen Live-Haltepunkt noch einmal gelesen. Der Benutzer
-   trägt den CLI-Schalter (kein Automatisierungskabel ist Teil von ccsop) – außer den beiden unabhängig voneinander
-   Gated Proposal Adapters in den Regeln 3.A und 3.B unten.
+1. **Standardableitung des Reviewers**: Ohne explizite `manual`-/`deepseek`-/`gemini`-Auswahl gilt
+   die Tabelle: Design nutzt `counterpart(design_owner)`, Code nutzt `counterpart(implement_owner)`
+   (`claude→codex`, `codex→claude`, `gemini→codex`), Fix übernimmt den bisherigen Reviewer.
+   `review.provider=deepseek` oder `review.provider=gemini` überschreibt jede Review-Phase
+   einschließlich bestehender Fix-Sitzungen; die Owner bleiben unverändert. Nach Entfernen der
+   Auswahl wird ein DeepSeek- oder Gemini-Fix-Reviewer nach der aktuellen Code-Regel neu bestimmt.
+   Zähler, Ergebnisse und `provider_switch`-Historie bleiben erhalten. DeepSeek und Gemini
+   (Standard `backend="cli"` über isoliertes temporäres `HOME` im Abo oder explizites
+   `backend="api"`) erhalten injizierte Dokumente/Diffs (`can_read_repo=false`); fehlende
+   Zugangsdaten, CLI-Fehler oder Kontingente führen nie still zu einem anderen Anbieter oder zur
+   kostenpflichtigen API. Regel 3.A beschreibt den Standardpfad; bei Override übernimmt der
+   überschriebene Reviewer diese Prüfschranke.
+2. **Die führende Sitzung läuft in der CLI des `design_owner`** (Claude Code, Codex CLI oder
+   Antigravity CLI). Der Designer-Treiber verantwortet Klärung, Design, Aufgabenkarten, Abnahme und
+   Abschluss; der Implementierer verantwortet Implementierung, Selbsttest, Fix und §6-Ergebnisse.
+3. **Split-Flows** (`design_owner ≠ implement_owner`) sind ein echtes Relais: Eine
+   **Implementierungs-Aufgabenkarte ist obligatorisch** (§4.1). Der Implementierungsabschnitt läuft
+   vollständig in der CLI des Implementierers; Claude `/handoff`, Codex `$handoff` und Antigravity
+   `/handoff` lesen denselben Live-Haltepunkt `current.md`. Der Benutzer führt den CLI-Wechsel aus –
+   außer bei den unabhängig freigeschalteten Proposal-Adaptern in 3.A und 3.B.
 
 3.A **Preside-Modus (`claude+codex` nur): „Claude präsidiert + Codex schreibt“ – kein CLI-Schalter.**
    In dieser Zelle ist der Code-Reviewer = Gegenstück(Codex) = Claude = die Fahrsitzung selbst, also
@@ -142,9 +147,10 @@ Regeln:
    regelt jede Phase genau so, wie bevor diese Achse existierte. Mit **jedem vorhandenen Schlüssel** erfolgt die Ableitung
    aktiv (ein fehlender Gegenschlüssel wird behoben `claude`). Ungültige Werte fallen laut aus (Brücke beeinträchtigt),
    niemals stillschweigend zurückfallen. Eine explizite Benutzeranweisung („dieser Codex+Claude“) überschreibt pro
-   Sitzung, gleiche Konvention wie §1.A. Verwendung von Claude-gesteuerten Flüssen `/sop-flow`; Verwendung von Codex-gesteuerten Flüssen
-   `$sop-flow`. Beide nennen dasselbe `ccsop_configure` Vertrag und die nächste öffentliche Brücke
-   Der Aufruf beobachtet die Änderung ohne Neuladen. Schema 1 bleibt erhalten `codex+claude` als Handrelais;
+   Sitzung, gleiche Konvention wie §1.A. Claude-gesteuerte Flüsse nutzen Claude `/sop-flow` (`claude+*`),
+   Codex-gesteuerte Flüsse nutzen Codex `$sop-flow` (`codex+*`) und Antigravity-/Gemini-gesteuerte Flüsse
+   nutzen Antigravity `/sop-flow` (`gemini+*`). Alle drei verwenden denselben `ccsop_configure`-Vertrag,
+   und der nächste öffentliche Bridge-Aufruf sieht die Änderung ohne Neuladen. Schema 1 bleibt erhalten `codex+claude` als Handrelais;
    Schema 2 koppelt die vollständig deaktivierte Konfiguration, das echte Tool, den Sandbox-Runner, die Validierung und
    Bereitschaft UX. Die Flussauswahl aktiviert niemals den schreibfähigen Adapter.
 5. `review.provider = manual` Erzwingt weiterhin die **manuelle Zustellung** für jede Phase – die Abläufe bleiben bestehen

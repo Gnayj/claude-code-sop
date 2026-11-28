@@ -8,7 +8,7 @@ You are scaffolding the **ccsop** delivery workflow into the user's repository. 
 `${CLAUDE_PLUGIN_ROOT}`; the target repo is `${CLAUDE_PROJECT_DIR}` (cwd). Work only in the target repo.
 
 Argument `$ARGUMENTS` may contain flags: `--project-name <name>`, `--lang <en|zh|de|...>`,
-`--provider <codex|claude|manual|deepseek>`, `--force`, and the branch-policy flags:
+`--provider <codex|claude|manual|deepseek|gemini>`, `--force`, and the branch-policy flags:
 `--branch-profile <git-flow|github-flow>`, `--stable-branch <name>`, `--integration-branch <name>`,
 `--canonical-repo <url>`, `--topic-namespace <none|prefix/>`, `--merge-method <merge|squash>`. Resolve absent values in Step 2.
 
@@ -60,6 +60,11 @@ their explicit values. This command does not create refs or change hosting prote
     process. Check presence only; never print the value or put it in TOML. No Claude/Codex
     reviewer login or extra CLI is needed. Document env-file loading at MCP launch and API
     balance readiness; an unavailable key leaves review pending, not a fake connectivity pass.
+  - `gemini`: default `backend = "cli"` requires a resolvable `agy` CLI (`[review.gemini] cli_path`
+    or `agy` on `PATH`) and a regular non-symlink `~/.gemini/antigravity-cli/antigravity-oauth-token`
+    from an active Antigravity login (no API key required; never falls back to paid API). Explicit
+    `backend = "api"` requires Node native fetch and `GEMINI_API_KEY` available to the MCP process
+    (check presence only; never print or store in TOML).
 - Codex scaffold host gate (only when the selected flow/config actually uses Codex, or when a
   legacy `.codex/skills/project-sop/SKILL.md` exists): parse `codex --version` with standard semver
   prerelease ordering. Canonical skill materialization requires the host-contract minimum
@@ -95,20 +100,23 @@ decision already supplied by a flag.
      `project-<first-8-hex-of-sha256(abs-target-path)>`.
 2. **language** for materialized docs (`en` canonical; maintained `zh` and `de` aliases; or another
    valid locale translated once via the §4.3 pipeline; see `/sop-lang`).
-3. **review.provider** (`codex` default | `claude` | `manual` | `deepseek`) — note the codex heterogeneity
+3. **review.provider** (`codex` default | `claude` | `manual` | `deepseek` | `gemini`) — note the codex heterogeneity
    advantage. For Claude, `backend="cli"` uses the logged-in subscription without an API key;
-   `backend="api"` uses API credits and requires `ANTHROPIC_API_KEY`.
+   `backend="api"` uses API credits and requires `ANTHROPIC_API_KEY`. For Gemini, default
+   `backend="cli"` uses the logged-in Antigravity subscription in an isolated ephemeral HOME and
+   never falls back to paid API; explicit `backend="api"` uses `GEMINI_API_KEY`.
 4. **translation.provider** (only if language ≠ en): `claude` | `none` (BYO translated docs). If review.provider=manual, translation defaults to `none` (do NOT borrow the review model).
-5. **collaboration flow** (`claude+claude` default | `claude+codex` | `codex+codex` | `codex+claude`) —
-   who designs × who implements (collaboration.md §1.D); each stage's reviewer is the counterpart
-   model, and the driving session lives in the design owner's CLI.
-   The standing default can be changed later with `/sop-flow` (Claude-driven flows only).
+5. **collaboration flow** (`claude+claude` default | `claude+codex` | `claude+gemini` | `codex+codex` | `codex+claude` | `codex+gemini` | `gemini+gemini` | `gemini+codex` | `gemini+claude`) —
+   who designs × who implements (collaboration.md §1.D); each stage's default reviewer is the counterpart
+   model (`claude→codex`, `codex→claude`, `gemini→codex`), and the driving session lives in the design owner's CLI.
+   The standing default can be changed later from the driving CLI (`claude+*` via Claude `/sop-flow`,
+   `codex+*` via Codex `$sop-flow`, `gemini+*` via Antigravity `/sop-flow`).
    - `claude+claude` → leave the `[collaboration]` owner keys **absent** (legacy mode: `review.provider`
      governs — this also keeps a `review.provider=claude` choice meaningful).
    - Any other flow → uncomment + fill `design_owner` / `implement_owner` in the config (Step 5) and
-     materialize the **codex-side scaffold** (Step 3.A). Non-default flows pair naturally with
+     materialize the **shared `.agents/skills/` scaffold** (Step 3.A). Non-default flows pair naturally with
      `review.provider=codex|claude` (auto delivery); `manual` still forces manual delivery per stage.
-     An explicit `deepseek` choice must survive flow selection and overrides all review stages.
+     An explicit `deepseek` or `gemini` choice survives flow selection and overrides all review stages.
    - **Exactly `claude+codex`** (and ONLY that conjunction — not `codex+codex`, not partial-owner
      configs): additionally set `[implement] enabled = true` (Step 5) to activate the
      `codex_implement` preside-mode dispatch tool (collaboration.md §1.D rule 3.A — the tool never
@@ -198,7 +206,7 @@ normalized target-repo path:** the nav/index stubs `docs/{methodology,design,run
 + the review-prompt templates `.codex-review/templates/*.tpl` (the latter materialized in Step 5 — the same
 seed policy applies there) + every materialized `.agents/skills/**` file.
 
-## Step 3.A — Codex-side scaffold (only when the chosen flow involves `codex`, or on request)
+## Step 3.A — Shared `.agents/skills/` scaffold (when the chosen flow involves `codex` or `gemini`, or on request)
 
 After the Step 1 version gate passes, materialize
 `${CLAUDE_PLUGIN_ROOT}/templates/codex-scaffold/skills/**` to canonical

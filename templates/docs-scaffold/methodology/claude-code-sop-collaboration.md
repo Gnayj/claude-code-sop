@@ -81,37 +81,45 @@ full-auto runs unattended **except** when any of these holds — then it stops, 
 ## 1.D Flow matrix (who designs × who implements — orthogonal to §1 modes and §1.A)
 
 A fourth axis. The "driver" decomposes into two **stage owners** — `design_owner` and
-`implement_owner`, each `claude` or `codex` — giving **4 switchable flows** (named
+`implement_owner`, each `claude`, `codex`, or `gemini` — giving **9 switchable flows** (named
 `<design_owner>+<implement_owner>`):
 
 | flow | design | design review | implement | code review | driving CLI |
 |---|---|---|---|---|---|
 | `claude+claude` (default) | claude | codex | claude | codex | Claude Code |
 | `claude+codex` | claude | codex | codex | claude | Claude Code |
+| `claude+gemini` | claude | codex | gemini | codex | Claude Code |
 | `codex+codex` | codex | claude | codex | claude | Codex |
 | `codex+claude` | codex | claude | claude | codex | Codex |
+| `codex+gemini` | codex | claude | gemini | codex | Codex |
+| `gemini+gemini` | gemini | codex | gemini | codex | Antigravity |
+| `gemini+codex` | gemini | codex | codex | claude | Antigravity |
+| `gemini+claude` | gemini | codex | claude | codex | Antigravity |
 
 Rules:
-1. **Default reviewer derivation**: without an explicit manual/DeepSeek override, the table uses
-   counterpart(design_owner) for design and counterpart(implement_owner) for code; fix inherits
-   the existing reviewer. `review.provider=deepseek` overrides every review stage, including old
-   fix sessions, without changing owners. Removing it re-derives a DeepSeek fix reviewer from the
-   current code-stage rule. Switches keep counters, conclusions and `provider_switch` history.
-   DeepSeek gets injected documents/diffs and has no repository tools; missing credentials or API
-   failure never silently falls back to Claude. The preside rule 3.A below describes the default
-   counterpart route; with this override, the independent gate is a separate DeepSeek review.
+1. **Default reviewer derivation**: without an explicit `manual` / `deepseek` / `gemini` override,
+   the table uses `counterpart(design_owner)` for design and `counterpart(implement_owner)` for
+   code (`claude→codex`, `codex→claude`, `gemini→codex`); fix inherits the existing reviewer.
+   `review.provider=deepseek` or `review.provider=gemini` overrides every review stage, including
+   old fix sessions, without changing owners. Removing that override re-derives a DeepSeek or
+   Gemini fix reviewer from the current code-stage rule. Switches keep counters, conclusions and
+   `provider_switch` history. DeepSeek and Gemini (`backend="cli"` default subscription via isolated
+   ephemeral `HOME`, or explicit `backend="api"`) receive injected documents/diffs with
+   `can_read_repo=false`; missing credentials, CLI errors, or quota limits never silently fall back
+   to another provider or paid API. The preside rule 3.A below describes the default counterpart
+   route; with an explicit override, the independent gate uses that overridden reviewer.
 2. **The driving session lives in the design_owner's CLI** ("whichever model designs, you drive from
-   its CLI"). The designer(-driver) owns clarification, design, task cards, acceptance orchestration,
-   and closeout; the implementer owns implement + self-test + fix and returns §6 structured results.
-   When the owners coincide, this is exactly the single-driver behavior described elsewhere in this
-   protocol.
+   its CLI" — Claude Code, Codex CLI, or Antigravity CLI). The designer(-driver) owns clarification,
+   design, task cards, acceptance orchestration, and closeout; the implementer owns implement +
+   self-test + fix and returns §6 structured results. When the owners coincide, this is exactly the
+   single-driver behavior described elsewhere in this protocol.
 3. **Split flows** (`design_owner ≠ implement_owner`) are a true relay: an **implement task card is
    mandatory** (§4.1 — a split flow is N≥2 by definition). The implement segment — implement →
    self-test → code review → fix loop → ready-to-test — runs **wholly in the implementer's CLI
    session**; hand-back to the driving CLI is via the §6 structured results + the `current.md`
-   breakpoint. Codex `$handoff` and Claude `/handoff` both re-read that live breakpoint. The user
-   carries the CLI switch (no automation harness is part of ccsop) — except the two independently
-   gated proposal adapters in rules 3.A and 3.B below.
+   breakpoint. Claude `/handoff`, Codex `$handoff`, and Antigravity `/handoff` all re-read that live
+   breakpoint. The user carries the CLI switch (no automation harness is part of ccsop) — except
+   the two independently gated proposal adapters in rules 3.A and 3.B below.
 
 3.A **Preside mode (`claude+codex` only): "Claude presides + codex writes" — no CLI switch.**
    In this cell the code reviewer = counterpart(codex) = claude = the driving session itself, so
@@ -142,9 +150,11 @@ Rules:
    governs every stage exactly as before this axis existed. With **any key present** derivation is
    active (a missing counterpart key resolves `claude`). Invalid values fail loud (bridge degraded),
    never silently fall back. An explicit user instruction ("this one codex+claude") overrides per
-   session, same convention as §1.A. Claude-driven flows use `/sop-flow`; Codex-driven flows use
-   `$sop-flow`. Both call the same `ccsop_configure` contract, and the next public bridge
-   invocation observes the change without reload. Schema 1 keeps `codex+claude` as manual relay;
+   session, same convention as §1.A. Claude-driven flows use Claude `/sop-flow` (`claude+*`);
+   Codex-driven flows use Codex `$sop-flow` (`codex+*`); Antigravity/Gemini-driven flows use
+   Antigravity `/sop-flow` (`gemini+*`). All three call the same `ccsop_configure` contract, and
+   the next public bridge invocation observes the change without reload. Schema 1 keeps
+   `codex+claude` as manual relay;
    schema 2 couples the complete disabled config, real tool, sandbox runner, validation, and
    readiness UX. Flow selection never enables the write-capable adapter.
 5. `review.provider = manual` keeps forcing **manual delivery** for every stage — the flows stay

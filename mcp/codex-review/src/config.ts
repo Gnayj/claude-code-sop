@@ -10,6 +10,7 @@ import { z } from "zod";
 import {
   CLAUDE_EFFORT_VALUES,
   CODEX_EFFORT_VALUES,
+  GEMINI_EFFORT_VALUES,
 } from "./control-surface-contract.js";
 import { ProviderKindSchema } from "./types.js";
 
@@ -139,13 +140,32 @@ const DeepSeekProviderConfig = z.object({
   context_window: z.number().int().positive().safe().default(828000),
 }).default({});
 
+// Gemini reviewer config (design ccsop-gemini-antigravity-support §3.1).
+// Default backend is "cli" (Antigravity subscription login) — NEVER silently falls back to paid "api".
+export const GeminiEffortSchema = z.enum(GEMINI_EFFORT_VALUES);
+export type GeminiEffort = Exclude<z.infer<typeof GeminiEffortSchema>, "">;
+const GeminiProviderConfig = z.object({
+  backend: z.enum(["cli", "api"]).default("cli"),
+  model: z.string().trim().max(200).default(""),
+  effort: GeminiEffortSchema.default(""),
+  cli_path: z.string().default(""),
+  // API-only: CLI subscription does not need an API key.
+  key_env: z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/).default("GEMINI_API_KEY"),
+  // API-only: generationConfig.maxOutputTokens.
+  max_tokens: z.number().int().positive().max(65536).default(16384),
+  // Applies to both CLI spawn and API HTTP request.
+  timeout_seconds: z.number().int().positive().max(3600).default(600),
+  // Operator-selected denominator for single-request context estimation, not an API limit.
+  context_window: z.number().int().positive().safe().default(1_000_000),
+}).default({});
+
 // ---------- Flow matrix config (collaboration.md §1.D, design ccsop-flow-matrix) ----------
 // The two owner keys are OPTIONAL WITH NO DEFAULT — presence is load-bearing
 // (c_legacy_owner_presence): with BOTH absent the bridge stays in legacy mode and
 // `review.provider` governs every stage; with any present, per-stage reviewer derivation is
 // active (see providers/factory.ts providerKindForStage). An invalid value is a schema error
 // (server starts degraded) — never a silent fallback to a default owner.
-const OwnerSchema = z.enum(["claude", "codex"]);
+const OwnerSchema = z.enum(["claude", "codex", "gemini"]);
 const CollaborationSchema = z.object({
   // Operational autonomy dial (collaboration.md §1.A) — accepted here so consumer configs
   // validate; the bridge itself ignores it.
@@ -266,6 +286,7 @@ export const ConfigSchema = z.object({
     claude: ClaudeProviderConfig,
     manual: ManualProviderConfig,
     deepseek: DeepSeekProviderConfig,
+    gemini: GeminiProviderConfig,
   }),
   codex: CodexConfig,
 });
@@ -333,6 +354,29 @@ export function claudeApiOnlyKeyWarnings(
     .filter((key) => Object.prototype.hasOwnProperty.call(claude, key))
     .map((key) =>
       `warning: [review.claude].${key} is ignored when backend="cli": ${reasons[key]}.`
+    );
+}
+
+/** Warn only for API-only keys explicitly authored under [review.gemini]. */
+export function geminiApiOnlyKeyWarnings(
+  config: ResolvedConfig,
+  raw: unknown,
+): string[] {
+  if (config.review.gemini.backend !== "cli" || !isRecord(raw)) return [];
+  const review = raw.review;
+  if (!isRecord(review)) return [];
+  const gemini = review.gemini;
+  if (!isRecord(gemini)) return [];
+
+  const reasons = {
+    max_tokens: "Antigravity CLI has no per-turn output-limit argument",
+    key_env: "Antigravity CLI uses the logged-in subscription and does not need an API key",
+  } as const;
+
+  return (Object.keys(reasons) as Array<keyof typeof reasons>)
+    .filter((key) => Object.prototype.hasOwnProperty.call(gemini, key))
+    .map((key) =>
+      `warning: [review.gemini].${key} is ignored when backend="cli": ${reasons[key]}.`
     );
 }
 

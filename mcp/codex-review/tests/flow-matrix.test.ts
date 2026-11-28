@@ -144,17 +144,26 @@ describe("providerKindForStage (§1.D derivation)", () => {
     }
   });
 
-  it("derives the counterpart per stage for all 4 flows", () => {
+  it("derives the counterpart per stage for all 9 flows (including Gemini → Codex)", () => {
+    expect(counterpartOf("claude")).toBe("codex");
+    expect(counterpartOf("codex")).toBe("claude");
+    expect(counterpartOf("gemini")).toBe("codex");
+
     const cases: Array<{
-      design_owner: "claude" | "codex";
-      implement_owner: "claude" | "codex";
+      design_owner: "claude" | "codex" | "gemini";
+      implement_owner: "claude" | "codex" | "gemini";
       design: ProviderKind;
       code: ProviderKind;
     }> = [
       { design_owner: "claude", implement_owner: "claude", design: "codex", code: "codex" },
       { design_owner: "claude", implement_owner: "codex", design: "codex", code: "claude" },
+      { design_owner: "claude", implement_owner: "gemini", design: "codex", code: "codex" },
       { design_owner: "codex", implement_owner: "codex", design: "claude", code: "claude" },
       { design_owner: "codex", implement_owner: "claude", design: "claude", code: "codex" },
+      { design_owner: "codex", implement_owner: "gemini", design: "claude", code: "codex" },
+      { design_owner: "gemini", implement_owner: "gemini", design: "codex", code: "codex" },
+      { design_owner: "gemini", implement_owner: "codex", design: "codex", code: "claude" },
+      { design_owner: "gemini", implement_owner: "claude", design: "codex", code: "codex" },
     ];
     for (const c of cases) {
       const config = defaultConfig();
@@ -424,5 +433,62 @@ describe("per-stage providers within one design_id (§1.D)", () => {
       expect(registry.requested.every(k => k === "deepseek")).toBe(true);
       expect(tm.read("ds-invalid")).toBeNull();
     } finally { cleanup(); }
+  });
+
+  it("Gemini overrides all stages in all owner flows and legacy mode, and retires cleanly with provider_switch audit", async () => {
+    for (const design_owner of [undefined, "codex", "claude", "gemini"] as const) {
+      for (const implement_owner of [undefined, "codex", "claude", "gemini"] as const) {
+        const config = defaultConfig();
+        config.review.provider = "gemini";
+        config.collaboration = { design_owner, implement_owner };
+        for (const stage of ["design", "code", "fix"] as const) {
+          expect(providerKindForStage(stage, config)).toBe("gemini");
+        }
+      }
+    }
+
+    const { root, config, tm, renderer, breakers, cleanup } = setupTempProject();
+    try {
+      config.review.provider = "codex";
+      const deps = {
+        config,
+        configBaseDir: root,
+        threadManager: tm,
+        promptRenderer: renderer,
+        breakers,
+        breakerState: initialBreakerState(),
+        providerFor: spyRegistry({ codex: codeReply }).providerFor,
+      };
+      expect((await runReviewFlow(deps, flowInput("code", "gem-switch"))).ok).toBe(true);
+
+      // Enable explicit Gemini override → switches active fix session to gemini with provider_switch audit.
+      config.review.provider = "gemini";
+      config.collaboration = { design_owner: "codex", implement_owner: "codex" };
+      const gem = spyRegistry({ gemini: fixReply });
+      deps.providerFor = gem.providerFor;
+      expect((await runReviewFlow(deps, flowInput("fix", "gem-switch"))).ok).toBe(true);
+      expect(gem.requested).toEqual(["gemini"]);
+      let state = tm.read("gem-switch")!;
+      expect(state.provider_kind).toBe("gemini");
+      expect(state.thread_history[0]).toMatchObject({
+        thread_id: "sess-codex",
+        reason: "provider_switch",
+      });
+
+      // Remove override → re-derives code/fix from current owner (codex → claude) with provider_switch audit.
+      config.review.provider = "codex";
+      const rollback = spyRegistry({ claude: fixReply });
+      deps.providerFor = rollback.providerFor;
+      expect((await runReviewFlow(deps, flowInput("fix", "gem-switch"))).ok).toBe(true);
+      expect(rollback.requested).toEqual(["claude"]);
+      state = tm.read("gem-switch")!;
+      expect(state.provider_kind).toBe("claude");
+      expect(state.thread_history[1]).toMatchObject({
+        thread_id: "sess-gemini",
+        reason: "provider_switch",
+      });
+    } finally {
+      cleanup();
+    }
   });
 });

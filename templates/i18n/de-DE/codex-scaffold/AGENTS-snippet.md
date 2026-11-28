@@ -2,10 +2,10 @@
      /sop-update aktualisiert NUR diesen Block. -->
 ## Projektabwicklung SOP (ccsop)
 
-Dieses Repository folgt dem CCSOP-Bereitstellungsworkflow. Bevor Sie in einer Codex-Sitzung agieren, hier:
+Dieses Repository folgt dem CCSOP-Bereitstellungsworkflow. Bevor Sie in einer Codex- oder Antigravity-Sitzung agieren:
 
-1. Lesen Sie die Codex-seitige Ausführungskarte: `.agents/skills/project-sop/SKILL.md` (welche Rolle das
-   Sitzung hat unter dem Kollaborationsablauf – `.codex-review/config.toml [collaboration]`).
+1. Lesen Sie die Ausführungskarte: `.agents/skills/project-sop/SKILL.md` (welche Rolle diese
+   Sitzung im Kollaborationsablauf hat – `.codex-review/config.toml [collaboration]`).
 2. Lesen Sie den Live-Status-Haltepunkt: `docs/records/current.md`.
 3. Regelquelle der Wahrheit: `docs/methodology/` (`project-delivery-sop.md`,
    `claude-code-sop-collaboration.md` §1.D Flussmatrix, `workflow-overview.md`).

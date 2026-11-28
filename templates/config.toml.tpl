@@ -29,13 +29,18 @@ allowed_doc_roots = [
 #     the user forwards prompts/verdicts by hand).
 #   - [review].provider = deepseek overrides design/code/fix to the official DeepSeek API,
 #     including existing fix sessions. Removing it re-derives the fix reviewer from current code-stage owner/legacy rules.
+#   - [review].provider = gemini overrides design/code/fix to Gemini (default backend="cli" via
+#     Antigravity subscription, or explicit backend="api"), including existing fix sessions. Removing
+#     it re-derives the fix reviewer from current code-stage owner/legacy rules.
+#   - When design_owner or implement_owner is "gemini" (and no manual/deepseek/gemini override is set),
+#     the default counterpart reviewer derives as "codex".
 #   - Invalid values fail LOUD (bridge starts degraded) — never a silent fallback.
 [collaboration]
 autonomy = "gated"               # gated (default) | full-auto
 # Default flow claude+claude = keys ABSENT (legacy mode, honors [review].provider). /sop-init
 # uncomments + fills these only when a non-default flow is chosen:
-# design_owner = "claude"        # claude | codex — who designs; the driving session is this CLI
-# implement_owner = "claude"     # claude | codex — who implements (fix loop runs in its CLI)
+# design_owner = "claude"        # claude | codex | gemini — who designs; the driving session is this CLI
+# implement_owner = "claude"     # claude | codex | gemini — who implements (fix loop runs in its CLI)
 
 [paths]
 sop = "docs/methodology/project-delivery-sop.md"
@@ -49,7 +54,7 @@ archive_dir = ".codex-review/archive"
 
 # Which review backend to use (design §4.7). Default codex (cross-model heterogeneity).
 [review]
-provider = "<REVIEW_PROVIDER>"   # codex | claude | manual | deepseek
+provider = "<REVIEW_PROVIDER>"   # codex | claude | manual | deepseek | gemini
 # Tool-less reviewer diff injection byte limit; exceeding it fails closed and requires a split review.
 max_injected_diff_bytes = 262144
 
@@ -113,6 +118,18 @@ key_env = "DEEPSEEK_API_KEY"
 max_tokens = 32768               # includes reasoning; truncated responses fail explicitly
 timeout_seconds = 600            # local HTTP deadline; no automatic retry/fallback
 context_window = 828000          # 828K estimation denominator, not an API capacity parameter
+
+# "cli" (default) runs `agy` in an isolated ephemeral HOME using your Antigravity subscription and
+# NEVER silently falls back to paid "api". "api" calls the official Gemini REST API via GEMINI_API_KEY.
+[review.gemini]
+backend = "cli"                  # cli (default, subscription) | api (GEMINI_API_KEY)
+model = ""                       # "" = CLI host default (cli) or gemini-2.5-pro (api)
+effort = ""                      # "" | low | medium | high | xhigh | max
+cli_path = ""                    # operator-only; "" = find agy on PATH
+key_env = "GEMINI_API_KEY"       # API-only; CLI subscription does not need an API key
+max_tokens = 16384               # API-only; generationConfig.maxOutputTokens
+timeout_seconds = 600            # local deadline for both CLI spawn and API HTTP request
+context_window = 1000000         # estimation denominator, not an API capacity parameter
 
 [review.manual]
 sessions_dir = ""                # "" = reuse paths.sessions_dir

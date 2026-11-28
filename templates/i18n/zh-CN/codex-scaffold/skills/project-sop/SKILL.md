@@ -1,12 +1,11 @@
 ---
 name: project-sop
-description: 本仓库的 Codex 侧工作流 skill（ccsop）。当 Codex CLI session 主推任务（design owner）或实现任务（implement owner）、需按项目交付 SOP 与 handoff 流程推进时使用 —— 功能开发、缺陷修复、review 等。
+description: 本仓库的 Codex / Antigravity 工作流 skill（ccsop）。当 Codex CLI 或 Antigravity CLI session 主推任务（design owner）或实现任务（implement owner）、需按项目交付 SOP 与 handoff 流程推进时使用 —— 功能开发、缺陷修复、review 等。
 ---
 
-# Project SOP Skill（Codex 侧）
+# Project SOP Skill（Codex / Antigravity）
 
-ccsop 采纳仓库的 Codex 侧**执行地图**。与其 Claude 侧同胞（`.claude` 插件 skill）一样，它指向一个
-已解析的规则根、**不内嵌规则正文**。
+ccsop 采纳仓库中 Codex CLI 与 Antigravity CLI 共用的 `.agents/skills/` **执行地图**。与其 Claude 侧同胞（`.claude` 插件 skill）一样，它指向一个已解析的规则根、**不内嵌规则正文**。
 
 继续前只解析一次 `RULE_ROOT`：
 
@@ -21,21 +20,16 @@ ccsop 采纳仓库的 Codex 侧**执行地图**。与其 Claude 侧同胞（`.cl
 2. `docs/records/current.md` 是活的状态断点 —— 先读它，交接时更新它。
 3. 以不产生执行回撤为第一优先级。
 
-Reviewer 优先级：使用下文任何默认对侧 reviewer 前，先读流程矩阵的覆盖规则。显式 DeepSeek 选择独立于 Codex owner，design/code/fix 均按该规则执行。
+Reviewer 优先级：使用下文任何默认对侧 reviewer 前，先读流程矩阵的覆盖规则。显式 DeepSeek 或 Gemini 选择独立于 owner，design/code/fix 均按该规则执行。
 
 ## 本 session 是什么角色？（流程矩阵）
 
 `.codex-review/config.toml` 存在时读其 `[collaboration]`；若文件不存在，将两个 owner key 都视为缺失，
 不得创建或猜测配置。规则见 `<RULE_ROOT>/claude-code-sop-collaboration.md` 的**流程矩阵**章节：
 
-- `design_owner = "codex"` → **本 CLI 承载主推 session。** Codex 拥有需求澄清、design、任务卡、验收
-  编排与 closeout。design pre-review 由**对侧（claude）**执行 —— 若 review 桥已注册进 Codex CLI 的
-  MCP 配置则走桥，否则由用户手动转发。
-- `implement_owner = "codex"` → **本 CLI 承载 implement 段**（流程矩阵的拆分流程规则）：implement → 自测 →
-  code review（reviewer = 对侧 claude）→ fix 循环 → ready-to-test，然后回报 §6 结构化结果 + 更新
-  `current.md`，交回主推 CLI。
-- 两键都缺 → legacy 单 driver 模式；此时 Codex session 只按用户显式指令行动（通常作为 reviewer 或
-  reviewer-led fallback；见**模式**与**回退模式**章节）。
+- `design_owner = "codex"`（Codex）或 `design_owner = "gemini"`（Antigravity）→ **本 CLI 承载主推 session。** 拥有需求澄清、design、任务卡、验收编排与 closeout。design pre-review 由**对侧**（Codex 对 `claude`，Gemini 对 `codex`，或显式 `deepseek`/`gemini`/`manual` 覆盖）执行 —— 若 review 桥已注册进当前宿主的 MCP 配置则走桥，否则由用户手动转发。
+- `implement_owner = "codex"`（Codex）或 `implement_owner = "gemini"`（Antigravity）→ **本 CLI 承载 implement 段**（流程矩阵的拆分流程规则）：implement → 自测 → code review（对侧或显式覆盖）→ fix 循环 → ready-to-test，然后回报 §6 结构化结果 + 更新 `current.md`，交回主推 CLI。
+- 两键都缺 → legacy 单 driver 模式；此时只按用户显式指令行动（通常作为 reviewer 或 reviewer-led fallback；见**模式**与**回退模式**章节）。
 - 绝不自行切流程 / 角色 —— 由用户或配置选定（见**流程矩阵**）。
 
 ## 执行入口

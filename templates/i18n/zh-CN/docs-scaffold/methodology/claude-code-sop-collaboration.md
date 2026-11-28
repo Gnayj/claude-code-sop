@@ -59,30 +59,37 @@ full-auto 无人值守运行，**除非**以下任一成立 —— 则停下、�
 
 ## 1.D 流程矩阵（谁 design × 谁 implement —— 与 §1 模式和 §1.A 正交）
 
-第四根轴。"driver" 分解为两个**阶段 owner** —— `design_owner` 与 `implement_owner`，各取 `claude`
-或 `codex` —— 得到 **4 个可切换流程**（命名 `<design_owner>+<implement_owner>`）：
+第四根轴。"driver" 分解为两个**阶段 owner** —— `design_owner` 与 `implement_owner`，各取 `claude`、
+`codex` 或 `gemini` —— 得到 **9 个可切换流程**（命名 `<design_owner>+<implement_owner>`）：
 
 | 流程 | design | design review | implement | code review | 主推 CLI |
 |---|---|---|---|---|---|
 | `claude+claude`（默认） | claude | codex | claude | codex | Claude Code |
 | `claude+codex` | claude | codex | codex | claude | Claude Code |
+| `claude+gemini` | claude | codex | gemini | codex | Claude Code |
 | `codex+codex` | codex | claude | codex | claude | Codex |
 | `codex+claude` | codex | claude | claude | codex | Codex |
+| `codex+gemini` | codex | claude | gemini | codex | Codex |
+| `gemini+gemini` | gemini | codex | gemini | codex | Antigravity |
+| `gemini+codex` | gemini | codex | codex | claude | Antigravity |
+| `gemini+claude` | gemini | codex | claude | codex | Antigravity |
 
 规则：
-1. **默认 reviewer 派生**：没有 manual/DeepSeek 显式覆盖时，上表 design 用
-   counterpart(design_owner)，code 用 counterpart(implement_owner)，fix 继承原 reviewer。
-   `review.provider=deepseek` 覆盖全部评审阶段，包括旧 fix 会话，owner 不变；撤销覆盖后，
-   已有 DeepSeek fix 按当前 code 阶段规则重新选择 reviewer。切换保留轮次、结论及
-   `provider_switch` 历史。DeepSeek 接收注入文档/diff，无仓库工具；缺 Key 或 API 失败
-   不静默回退 Claude。下文 3.A 主持模式描述默认对侧路径；覆盖时独立闸门由 DeepSeek 评审承担。
-2. **主推 session 落在 design_owner 的 CLI**（"哪个模型 design，就进哪个 CLI 推"）。designer(-driver)
-   拥有需求澄清、design、任务卡、验收编排与 closeout；implementer 拥有 implement + 自测 + fix 并回
-   §6 结构化结果。两 owner 重合时，即本协议其它地方描述的单 driver 行为。
+1. **默认 reviewer 派生**：没有 `manual` / `deepseek` / `gemini` 显式覆盖时，上表 design 用
+   `counterpart(design_owner)`，code 用 `counterpart(implement_owner)`（`claude→codex`、`codex→claude`、
+   `gemini→codex`），fix 继承原 reviewer。`review.provider=deepseek` 或 `review.provider=gemini`
+   覆盖全部评审阶段，包括旧 fix 会话，owner 不变；撤销覆盖后，已有 DeepSeek/Gemini fix 按当前 code
+   阶段规则重新选择 reviewer。切换保留轮次、结论及 `provider_switch` 历史。DeepSeek 与 Gemini（默认
+   `backend="cli"` 走隔离临时 `HOME` 订阅，或显式 `backend="api"`）接收注入文档/diff（`can_read_repo=false`）；
+   缺凭据、CLI 失败或配额耗尽均不静默回退其他 provider 或付费 API。下文 3.A 主持模式描述默认对侧路径；
+   覆盖时独立闸门由对应覆盖 reviewer 承担。
+2. **主推 session 落在 design_owner 的 CLI**（"哪个模型 design，就进哪个 CLI 推" —— Claude Code、Codex CLI
+   或 Antigravity CLI）。designer(-driver) 拥有需求澄清、design、任务卡、验收编排与 closeout；
+   implementer 拥有 implement + 自测 + fix 并回 §6 结构化结果。两 owner 重合时，即本协议其它地方描述的单 driver 行为。
 3. **拆分流程**（`design_owner ≠ implement_owner`）是真接力：**implement 任务卡必出**（§4.1 —— 拆分
    流程定义上就是 N≥2）。implement 段 —— implement → 自测 → code review → fix 循环 → ready-to-test
    —— **整段在 implementer 的 CLI session 内闭环**；交回主推 CLI 靠 §6 结构化结果 + `current.md`
-   断点。Codex `$handoff` 与 Claude `/handoff` 都重读这个活断点。CLI 切换由用户执行
+   断点。Claude `/handoff`、Codex `$handoff` 与 Antigravity `/handoff` 都重读这个活断点。CLI 切换由用户执行
    （自动化 harness 不属于 ccsop）—— 除了下述 3.A / 3.B 两条各自独立 gate 的 proposal adapter。
 
 3.A **主持模式（仅 `claude+codex`）："Claude 主持 + codex 写手" —— 不切 CLI。**
@@ -108,9 +115,9 @@ full-auto 无人值守运行，**除非**以下任一成立 —— 则停下、�
    review 桥读它做 reviewer 派生）。**键的在场与否有语义**：**两键都缺**时桥处于 **legacy 模式** ——
    全局 `review.provider` 统管所有阶段，与此轴引入前逐字节一致。**任一键在**则派生生效（缺的那个键
    按 `claude` 解析）。非法值 loud 失败（桥降级启动），绝不静默回退。显式用户指令（"这单 codex+claude"）
-   可按 session 覆盖，约定同 §1.A。Claude 主推流用 `/sop-flow`，Codex 主推流用
-   `$sop-flow`；两者调用同一个 `ccsop_configure` 契约，下一次公共 bridge 调用即读到新配置，
-   无需 reload。schema 1 的 `codex+claude` 保持 manual relay；schema 2 把完整 disabled config、
+   可按 session 覆盖，约定同 §1.A。Claude 主推流用 Claude `/sop-flow`（`claude+*`），Codex 主推流用
+   Codex `$sop-flow`（`codex+*`），Antigravity/Gemini 主推流用 Antigravity `/sop-flow`（`gemini+*`）；
+   三者调用同一个 `ccsop_configure` 契约，下一次公共 bridge 调用即读到新配置，无需 reload。schema 1 的 `codex+claude` 保持 manual relay；schema 2 把完整 disabled config、
    真实 tool、sandbox runner、validation 与 readiness UX 同版交付。flow 永不自动 enable。
 5. `review.provider = manual` 仍强制所有阶段**手动传递** —— 流程依旧有效；每阶段的 prompt/verdict 由
    用户手动转发给对侧模型。

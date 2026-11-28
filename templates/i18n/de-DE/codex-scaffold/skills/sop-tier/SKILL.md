@@ -1,33 +1,19 @@
 ---
 name: sop-tier
-description: Verbrauchte CCSOP-Überprüfung und Codex anzeigen oder explizit festlegen dispatch/default Modellaufwandsstufen aus einer Codex-Sitzung.
+description: Zeigt oder setzt explizit genutzte ccsop-Review-Tiers (Codex/Claude/Gemini) sowie Codex-Dispatch-/Standard-Tiers aus einer Codex- oder Antigravity-Sitzung.
 ---
 
-# SOP-Stufe
+# SOP Tier
 
-Lesen `references/contract.md`.
+Lesen Sie zuerst `references/contract.md`.
 
-- Leere Argumente oder implizite Aktivierung sind schreibgeschützt: Aufruf `ccsop_configure action=status`.
-- Zulässige Schema-1-Bereiche sind `claude-review`, `codex-review`, `codex-dispatch`, und
-  `codex-default`. Schema 2 stellt zusätzlich dar `claude-implement`.
-- Eine explizite Mutation liest zuerst den Status und erfordert `contract_version=2` /
-  `observed_schema=1|2`, dann ruft `ccsop_configure action=set-tier` mit dem Status sha und nur
-  Die dokumentierten Felder des ausgewählten Bereichs.
-- Wenn Statusberichte `config_valid=false`, zeigen Sie den Validierungsfehler und die Rohebenen an. Ein legaler Satz
-  kann die ausgewählten Zielschlüssel nur reparieren, wenn die resultierende gesamte Konfiguration validiert ist; unabhängig
-  Fehler schlagen mit null Schreibvorgängen fehl. Zeigen Sie auf `/sop-update` oder eine verifizierte
-  `.ccsop/backups/config/<sha256>.toml` Vorbild, niemals ein Fallback für die manuelle Bearbeitung.
-- Codex-Aufwand: `""|minimal|low|medium|high|xhigh|max|ultra`; `max` und `ultra` sind modellabhängig und der
-  Codex-Host validiert die tatsächliche model/effort-Kombination beim Aufruf. Claude-Rezensionsaufwand:
-  `""|low|medium|high|xhigh|max`; Claude Review Backend ist `api|cli`.
-- `claude-implement` erfordert Schema 2 plus ein Live `claude_implement` Werkzeug. Es akzeptiert
-  model/effort und nur zum Schrumpfen geeignet timeout/output/per-design/daily Budgetobergrenzen. Niemals versenden
-  Backend, cli_path, Versionsüberschreibung, Validierung paths/commands/globs, beratend anwenden, oder
-  aktiviert: Diese sind nur für den Bediener verfügbar. Ein oben angefordertes Limit
-  `min(on-disk current, compiled maximum)` ist ein Null-Schreibfehler.
-- `codex-dispatch` Kontrollen `codex_implement`, nicht die aktuelle Hostsitzung. Verwenden Sie integrierte `/model`
-  für die aktuelle Codex-Sitzung.
-- Lehnen Sie jeden anderen Bereich ab. Bei Schema 1 schlägt fehl `claude-implement` mit`/sop-update`Sanierung
-  unter Beibehaltung der Phase-1-Umfänge. Auf einem missing/old/unrestarted Werkzeug, null Schreibvorgänge durchführen, geben `/mcp`
-  Stellen Sie die Führung wieder her und greifen Sie nie wieder auf die manuelle Steuerung zurück TOML/shell Bearbeiten.
-- Bei DeepSeek `review_deepseek` schreibgeschützt anzeigen. Separate Operator-Einstellungen; der bisherige Review-Scope steuert weiterhin Codex. Siehe Referenzvertrag.
+- Leere Argumente oder implizite Aktivierung sind schreibgeschützt: `ccsop_configure action=status` aufrufen.
+- Zulässige Schema-1-Scopes sind `claude-review`, `codex-review`, `gemini-review`, `codex-dispatch` und `codex-default`; Schema 2 ergänzt `claude-implement`.
+- Vor expliziten Änderungen `status` lesen (`contract_version=2`, `observed_schema=1|2`), dann `ccsop_configure action=set-tier` mit Status-SHA und nur den dokumentierten Feldern des Scopes aufrufen.
+- Bei `config_valid=false` Fehler und Rohwerte anzeigen; Reparatur nur bei gültiger Gesamtkonfiguration, sonst null Schreibvorgänge (Verweis auf `/sop-update` oder `.ccsop/backups/config/<sha256>.toml`, kein manuelles TOML-Editieren).
+- Codex-Aufwand: `""|minimal|low|medium|high|xhigh|max|ultra` (`max`/`ultra` sind modellabhängig und werden vom Codex-Host beim Aufruf geprüft); Claude-Review-Aufwand: `""|low|medium|high|xhigh|max` (Backend `api|cli`).
+- Gemini-Review-Aufwand: `""|low|medium|high|xhigh|max`; Backend `cli|api` (Standard `cli`-Abo, niemals stilles Fallback auf kostenpflichtige API). `cli_path`, `key_env`, `max_tokens`, `timeout_seconds` und `context_window` sind operator-only und werden abgelehnt.
+- `claude-implement` verlangt Schema 2 und ein aktives Tool `claude_implement`; nur model/effort und verkleinerbare Grenzen zulassen, operator-only Felder ablehnen.
+- `codex-dispatch` steuert nur `codex_implement`; für das aktuelle Codex- oder Antigravity-Sitzungsmodell das eingebaute `/model` verwenden.
+- Alle anderen Scopes ablehnen; bei fehlender/alter Bridge null Schreibvorgänge und `/mcp`-Neuverbindung anweisen.
+- `review_deepseek` und `review_gemini` bei Auswahl schreibgeschützt anzeigen; DeepSeek bleibt separate Operator-Konfiguration und `codex-review` steuert weiterhin nur Codex.

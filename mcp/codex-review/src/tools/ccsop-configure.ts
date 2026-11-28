@@ -14,6 +14,7 @@ import {
   CLAUDE_IMPLEMENT_SHRINK_ONLY_KEYS,
   CLAUDE_EFFORT_VALUES,
   CODEX_EFFORT_VALUES,
+  GEMINI_EFFORT_VALUES,
   CONTROL_SURFACE_CONTRACT_VERSION_V2,
   CONTROL_SURFACE_SCHEMA_V1,
   CONTROL_SURFACE_SCHEMA_V2,
@@ -121,6 +122,7 @@ export interface CcsopConfigureResult {
     implement_owner?: string;
     review_provider?: string;
     review_deepseek?: Record<string, string | number>;
+    review_gemini?: Record<string, string | number>;
     codex_implement_enabled?: boolean;
     claude_implement_enabled?: boolean;
     claude_implement_readiness?: {
@@ -146,12 +148,38 @@ function get(raw: unknown, section: string, key: string): unknown {
   return record(cursor)[key];
 }
 
+function sectionStatus(
+  raw: unknown,
+  section: string,
+  fields: readonly string[],
+): Record<string, string | number> {
+  return Object.fromEntries(
+    fields.flatMap((key) => {
+      const value = get(raw, section, key);
+      return typeof value === "string" || typeof value === "number" ? [[key, value]] : [];
+    }),
+  );
+}
+
 function deepSeekStatus(raw: unknown): Record<string, string | number> {
-  const fields = ["model", "effort", "context_window", "max_tokens", "timeout_seconds"];
-  return Object.fromEntries(fields.flatMap(key => {
-    const value = get(raw, "review.deepseek", key);
-    return typeof value === "string" || typeof value === "number" ? [[key, value]] : [];
-  }));
+  return sectionStatus(raw, "review.deepseek", [
+    "model",
+    "effort",
+    "context_window",
+    "max_tokens",
+    "timeout_seconds",
+  ]);
+}
+
+function geminiStatus(raw: unknown): Record<string, string | number> {
+  return sectionStatus(raw, "review.gemini", [
+    "backend",
+    "model",
+    "effort",
+    "context_window",
+    "max_tokens",
+    "timeout_seconds",
+  ]);
 }
 
 function requireExpectedSha(
@@ -181,8 +209,8 @@ function flowUpdates(
   schema: number,
 ): { updates: TomlUpdate[]; safetyDisable: boolean } {
   const [designOwner, implementOwner] = flow.split("+") as [
-    "claude" | "codex",
-    "claude" | "codex",
+    "claude" | "codex" | "gemini",
+    "claude" | "codex" | "gemini",
   ];
   const candidates: TomlUpdate[] = [
     { section: "collaboration", key: "design_owner", value: designOwner },
@@ -297,6 +325,16 @@ function tierUpdates(
     ) {
       throw new Error(`invalid Claude effort: ${input.effort}`);
     }
+  } else if (scope === "gemini-review") {
+    section = "review.gemini";
+    if (
+      input.effort !== undefined &&
+      !GEMINI_EFFORT_VALUES.includes(
+        input.effort as (typeof GEMINI_EFFORT_VALUES)[number],
+      )
+    ) {
+      throw new Error(`invalid Gemini effort: ${input.effort}`);
+    }
   } else {
     if (input.backend !== undefined) {
       throw new Error(`backend is not accepted for ${scope}`);
@@ -388,6 +426,7 @@ function statusResult(
         : {}),
       review_provider: config.review.provider,
       review_deepseek: deepSeekStatus(config),
+      review_gemini: geminiStatus(config),
       codex_implement_enabled: config.implement.enabled,
       claude_implement_enabled: config.implement.claude.enabled,
       claude_implement_readiness: claudeReadiness(snapshot),
@@ -400,6 +439,11 @@ function statusResult(
         "codex-review": {
           model: config.review.codex.model,
           effort: config.review.codex.effort,
+        },
+        "gemini-review": {
+          backend: config.review.gemini.backend,
+          model: config.review.gemini.model,
+          effort: config.review.gemini.effort,
         },
         "codex-dispatch": {
           model: config.implement.model,
@@ -451,7 +495,10 @@ function rawStatusResult(
     "implement_owner",
   );
   const ownerIsValid = (value: string | undefined): boolean =>
-    value === undefined || value === "claude" || value === "codex";
+    value === undefined ||
+    value === "claude" ||
+    value === "codex" ||
+    value === "gemini";
   const flowIsExplicit =
     designOwner !== undefined || implementOwner !== undefined;
   const resolvedFlow =
@@ -500,6 +547,7 @@ function rawStatusResult(
         ? { codex_implement_enabled: implementEnabled }
         : {}),
       review_deepseek: deepSeekStatus(snapshot.raw),
+      review_gemini: geminiStatus(snapshot.raw),
       ...(typeof get(snapshot.raw, "implement.claude", "enabled") === "boolean"
         ? {
             claude_implement_enabled: get(
@@ -512,6 +560,7 @@ function rawStatusResult(
       tiers: {
         "claude-review": tier("review.claude", ["backend", "model", "effort"]),
         "codex-review": tier("review.codex", ["model", "effort"]),
+        "gemini-review": tier("review.gemini", ["backend", "model", "effort"]),
         "codex-dispatch": tier("implement", ["model", "effort"]),
         "codex-default": tier("codex", ["default_model", "default_effort"]),
         "claude-implement": tier("implement.claude", [

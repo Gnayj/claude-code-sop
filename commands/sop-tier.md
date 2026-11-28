@@ -26,9 +26,9 @@ of this command.
 
 ## Step 1 — scopes and status
 
-Also display status `review_provider` and `review_deepseek` when selected. DeepSeek model,
-effort and context are separate operator `[review.deepseek]` settings; this command has no
-DeepSeek mutation scope. `review` below still means Codex, even when DeepSeek is active.
+Also display status `review_provider`, `review_deepseek`, and `review_gemini` when selected.
+DeepSeek model, effort and context are separate operator `[review.deepseek]` settings; this command
+has no DeepSeek mutation scope. `review` below still means Codex, even when DeepSeek or Gemini is active.
 
 Expose only scopes with a real runtime consumer:
 
@@ -36,30 +36,33 @@ Expose only scopes with a real runtime consumer:
 |---|---|---|
 | `claude` | `claude-review` | `[review.claude]` |
 | `review` | `codex-review` | `[review.codex]` |
+| `gemini` | `gemini-review` | `[review.gemini]` |
 | `implement` | `codex-dispatch` | existing `[implement]` Codex dispatcher |
 | `default` | `codex-default` | shared `[codex]` fallback |
 | `claude-implement` | `claude-implement` | schema-2 `claude_implement` proposal adapter |
 
 The `claude-implement` row is available only when schema=2 and the live tool catalog contains
 `claude_implement`; otherwise fail that scope with `/sop-update` + `/mcp` remediation while keeping
-the four Phase 1 rows usable. The current host Claude or Codex session model is selected with the
+the Phase 1 rows usable. The current host Claude, Codex, or Antigravity session model is selected with the
 host's built-in `/model`, not through this command.
 
 Print configured values returned by `status`. Explain the existing fallback resolution:
 `codex-review` and `codex-dispatch` each fall back field-by-field to `codex-default`, then the SDK
-default; `claude-review` uses its own backend/model/effort.
+default; `claude-review` and `gemini-review` use their own `backend`/`model`/`effort`.
 
 ## Step 2 — dispatch on `$ARGUMENTS`
 
-- Empty: print status and offer `claude`, `review`, `implement`, `default`, conditionally
+- Empty: print status and offer `claude`, `review`, `gemini`, `implement`, `default`, conditionally
   `claude-implement`, and `keep current`.
   If no picker exists, print typed usage and stop read-only.
 - Typed form:
-  `/sop-tier <review|implement|default|claude|claude-implement> [key=value ...]`
+  `/sop-tier <review|implement|default|claude|gemini|claude-implement> [key=value ...]`
 - Require at least one assignment. Reject duplicate/unknown assignments before calling the tool.
 - Codex effort domain: `""|minimal|low|medium|high|xhigh|max|ultra`; `max` and `ultra` are model-dependent and the
   Codex host validates the effective model/effort pair at invocation; `backend` is forbidden.
-- Claude effort domain: `""|low|medium|high|xhigh|max`; `backend` is optional.
+- Claude effort domain: `""|low|medium|high|xhigh|max`; `backend` is optional (`api|cli`).
+- Gemini effort domain: `""|low|medium|high|xhigh|max`; `backend` is optional (`cli|api`, default `cli` subscription;
+  `cli_path`/`key_env`/`max_tokens`/`timeout_seconds`/`context_window` are operator-only).
 - `claude-implement` accepts `model`, `effort`, `timeout_seconds`, `max_output_bytes`,
   `max_budget_usd`, `max_dispatches_per_design`, `max_cumulative_wall_seconds`,
   `max_cumulative_budget_usd`, and `max_daily_budget_usd`. Numeric fields are shrink-only from
@@ -80,7 +83,7 @@ Map the public scope through the table above and call once:
   "expected_config_sha256": "<sha from status>",
   "model": "<only if requested>",
   "effort": "<only if requested>",
-  "backend": "<only for claude-review and only if requested>"
+  "backend": "<only for claude-review or gemini-review and only if requested>"
 }
 ```
 

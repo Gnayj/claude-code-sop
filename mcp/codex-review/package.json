@@ -1,7 +1,7 @@
 {
   "name": "@gnayj/ccsop-review-mcp",
   "version": "0.1.0",
-  "description": "ccsop review MCP bridge: pluggable design / code / fix review for Claude Code via a ReviewProvider abstraction (codex | claude | manual). Default provider: codex.",
+  "description": "ccsop review MCP bridge: pluggable design / code / fix review for Claude Code, Codex, and Antigravity/Gemini via a ReviewProvider abstraction (codex | claude | manual | deepseek | gemini). Default provider: codex.",
   "private": true,
   "type": "module",
   "main": "dist/server.js",
@@ -23,7 +23,8 @@
     "smoke:implement": "node scripts/implement-live-smoke.mjs",
     "smoke:claude-implement": "npm run build --silent && node scripts/claude-implement-live-smoke.mjs",
     "migrate:implement-state": "node scripts/migrate-implement-state.mjs",
-    "smoke:deepseek": "node scripts/smoke-deepseek.mjs"
+    "smoke:deepseek": "node scripts/smoke-deepseek.mjs",
+    "smoke:gemini": "node scripts/smoke-gemini.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.104.1",

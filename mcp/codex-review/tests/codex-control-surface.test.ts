@@ -376,6 +376,7 @@ describe("Codex control-surface scaffold", () => {
       const surfaces = Object.values(capability.surfaces);
       if (capability.policy === "managed-dual") {
         expect(Object.keys(capability.surfaces).sort(), capability.id).toEqual([
+          "antigravity",
           "claude",
           "codex",
         ]);
@@ -386,6 +387,7 @@ describe("Codex control-surface scaffold", () => {
         expect(capability.shared_contract, capability.id).not.toBeNull();
       } else if (capability.policy === "host-native-equivalent") {
         expect(Object.keys(capability.surfaces).sort(), capability.id).toEqual([
+          "antigravity",
           "claude",
           "codex",
         ]);
@@ -443,6 +445,21 @@ describe("Codex control-surface scaffold", () => {
       [
         ...HOST_SURFACE_CONTRACT_V1.codex_skills.required_entries,
         ...HOST_SURFACE_CONTRACT_V1.codex_plugin.required_entries,
+      ].sort(),
+    );
+
+    const antigravityEntries = capabilities
+      .flatMap((capability) => {
+        const surface = capability.surfaces.antigravity;
+        return surface?.entry_kind === "skill"
+          ? [deriveHostSurfaceInvocation(surface).entry_id]
+          : [];
+      })
+      .sort();
+    expect(antigravityEntries).toEqual(
+      [
+        ...HOST_SURFACE_CONTRACT_V1.codex_skills.required_entries,
+        ...HOST_SURFACE_CONTRACT_V1.antigravity_plugin.required_entries,
       ].sort(),
     );
 

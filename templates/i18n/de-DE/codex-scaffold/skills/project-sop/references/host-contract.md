@@ -6,22 +6,22 @@
 - Ein zu alter, fehlender oder nicht auswertbarer Host bewahrt vorhandene Bytes/Pointer und erzeugt kein kanonisches Duplikat.
 - Die Legacy-Migration ist auf pristine Provenance beschränkt; Rollback-Einstieg: `--rollback-codex-skills`.
 
-## Claude-/Codex-Funktionszuordnung
+## Claude-/Codex-/Antigravity-Funktionszuordnung
 
 Bei expliziten ccsop-eigenen Claude-Einstiegen kann der Host die Plugin-Namespace-Form `/ccsop:<name>` anzeigen; sie entspricht der logischen Form `/...` in der Tabelle (einschließlich `/handoff` und `/sop-*`). Das hosteigene Built-in `/simplify` erhält niemals einen Plugin-Namespace.
 
-Codex-Lifecycle-Skills benötigen das installierte native Plugin und Codex CLI >= 0.157.1; sie sind von den fünf Repository-Skills getrennt. Der Host kann $ccsop:sop-init, $ccsop:sop-update und $ccsop:sop-lang anzeigen.
+Codex-Lifecycle-Skills benötigen das installierte native Plugin und Codex CLI >= 0.157.1 (der Host kann $ccsop:sop-init, $ccsop:sop-update, $ccsop:sop-lang anzeigen). Antigravity-Lifecycle-Skills erfordern die Installation des nativen Plugins (`.antigravity-plugin/plugin.json`) per `agy plugin install` und binden Projekt-MCP unter `.agents/plugins/ccsop-review/`. Beide sind von den fünf Repository-Skills unter `.agents/skills/` getrennt.
 
-| Funktion | Claude | Codex | Richtlinie |
-|---|---|---|---|
-| `project-sop` | automatisch (`project-sop`) | `$project-sop` | `managed-dual` |
-| `handoff` | `/handoff` | `$handoff` | `managed-dual` |
-| `simplify` | `/simplify` | `$simplify` | `host-native-equivalent` |
-| `sop-flow` | `/sop-flow` | `$sop-flow` | `managed-dual` |
-| `sop-tier` | `/sop-tier` | `$sop-tier` | `managed-dual` |
-| `sop-init` | `/sop-init` | `$sop-init` | `managed-dual` |
-| `sop-update` | `/sop-update` | `$sop-update` | `managed-dual` |
-| `sop-lang` | `/sop-lang` | `$sop-lang` | `managed-dual` |
+| Funktion | Claude | Codex | Antigravity | Richtlinie |
+|---|---|---|---|---|
+| `project-sop` | automatisch (`project-sop`) | `$project-sop` | `/project-sop` | `managed-dual` |
+| `handoff` | `/handoff` | `$handoff` | `/handoff` | `managed-dual` |
+| `simplify` | `/simplify` | `$simplify` | `/simplify` | `host-native-equivalent` |
+| `sop-flow` | `/sop-flow` | `$sop-flow` | `/sop-flow` | `managed-dual` |
+| `sop-tier` | `/sop-tier` | `$sop-tier` | `/sop-tier` | `managed-dual` |
+| `sop-init` | `/sop-init` | `$sop-init` | `/sop-init` | `managed-dual` |
+| `sop-update` | `/sop-update` | `$sop-update` | `/sop-update` | `managed-dual` |
+| `sop-lang` | `/sop-lang` | `$sop-lang` | `/sop-lang` | `managed-dual` |
 
 - Verbleibende simplify-Abweichung: Claude `/simplify` wird vom Host implementiert; Consumer-Änderungen an SOP §5.A können nur die Claude-Anleitung ändern, während der Codex-Skill stets das Maschinen-JSON liest.
 

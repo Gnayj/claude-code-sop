@@ -1,12 +1,13 @@
 ---
 name: project-sop
-description: Codex-side workflow skill for this repository (ccsop). Use when a Codex CLI session drives a task (design owner) or implements one (implement owner) under the project's delivery SOP — feature work, bug fixes, reviews, and any task that should follow the handoff process.
+description: Codex/Antigravity workflow skill for this repository (ccsop). Use when a Codex CLI or Antigravity CLI session drives a task (design owner) or implements one (implement owner) under the project's delivery SOP — feature work, bug fixes, reviews, and any task that should follow the handoff process.
 ---
 
-# Project SOP Skill (Codex side)
+# Project SOP Skill (Codex / Antigravity)
 
-The Codex-side **execution map** for a ccsop-adopting repository. Like its Claude-side sibling
-(`.claude` plugin skill), it points at one resolved rule root and does **not** embed rule text.
+The `.agents/skills/` **execution map** shared by Codex CLI and Antigravity CLI in a ccsop-adopting
+repository. Like its Claude-side sibling (`.claude` plugin skill), it points at one resolved rule
+root and does **not** embed rule text.
 
 Resolve `RULE_ROOT` once before continuing:
 
@@ -21,7 +22,7 @@ Design principles:
 2. `docs/records/current.md` is the live state breakpoint — read it first, update it at handoffs.
 3. Prioritize not regressing execution.
 
-Reviewer precedence: read the Flow matrix before using any counterpart/default reviewer below. An explicit DeepSeek override selects the reviewer independently of the Codex owners; follow that rule for design/code/fix.
+Reviewer precedence: read the Flow matrix before using any counterpart/default reviewer below. An explicit DeepSeek or Gemini override selects the reviewer independently of the owners; follow that rule for design/code/fix.
 
 ## Which role is this session? (flow matrix)
 
@@ -29,17 +30,17 @@ Read `.codex-review/config.toml` `[collaboration]` when the file exists; if it i
 owner keys as absent and do not create or guess configuration. Rules are in the **Flow matrix**
 section of `<RULE_ROOT>/claude-code-sop-collaboration.md`:
 
-- `design_owner = "codex"` → **this CLI hosts the driving session.** Codex owns clarification,
-  design, task cards, acceptance orchestration, and closeout. Design pre-review is performed by
-  the **counterpart (claude)** — via the review bridge if registered in Codex CLI's MCP config,
-  else manually forwarded by the user.
-- `implement_owner = "codex"` → **this CLI hosts the implement segment** (the Flow matrix's
-  split-flow rule): implement →
-  self-test → code review (reviewer = counterpart claude) → fix loop → ready-to-test, then report
-  the §6 structured results + update `current.md` and hand back to the driving CLI.
-- Both keys absent → legacy single-driver mode; a Codex session here acts only per an explicit
-  user instruction (typically as reviewer or reviewer-led fallback; see the **Modes** and
-  **fallback mode** sections).
+- `design_owner = "codex"` (in Codex) or `design_owner = "gemini"` (in Antigravity) → **this CLI
+  hosts the driving session.** It owns clarification, design, task cards, acceptance orchestration,
+  and closeout. Design pre-review is performed by the **counterpart** (`claude` for Codex, `codex`
+  for Gemini, or an explicit `deepseek`/`gemini`/`manual` override) — via the review bridge if
+  registered in this host's MCP config, else manually forwarded by the user.
+- `implement_owner = "codex"` (in Codex) or `implement_owner = "gemini"` (in Antigravity) → **this
+  CLI hosts the implement segment** (the Flow matrix's split-flow rule): implement → self-test →
+  code review (counterpart or explicit override) → fix loop → ready-to-test, then report the §6
+  structured results + update `current.md` and hand back to the driving CLI.
+- Both keys absent → legacy single-driver mode; act only per an explicit user instruction (typically
+  as reviewer or reviewer-led fallback; see the **Modes** and **fallback mode** sections).
 - Never switch flow / role on your own — the user or config selects it (see **Flow matrix**).
 
 ## Execution entry

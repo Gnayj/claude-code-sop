@@ -14,9 +14,12 @@ import {
 
 import {
   claudeApiOnlyKeyWarnings,
+  geminiApiOnlyKeyWarnings,
   resolveProjectPath,
   type CodexEffort,
 } from "./config.js";
+import { runBindAntigravityMcpCli } from "./antigravity-mcp-binding.js";
+import { reclaimStaleGeminiReviewDirs } from "./gemini-cli-client.js";
 import { enforceMinSafetyPolicy } from "./safety.js";
 import { createReviewProvider } from "./providers/factory.js";
 import type { ProviderKind } from "./types.js";
@@ -98,8 +101,23 @@ process.on("unhandledRejection", (reason: unknown) => {
 });
 
 async function main(): Promise<void> {
+  const cliArgs = process.argv.slice(2);
+  if (cliArgs.includes("--bind-antigravity-mcp")) {
+    process.exitCode = runBindAntigravityMcpCli(cliArgs);
+    return;
+  }
+
   process.stderr.write(`[codex-review-mcp] starting (pid=${process.pid})\n`);
-  const { configPath } = parseArgs(process.argv.slice(2));
+  const { configPath } = parseArgs(cliArgs);
+  try {
+    reclaimStaleGeminiReviewDirs();
+  } catch (err) {
+    process.stderr.write(
+      `[codex-review-mcp] warning: stale Gemini CLI isolation dir reclaim failed: ${
+        err instanceof Error ? err.message : String(err)
+      }\n`,
+    );
+  }
 
   // Degraded-start (graceful): a missing / invalid config must NOT crash the server — the MCP
   // client reports a crash as "Connection closed". Instead the bridge still connects + lists its
@@ -128,10 +146,10 @@ async function main(): Promise<void> {
     try {
       // No cache by design: every public tool invocation observes the current config bytes.
       const loaded = runtimeConfigStore.loadValidated();
-      for (const warning of claudeApiOnlyKeyWarnings(
-        loaded.config,
-        loaded.loaded.raw,
-      )) {
+      for (const warning of [
+        ...claudeApiOnlyKeyWarnings(loaded.config, loaded.loaded.raw),
+        ...geminiApiOnlyKeyWarnings(loaded.config, loaded.loaded.raw),
+      ]) {
         if (emittedWarnings.has(warning)) continue;
         emittedWarnings.add(warning);
         process.stderr.write(`[codex-review-mcp] ${warning}\n`);

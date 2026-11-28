@@ -48,14 +48,16 @@ writes. Report the exact field and recover via `/sop-update` where supported or 
 
 Trim whitespace.
 
-- Empty: print current status, then offer exactly `claude+claude`, `claude+codex`, and
+- Empty: print current status, then offer exactly `claude+claude`, `claude+codex`, `claude+gemini`, and
   `keep current`. Mark the active flow. If no interactive picker exists, print the typed usage and
   stop without writing.
-- `claude+claude` or `claude+codex`: continue.
-- `codex+codex` or `codex+claude`: reject without writing. Codex-driven flows are selected from
+- `claude+claude`, `claude+codex`, or `claude+gemini`: continue.
+- `codex+codex`, `codex+claude`, or `codex+gemini`: reject without writing. Codex-driven flows are selected from
   Codex with `$sop-flow`; schema 1 is manual relay, while schema 2 may expose the independently
   operator-enabled `claude_implement` proposal adapter.
-- anything else: print `Usage: /sop-flow [claude+claude|claude+codex]` and stop.
+- `gemini+gemini`, `gemini+codex`, or `gemini+claude`: reject without writing. Gemini-driven flows are
+  selected from Antigravity with `/sop-flow`.
+- anything else: print `Usage: /sop-flow [claude+claude|claude+codex|claude+gemini]` and stop.
 
 Status output:
 
@@ -67,13 +69,15 @@ Fix review: reviewer recorded for that review session
 codex_implement enabled: <true|false>
 claude_implement enabled/readiness: <enabled + validation/apply status>
 Per-session override: "这单走 <flow>" / "this one <flow>"
-Set standing default: /sop-flow claude+claude | /sop-flow claude+codex
+Set standing default: /sop-flow claude+claude | /sop-flow claude+codex | /sop-flow claude+gemini
 ```
 
 If `review.provider=manual` is reported by the bridge, describe delivery as manual without
 pretending an automatic reviewer will run.
 If `review_provider=deepseek`, show DeepSeek for design/code/fix and display `review_deepseek`.
-It overrides counterpart derivation and old fix sessions; removing that override re-derives the
+If `review_provider=gemini`, show Gemini for design/code/fix and display `review_gemini`
+(default `backend="cli"`, subscription-backed; never silently falls back to paid API).
+Both override counterpart derivation and old fix sessions; removing either override re-derives the
 code reviewer. This command preserves the separate operator reviewer settings.
 
 ## Step 3 — one CAS mutation
